@@ -1,18 +1,21 @@
 # R25 — Civilization Layer: Resources, Population, Drift, and Belief
 
 Design workcell under World Systems #39 (authority: `SemperSupra/oxce-mods-private`
-issue #39). **This is a design, not an engine.** It specifies a civilization
+issue #39). It specifies a civilization
 layer for the R18–R24 expansion lineage: per-colony resources and population
 (§2), cultural/political drift and relations (§3), and belief carried by the
-R23 meme machinery (§4). Implementation is a later slice gated on this design
-(DOE sketch in §8). Commissioned by Mark 2026-12-18 on Paco's recommendation:
+R23 meme machinery (§4). The §§2–3 implementation has landed in this
+directory (see the status note below and `RESULTS.md`); §4 remains design
+only. Commissioned by Mark 2026-12-18 on Paco's recommendation:
 resources first, drift second, belief via memes, no bespoke religion engine.
 
-> **Implementation status:** NOT_RUN. No code in this directory runs a
-> simulation. The layer is specified against the R23 engine as landed
-> (slices 1–2: §6 profiles/failure/lifetime, §10 tech tree with
-> TECH_UNLOCK/TECH_SEND/TECH_RECEIVE) and the R24 Sol fixture. With the civ
-> layer off, behaviour is R23 slice-2 behaviour exactly (§7).
+> **Implementation status:** §§2–3 IMPLEMENTED (2026-12-18) — Go engine
+> (`cmd/expansion`) + independent Python oracle (`oracle.py`) under this
+> directory, byte-identical ledgers, DOE `R25_DOE_PASS` (18 cells,
+> `results.json`, findings in `RESULTS.md`). §4 (belief) remains NOT_RUN:
+> it waits on the R23 meme-payload implementation. With the civ layer
+> off, behaviour is R23 slice-2 behaviour exactly (§7) — verified by
+> byte-for-byte regeneration of slice-2's committed `results-v2.json`.
 
 ## 0. Why this exists, and the test every system here had to pass
 
