@@ -2,7 +2,7 @@
 """Unit tests for the R23 Python oracle (mirrors cmd/expansion tests)."""
 import json, math, unittest
 from pathlib import Path
-from oracle import compute, failure_u, jitter_u, travel_time
+from oracle import capability_u, compute, failure_u, jitter_u, travel_time
 
 HERE = Path(__file__).resolve().parent
 PROFS = json.loads((HERE / "profiles.json").read_text())
@@ -53,8 +53,6 @@ class TestR23Oracle(unittest.TestCase):
             compute(ref_input(propulsion_profile="chem-ion", payload_profile="generation", speed_c=0), PROFS)
         with self.assertRaisesRegex(ValueError, "NOT_VIABLE"):
             compute(ref_input(propulsion_profile="fusion-torch", payload_profile="seed", speed_c=0), PROFS)
-        with self.assertRaisesRegex(ValueError, "NOT_RUN"):
-            compute(ref_input(payload_profile="meme"), PROFS)
         with self.assertRaisesRegex(ValueError, "unknown tech_mode"):
             compute(ref_input(tech_mode="warp"), PROFS)
         with self.assertRaisesRegex(ValueError, "scheduled_unlocks require"):
@@ -148,3 +146,82 @@ class TestR23TechTree(unittest.TestCase):
         self.assertIsNotNone(find_unlock(out, "A", "hibernation-torpor", "inheritance") or
                              next((e for e in out["events"] if e["type"] == "TECH_UNLOCK"
                                    and e["cause"] == "inheritance" and e["node"] == "hibernation-torpor"), None))
+
+GEOM2 = {"schema": "synthetic.stellar-route.v1", "origin": "SOL", "objects": [
+    {"id": "SOL", "ra_deg": 0, "dec_deg": 0, "distance_ly": 0},
+    {"id": "X", "ra_deg": 0, "dec_deg": 0, "distance_ly": 10}]}
+
+def meme_input(**kw):
+    sc = {"geometry": GEOM2, "branching": True, "max_leg_ly": 11, "speed_c": 2,
+          "maturation_years": 15, "launch_interval_years": 5, "start_year": 2400,
+          "end_year": 2500, "propulsion_profile": "legacy-ftl",
+          "payload_profile": "meme", "breakthroughs": []}
+    sc.update(kw)
+    return sc
+
+class TestR23Meme(unittest.TestCase):
+    def test_capability_draw_vector(self):
+        self.assertAlmostEqual(capability_u(0, "A"), 0.5761729794024788, delta=1e-15)
+        self.assertAlmostEqual(capability_u(0, "SOL"), 0.11542785165090286, delta=1e-15)
+        self.assertAlmostEqual(capability_u(7, "G"), 0.31662829810122883, delta=1e-15)
+
+    def test_transmit_receive_adopt_chain(self):
+        out = compute(meme_input(), PROFS)
+        self.assertEqual([e["type"] for e in out["events"]], ["TRANSMIT", "RECEIVE", "ADOPT"])
+        tx, rx, ad = out["events"]
+        self.assertEqual((tx["depart"], rx["arrive"], ad["at"]), (2400, 2410, 2425))
+        self.assertEqual((ad["package"], ad["variant"]), ("meme", "meme@SOL"))
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertEqual((x["arrived"], x["mature"], x["parent"]), (2410, 2425, "SOL"))
+        self.assertEqual(x["memes"], [{"package": "meme", "variant": "meme@SOL", "issuer": "SOL"}])
+        self.assertEqual(out["settled"], 1)
+
+    def test_rejection_is_terminal_for_the_pair(self):
+        out = compute(meme_input(receiver_capability=0), PROFS)
+        types = [e["type"] for e in out["events"]]
+        self.assertEqual(types, ["TRANSMIT", "RECEIVE", "REJECTED"])  # no retry
+        self.assertEqual(out["events"][2]["gate"], "receiver-capability")
+        self.assertEqual(out["settled"], 0)
+
+    def test_meme_fail_closed(self):
+        with self.assertRaisesRegex(ValueError, "NOT_RUN"):
+            compute(meme_input(tech_mode="emergent"), PROFS)
+        with self.assertRaisesRegex(ValueError, "NOT_RUN"):
+            compute(meme_input(breakthroughs=["longevity"]), PROFS)
+        with self.assertRaisesRegex(ValueError, "outside \\[0,1\\]"):
+            compute(meme_input(receiver_capability=1.5), PROFS)
+        with self.assertRaisesRegex(ValueError, "unknown meme carrier"):
+            compute(meme_input(meme_carriers=["warp"]), PROFS)
+        with self.assertRaisesRegex(ValueError, "no meme_package in play"):
+            compute(ref_input(payload_profile="robotic", meme_carriers=["carriage"]), PROFS)
+        with self.assertRaisesRegex(ValueError, "compat-only"):
+            compute(ref_input(meme_package="meme"), PROFS)
+
+    def test_carriage_on_settle(self):
+        base = {"geometry": GEOM2, "branching": True, "max_leg_ly": 11, "speed_c": 2,
+                "maturation_years": 15, "launch_interval_years": 5, "start_year": 2400,
+                "end_year": 2500, "propulsion_profile": "legacy-ftl",
+                "payload_profile": "robotic", "breakthroughs": [], "failure_rate_per_year": 0}
+        plain = compute(base, PROFS)
+        self.assertNotIn("meme_package", plain["events"][0])
+        self.assertNotIn("memes", plain["colonies"][1])
+        carried = compute(dict(base, meme_package="meme", meme_carriers=["carriage"]), PROFS)
+        ev = carried["events"][0]
+        self.assertEqual((ev["meme_package"], ev["meme_variant"]), ("meme", "meme@SOL"))
+        x = next(c for c in carried["colonies"] if c["id"] == "X")
+        self.assertEqual(x["memes"][0]["issuer"], "SOL")
+        self.assertFalse(any(e["type"] == "TRANSMIT" for e in carried["events"]))
+
+    def test_transmission_conversion(self):
+        base = {"geometry": GEOM2, "branching": True, "max_leg_ly": 11, "speed_c": 2,
+                "maturation_years": 15, "launch_interval_years": 5, "start_year": 2400,
+                "end_year": 2500, "propulsion_profile": "legacy-ftl",
+                "payload_profile": "robotic", "breakthroughs": [], "failure_rate_per_year": 0,
+                "meme_package": "meme", "meme_carriers": ["transmission"]}
+        out = compute(base, PROFS)
+        settle = next(e for e in out["events"] if e["type"] == "SETTLE")
+        self.assertNotIn("meme_package", settle)  # carriage off: founders do not carry
+        adopt = next(e for e in out["events"] if e["type"] == "ADOPT")
+        self.assertEqual((adopt["from"], adopt["to"], adopt["at"]), ("SOL", "X", 2425))
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertEqual(x["memes"][0]["variant"], "meme@SOL")

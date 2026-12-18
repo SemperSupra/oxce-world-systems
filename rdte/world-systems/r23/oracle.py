@@ -35,6 +35,14 @@ def jitter_u(seed, colony_id, node_id):
     z = splitmix64((seed & MASK) ^ fnv1a64(key))
     return (z >> 11) * (2.0 ** -53)
 
+def capability_u(seed, to):
+    # Receiver-capability draw (section 3.6 admission): the section 6.3 /
+    # 10.4 construction keyed on the target system. Capability is a stable
+    # per-system property (Landis P / Carroll-Nellenback f read in reverse).
+    key = (to + "|receiver").encode("utf-8")
+    z = splitmix64((seed & MASK) ^ fnv1a64(key))
+    return (z >> 11) * (2.0 ** -53)
+
 def travel_time(d, prof, eff_cruise, speed_c):
     pid = prof["id"]
     if pid == "legacy-ftl":
@@ -144,6 +152,8 @@ def compute(inp, profs):
     inp.setdefault("scheduled_unlocks", [])
     inp.setdefault("research_priority", [])
     inp.setdefault("tech_jitter", False)
+    inp.setdefault("meme_carriers", None)
+    inp.setdefault("receiver_capability", None)
     geom = inp["geometry"]
     sites = geom["objects"]
     f = {k: float(inp[k]) for k in ("max_leg_ly", "maturation_years", "launch_interval_years", "start_year", "end_year")}
@@ -167,8 +177,38 @@ def compute(inp, profs):
     tech_on = mode != "off"
     emergent_on = mode in ("emergent", "both")
     sched_on = mode in ("scheduled", "both")
-    if pay.get("ledger_variant") == "meme":
-        raise ValueError("payload meme: NOT_RUN (design section 3.6: meme ledger reviewed separately; section 10 diffusion reuses its transmission semantics only)")
+    # ---- meme layer (README section 3.6 + ship-borne carriage) ----
+    meme_payload = pay.get("ledger_variant") == "meme"
+    meme_package = inp.get("meme_package")
+    if meme_payload and meme_package is None:
+        meme_package = "meme"
+    meme_in_play = meme_package is not None
+    if meme_in_play and (not isinstance(meme_package, str) or not meme_package or len(meme_package) > 64):
+        raise ValueError("invalid meme_package")
+    if meme_in_play and pay.get("compat_only"):
+        raise ValueError("meme_package with compat-only payload legacy-unspecified: not a scenario combination")
+    if inp["meme_carriers"] is None:
+        carriers = {"transmission"} if meme_payload else \
+            ({"transmission", "carriage"} if meme_in_play else set())
+    else:
+        if not meme_in_play:
+            raise ValueError("meme_carriers declared but no meme_package in play")
+        carriers = set()
+        for cname in inp["meme_carriers"]:
+            if cname not in ("transmission", "carriage"):
+                raise ValueError("unknown meme carrier: " + str(cname))
+            carriers.add(cname)
+        if not carriers:
+            raise ValueError("meme_carriers must be a non-empty subset of [transmission, carriage]")
+    rc = inp["receiver_capability"]
+    if rc is not None and (not math.isfinite(float(rc)) or float(rc) < 0 or float(rc) > 1):
+        raise ValueError("receiver_capability outside [0,1]")
+    receiver_capability = 1.0 if rc is None else float(rc)
+    if meme_payload:
+        if mode != "off":
+            raise ValueError("payload meme with tech_mode %s: NOT_RUN (section 10.3: meme does not discover; tech tree over meme colonies unspecified)" % mode)
+        if inp["breakthroughs"]:
+            raise ValueError("payload meme with breakthroughs: NOT_RUN (no catalogued mechanical effect on meme transmission)")
     known_toggles = {b["id"] for b in profs["breakthroughs"]}
     toggles = set()
     for t in inp["breakthroughs"]:
@@ -269,9 +309,13 @@ def compute(inp, profs):
     Ts = inp.get("settlement_lifetime_years")
     start, end = f["start_year"], f["end_year"]
     now = start
+    root_variant = (meme_package + "@" + origin) if meme_in_play else None
     origin_col = dict(sys=origin, parent="", arrived=start, mature=start, next=start, gen=1,
                       expired=False, tech=set(toggles) if tech_on else set(), latent=set(),
-                      accrued=0.0, accr_last=None)
+                      accrued=0.0, accr_last=None,
+                      meme=({"package": meme_package, "variant": root_variant, "issuer": origin}
+                            if meme_in_play else None),
+                      meme_next=start)
     colonies = [origin_col]
     alive = {origin: origin_col}
     ever_settled = set()
@@ -279,6 +323,8 @@ def compute(inp, profs):
     reserved = set()
     pending = []
     transfers = []
+    signals = []
+    rejected_pairs = set()
     adjacency = {}
     events = []
     warnings = []
@@ -331,6 +377,8 @@ def compute(inp, profs):
             scheds.append({"node": se["node"], "year": float(se["year"]), "scope": se["scope"], "done": False})
         scheds.sort(key=lambda s: (s["year"], s["node"], s["scope"]))
     def best_launch():
+        if meme_payload:
+            return None  # section 3.6: there is no ship
         options = []
         for c in colonies:
             if c["expired"]:
@@ -430,11 +478,21 @@ def compute(inp, profs):
             ev = {"type": "SETTLE", "from": src, "to": dst, "depart": dep, "arrive": arr, "mature": mat}
             if has_crew:
                 ev["crew_time_years"] = rnd(crew)
+            # Ship-borne meme carriage: founders are the carriers (no
+            # receiver-capability gate, no ADOPT/REJECTED). Carriage is
+            # recorded in the SETTLE event's fields and the daughter's
+            # colony record; cargo/data carriage is the same mechanism.
+            carried = srccol["meme"] if ("carriage" in carriers and srccol["meme"] is not None) else None
+            if carried is not None:
+                ev["meme_package"] = carried["package"]
+                ev["meme_variant"] = carried["variant"]
             events.append(ev)
             gen = 1 if (dst not in ever_settled and dst != origin) else last_gen.get(dst, 0) + 1
             last_gen[dst] = gen
             nc = dict(sys=dst, parent=src, arrived=arr, mature=mat, next=mat, gen=gen, expired=False,
-                      tech=set(srccol["tech"]) if tech_on else set(), latent=set(), accrued=0.0, accr_last=None)
+                      tech=set(srccol["tech"]) if tech_on else set(), latent=set(), accrued=0.0, accr_last=None,
+                      meme=dict(carried) if carried is not None else None,
+                      meme_next=mat if carried is not None else 0.0)
             colonies.append(nc)
             alive[dst] = nc
             ever_settled.add(dst)
@@ -451,12 +509,95 @@ def compute(inp, profs):
             events.append({"type": "FLYBY", "from": src, "to": dst, "depart": dep, "arrive": arr})
             reserved.add(dst)
             pending.append({"from": src, "to": dst, "depart": dep, "arrive": arr})
+    def best_transmit():
+        if not meme_in_play or "transmission" not in carriers:
+            return None
+        options = []
+        for c in colonies:
+            if c["expired"] or c["meme"] is None:
+                continue
+            if not inp["branching"] and c["sys"] != origin:
+                continue
+            dep = max(c["meme_next"], now)
+            if Ts is not None and not (dep - c["arrived"] < Ts):
+                continue
+            if meme_payload:
+                targets = [dst for dst in byid if dst not in alive and dst not in reserved]
+            else:
+                # Overlay: transmissions target existing non-holding
+                # colonies only; an uncolonised system has no receiver.
+                targets = [cc["sys"] for cc in alive.values() if cc["meme"] is None]
+            for dst in targets:
+                if dst == c["sys"] or (c["sys"], dst) in rejected_pairs:
+                    continue
+                d = sep(c["sys"], dst)
+                if d < 1e-9 or d > f["max_leg_ly"] + 1e-9:
+                    continue
+                arr = rnd(dep + rnd(d))
+                if arr <= end:
+                    options.append((dep, arr, c["sys"], dst, c))
+        if not options:
+            return None
+        dep, arr, src, dst, c = min(options, key=lambda o: (o[0], o[1], o[2], o[3]))
+        return (dep, arr, src, dst, c)
+    def execute_transmit(best):
+        dep, arr, src, dst, srccol = best
+        srccol["meme_next"] = rnd(dep + f["launch_interval_years"])
+        holding = srccol["meme"]
+        events.append({"type": "TRANSMIT", "from": src, "to": dst, "depart": dep,
+                       "package": holding["package"], "variant": holding["variant"]})
+        if meme_payload:
+            reserved.add(dst)
+        signals.append({"from": src, "to": dst, "depart": dep, "arrive": arr,
+                        "package": holding["package"], "variant": holding["variant"],
+                        "issuer": holding["issuer"]})
+    def process_receive(sg):
+        frm, to, arr = sg["from"], sg["to"], sg["arrive"]
+        holding = {"package": sg["package"], "variant": sg["variant"], "issuer": sg["issuer"]}
+        def rejected(gate):
+            events.append({"type": "REJECTED", "from": frm, "to": to, "depart": sg["depart"],
+                           "arrive": arr, "gate": gate,
+                           "package": sg["package"], "variant": sg["variant"]})
+            rejected_pairs.add((frm, to))
+        if not meme_payload:
+            tgt = alive.get(to)
+            if tgt is None:
+                rejected("no-receiver")
+                return
+            if tgt["meme"] is not None:
+                return  # already holds the package: RECEIVE only
+        if capability_u(int(inp["scenario_seed"]), to) >= receiver_capability:
+            rejected("receiver-capability")
+            return
+        adopt = rnd(arr + f["maturation_years"])
+        if meme_payload:
+            events.append({"type": "ADOPT", "from": frm, "to": to, "depart": sg["depart"],
+                           "arrive": arr, "at": adopt,
+                           "package": sg["package"], "variant": sg["variant"]})
+            gen = 1 if (to not in ever_settled and to != origin) else last_gen.get(to, 0) + 1
+            last_gen[to] = gen
+            nc = dict(sys=to, parent=frm, arrived=arr, mature=adopt, next=adopt, gen=gen, expired=False,
+                      tech=set(), latent=set(), accrued=0.0, accr_last=None,
+                      meme=holding, meme_next=adopt)
+            colonies.append(nc)
+            alive[to] = nc
+            ever_settled.add(to)
+            adjacency.setdefault(frm, set()).add(to)
+            adjacency.setdefault(to, set()).add(frm)
+        else:
+            events.append({"type": "ADOPT", "from": frm, "to": to, "depart": sg["depart"],
+                           "arrive": arr, "at": adopt,
+                           "package": sg["package"], "variant": sg["variant"]})
+            tgt["meme"] = holding
+            tgt["meme_next"] = adopt
     for _ in range(1000000):
         t = math.inf
         for s in pending:
             t = min(t, s["arrive"])
         for tr in transfers:
             t = min(t, tr["arrive"])
+        for sg in signals:
+            t = min(t, sg["arrive"])
         if Ts is not None:
             for c in colonies:
                 if c["expired"]:
@@ -467,6 +608,9 @@ def compute(inp, profs):
         best = best_launch()
         if best is not None and best[0] < t:
             t = best[0]
+        bt = best_transmit()
+        if bt is not None and bt[0] < t:
+            t = bt[0]
         for ss in scheds:
             if not ss["done"] and now < ss["year"] <= end and ss["year"] < t:
                 t = ss["year"]
@@ -474,19 +618,31 @@ def compute(inp, profs):
             break
         if t > now:
             now = t
-        # (1) arrivals: ship releases + TECH_RECEIVE, (from, to, node) order
+        # (1) arrivals: ship releases + meme RECEIVE + TECH_RECEIVE,
+        # (from, to, node, kind-rank) order
         arrs = []
         for s in pending:
             if s["arrive"] <= t:
-                arrs.append((s["from"], s["to"], "", "ship", s))
+                arrs.append((s["from"], s["to"], "", 0, "ship", s))
+        for sg in signals:
+            if sg["arrive"] <= t:
+                arrs.append((sg["from"], sg["to"], "", 1, "signal", sg))
         for tr in transfers:
             if tr["arrive"] <= t:
-                arrs.append((tr["from"], tr["to"], tr["node"], "transfer", tr))
-        arrs.sort(key=lambda a: (a[0], a[1], a[2]))
-        for frm, to, node, kind, obj in arrs:
+                arrs.append((tr["from"], tr["to"], tr["node"], 2, "transfer", tr))
+        arrs.sort(key=lambda a: (a[0], a[1], a[2], a[3]))
+        for frm, to, node, rank, kind, obj in arrs:
             if kind == "ship":
                 pending.remove(obj)
                 reserved.discard(to)
+            elif kind == "signal":
+                signals.remove(obj)
+                if meme_payload:
+                    reserved.discard(to)
+                events.append({"type": "RECEIVE", "from": frm, "to": to, "depart": obj["depart"],
+                               "arrive": obj["arrive"],
+                               "package": obj["package"], "variant": obj["variant"]})
+                process_receive(obj)
             else:
                 transfers.remove(obj)
                 tgt = alive.get(to)
@@ -528,6 +684,7 @@ def compute(inp, profs):
                     c["latent"] = set()
                     c["accrued"] = 0.0
                     c["accr_last"] = None
+                    c["meme"] = None
                     events.append({"type": "EXPIRE", "colony": c["sys"], "at": et})
         # (3) accrual + emergent unlocks
         if tech_on and emergent_on:
@@ -547,9 +704,14 @@ def compute(inp, profs):
             for ss in scheds:
                 if not ss["done"] and ss["year"] <= t:
                     apply_sched(ss, t)
-        # (5) launch selection
+        # (5) launch selection: ships and transmissions share the greedy
+        # order (depart, arrive, from, to); a ship wins an exact tie.
         best = best_launch()
-        if best is not None and best[0] <= t:
+        bt = best_transmit()
+        if bt is not None and bt[0] <= t and \
+                (best is None or (bt[0], bt[1], bt[2], bt[3], 1) < (best[0], best[1], best[2], best[3], 0)):
+            execute_transmit(bt)
+        elif best is not None and best[0] <= t:
             execute_launch(best)
     else:
         raise ValueError("iteration cap exceeded")
@@ -561,13 +723,18 @@ def compute(inp, profs):
                 "settled": len(colonies) - 1,
                 "matured": sum(1 for c in colonies if c["sys"] != origin and c["mature"] <= end),
                 "colonies": out_col, "events": out_ev}
+    def colony_out(c, tech_fields):
+        d = {"id": c["sys"], "parent": c["parent"], "arrived": c["arrived"], "mature": c["mature"],
+             "generation": c["gen"]}
+        d.update(tech_fields)
+        if meme_in_play and c["meme"] is not None:
+            d["memes"] = [dict(c["meme"])]
+        return d
     if tech_on:
-        out_col = [{"id": c["sys"], "parent": c["parent"], "arrived": c["arrived"], "mature": c["mature"],
-                    "generation": c["gen"], "tech_unlocked": sorted(c["tech"]),
-                    "research_accrued": rnd(c["accrued"])} for c in ordered]
+        out_col = [colony_out(c, {"tech_unlocked": sorted(c["tech"]),
+                                  "research_accrued": rnd(c["accrued"])}) for c in ordered]
     else:
-        out_col = [{"id": c["sys"], "parent": c["parent"], "arrived": c["arrived"], "mature": c["mature"],
-                    "generation": c["gen"]} for c in ordered]
+        out_col = [colony_out(c, {}) for c in ordered]
     settled = len({s for s in ever_settled if s != origin})
     matured = len({c["sys"] for c in colonies if c["sys"] != origin and c["mature"] <= end})
     return {"schema": "public.world-systems.expansion.r23.v1", "branching": inp["branching"],

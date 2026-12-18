@@ -24,7 +24,7 @@ jobs:
           go test -count=1 ./...
           go vet ./...
           python3 -m unittest -v test_oracle
-          python3 -m py_compile oracle.py doe.py doe2.py test_oracle.py validate_profiles.py
+          python3 -m py_compile oracle.py doe.py doe2.py doe3.py test_oracle.py validate_profiles.py
           echo R23_CONTRACT_NEGATIVE_CONTROLS_PASS
   factorial:
     runs-on: ubuntu-24.04
@@ -55,6 +55,17 @@ jobs:
           cmp "$RUNNER_TEMP/r23-v2-receipt.json" "$RUNNER_TEMP/r23-v2-replay.json"
           cmp "$RUNNER_TEMP/r23-v2-receipt.json" results-v2.json
           echo R23_DOE_V2_PARITY_REPLAY_PASS
+      - name: "Execute 11 paired DOE v3 cells (slice 3: meme payload + carriage)"
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r23
+          go build -o "$RUNNER_TEMP/r23-go" ./cmd/expansion
+          python3 doe3.py --go "$RUNNER_TEMP/r23-go" --fixture ../r16/fixtures/geometry.json --profiles profiles.json --out "$RUNNER_TEMP/r23-v3-receipt.json"
+          python3 doe3.py --go "$RUNNER_TEMP/r23-go" --fixture ../r16/fixtures/geometry.json --profiles profiles.json --out "$RUNNER_TEMP/r23-v3-replay.json"
+          cmp "$RUNNER_TEMP/r23-v3-receipt.json" "$RUNNER_TEMP/r23-v3-replay.json"
+          cmp "$RUNNER_TEMP/r23-v3-receipt.json" results-meme.json
+          echo R23_DOE_V3_PARITY_REPLAY_PASS
       - name: Short-lived public synthetic receipt
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
