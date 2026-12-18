@@ -14,7 +14,7 @@ Checks (see README section 10):
      (0, 1]; adherence constants are in [0, 1]; fab_classes is a
      strictly ordered list of unique class ids.
   6. Draw key templates contain their segment as the leading token
-     and the <depart_str> placeholder.
+     and the <time_str> placeholder.
   7. DOE arithmetic: arm cells sum to total_cells; executions =
      2 * total_cells.
   8. Cross-checks against ../r23/profiles.json when present: the
