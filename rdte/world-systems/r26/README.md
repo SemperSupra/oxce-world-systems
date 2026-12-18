@@ -176,27 +176,41 @@ differently:
   behaviour. A broadcast arriving at an immature or unprepared
   colony waits, exactly as Cohen & Levinthal predict: the capacity
   to use it is not in the signal.
-- **Carriage waives the maturity cause, never the prerequisite
-  cause.** A carried node arrives with practitioners, so an
-  immature receiving colony holds it *active*, not latent — this is
-  already the founding precedent (an immature daughter holds its
-  inherited set active today). But carriage cannot waive
-  prerequisites: a colony cannot operate a node whose prerequisite
-  chain it does not hold, however many practitioners arrive —
-  because the practitioners for the *prerequisite* are what is
-  missing. The resolution is that carriage transfers a
-  **prerequisite-closed set**: the sender's active set is closed
-  under prerequisites by construction, so a founding carriage never
-  presents an unclosed node. For the established-colony channel
-  (§2.3), a carried node whose prerequisites are not all active at
-  the receiver on arrival is held latent with cause=prerequisite
-  only, and activates at the next step-(1) re-check after its last
-  prerequisite activates by any path. A carried node that arrives
-  latent **converts** any identical latent holding the receiver
-  already had from a transmission: the holding's cause narrows to
-  prerequisite-only (the maturity cause is discharged by the
-  arrival of practitioners), which is recorded by the
-  `TECH_RECEIVE` of §2.4 carrying `carrier: carriage`.
+- **Carriage waives the maturity cause, and no other.** A carried
+  node arrives with practitioners, so an immature receiving colony
+  holds it *active*, not latent — this is already the founding
+  precedent (an immature daughter holds its inherited set active
+  today). But carriage cannot waive prerequisites: a colony
+  cannot operate a node whose prerequisite chain it does not
+  hold, however many practitioners arrive — because the
+  practitioners for the *prerequisite* are what is missing. Nor
+  does carriage waive the **drift cause** R25 §6 adds (a receiver
+  beyond `diffusion_tolerance` of the sender holds transfers
+  latent, and a hostile-band receiver REFUSEs them): who the
+  carriers are does not change who the receiver has become, and
+  R25's refusal of a transfer applies to a carried transfer on a
+  dependency edge exactly as to a transmitted one. The waiver is
+  exactly one cause wide.
+- **Closure is a rule, not a property.** Carriage *usually*
+  transfers a prerequisite-closed set, because the sender's
+  emergent/research active set is closed under prerequisites —
+  but not always: a §10.4 **scheduled** unlock ignores
+  prerequisites, and a flat-tree pre-unlock can do the same, so a
+  sender can hold an active node whose prerequisites it does not
+  hold. The rule is therefore stated at arrival, for every
+  carriage: a carried node whose prerequisites are not all
+  active at the receiver (counting the rest of the same carried
+  set) is held latent with cause=prerequisite, exactly as a
+  transmitted node would be, and activates at the next step-(1)
+  re-check after its last prerequisite activates by any path.
+  Carriage fabricates no prerequisites. For the
+  established-colony channel (§2.3) the same rule applies, and a
+  carried node that arrives latent **converts** any identical
+  latent holding the receiver already had from a transmission:
+  the holding's cause narrows to prerequisite-only (the maturity
+  cause is discharged by the arrival of practitioners), which is
+  recorded by the `TECH_RECEIVE` of §2.4 carrying
+  `carrier: carriage`.
 
 The rejected alternative — carriage *shortening* latency by some
 factor — would need a new free parameter with no anchor in any of
@@ -242,11 +256,14 @@ arrival, not a new kind of happening:
 - `TECH_SEND` gains `carrier: transmission` (the only way a
   TECH_SEND is ever emitted; the field is stated, not defaulted,
   so ledgers are self-describing).
-- `TECH_RECEIVE` gains `carrier ∈ {transmission, carriage}` and,
-  for carriage, `via ∈ {founding, dependency}`. Founding carriage
-  receipts are the existing inheritance bookkeeping restated in
-  this vocabulary; dependency receipts are new records on existing
-  edges.
+- `TECH_RECEIVE` gains `carrier ∈ {transmission, carriage}`.
+  `carrier: carriage` receipts occur **only** on the dependency
+  channel (§2.3): founding carriage emits no `TECH_RECEIVE` —
+  inheritance remains exactly the slice-2 bookkeeping
+  (`TECH_UNLOCK`, cause=inheritance, and §10.3's send-rule
+  exception is untouched). This keeps §7.3's field-only delta
+  true: with no DEPEND edges, two-carrier mode adds no events to
+  the TECH stream at all, only the stated fields.
 - `TECH_UNLOCK` gains the cause value `carriage`: an activation
   produced by a carriage arrival (dependency channel, or the
   conversion of a latent holding under §2.2). Founding activations
@@ -378,10 +395,19 @@ synthesis (§4.3) supplies it. A whole-population ship
 which is the honest statement of why founder effects bite
 embryo-and-seed foundings and not ark foundings. The draw
 discipline is §6.3's integer construction with a class-segmented
-key (§7.2), taken once per (parent, package) at departure; the
+key (§7.2), taken once per (leg, package) at departure; the
 ledger records the outcome as `packages_carried / packages_total`
 on the `GENE_CARRY` event, so every founding's sampling loss is a
 receipt, not an inference.
+
+**Integration timing.** A crewed founding's sampled pool
+integrates at **arrival** (`GENE_INTEGRATE`, cause=carriage,
+emitted in the arrival step): the founders' genomes are present
+because the founders are. A `seed` founding's pool is **stored
+carriage** (§1.3): the vault opens at maturation, so its
+`GENE_INTEGRATE` records land at the maturation step, and a seed
+colony that never matures never integrates its pool — the
+packages were aboard, and aboard is all they ever were.
 
 A missing package can be a missing *capability*: if a layer above
 this one has made a package load-bearing (a colony plan that
@@ -398,10 +424,13 @@ at exactly c, under the same `GENE_SEND`-on-gain rule as
 receiver gate for genetic transmission is **synthesis**: the
 receiver integrates the package into its pool only if it holds
 `genome-vault-synthesis` (§4 of R23) unlocked **and active** —
-the breakthrough stops being only a seed-payload convenience and
-becomes the named receiver gate for the whole gene layer, which
-is what its own anchor text (on-demand genome synthesis) always
-implied.
+where *active* means present in the receiver's own unlocked set
+(§10.3 state), as opposed to merely received and held latent by
+the receiver: a colony that has only *heard of* synthesis cannot
+print. The breakthrough stops being only a seed-payload
+convenience and becomes the named receiver gate for the whole
+gene layer, which is what its own anchor text (on-demand genome
+synthesis) always implied.
 
 - Gate passes: `GENE_INTEGRATE` (cause=transmission) at receipt.
 - Gate fails: the sequence is **held as data** — the gene layer's
@@ -422,9 +451,13 @@ implied.
 same recurring carriage channel as §2.3: while a DEPEND edge
 lives, packages present in the supplier's pool and absent from
 the dependent's are subject to a carriage draw per shipment
-cycle (the §4.2 discipline, keyed on the edge and cycle), and a
-successful draw lands as `GENE_CARRY` (via=dependency) +
-`GENE_INTEGRATE` (cause=gene-flow). Migration in the
+cycle (the §4.2 discipline, keyed on the edge and cycle), with
+probability `gene_founder_carry_p` **of the dependent colony's
+payload** — it is the dependent's intake that is being sampled:
+each cycle, the edge offers the supplier's pool and the
+dependent's population takes up a founder-style sample of what
+it lacks. A successful draw lands as `GENE_CARRY`
+(via=dependency) + `GENE_INTEGRATE` (cause=gene-flow). Migration in the
 population-genetics sense *is* this: recurrent, partial,
 edge-bound. One successful gene-flow integration per package per
 edge is absorbing — once the dependent holds the package, the
@@ -592,9 +625,12 @@ asymmetries this creates instead of deferring them:
 3. **Mutation sources are named and physical.** (i) *Radiation
    bit errors*: a transmitted or stored package can arrive
    corrupted — a draw under §7.2's discipline with probability
-   scaled by the R20 envelope radiation field at the receiver
-   (the one place the gene layer's physics touches the design
-   layer), producing `DESIGN_RECEIVE` with
+   `p = min(1, corruption_rate × radiation_index)`, where
+   `radiation_index` is the R20 envelope radiation factor at
+   the receiving system and `corruption_rate` = 0.05 per unit
+   index (ASSUMED, in `carriers.json`) — the one place the gene
+   layer's physics touches the design layer — producing
+   `DESIGN_RECEIVE` with
    `outcome: held-corrupt`; a corrupt package cannot integrate
    until re-sent — corruption is a delivery failure, not a new
    version, and it never silently becomes one. (ii)
@@ -623,18 +659,24 @@ The connection to R23 is direct: the `robotic` payload's
 maturation *is* industrial replication — a robotic colony matures
 by fabricating its own capacity from its carried packages. This
 design therefore names a package subset
-`replication_critical[]` (declared per scenario catalog, as
-breakthrough effects are declared in R23): a robotic founding
-whose sample misses a replication-critical element **never
-matures** — not delayed, never — until the element is supplied by
-carriage or by transmission to a fabricator that can print it
-(and if the missing element *is* fabricator capability, only
-carriage can rescue it: §5.3's bootstrap problem, now with a
-colony's life riding on it). No new event is needed: maturation
-simply never fires, the absence is on the founding's
-`DESIGN_CARRY` record, and the chronicle pattern writes itself —
-the sifting note's vocabulary would call this a stillborn
-frontier with the cause named.
+`replication_critical[]`: a scenario's design-package catalog
+declares it per package (a boolean `replication_critical` field
+on the package's catalog entry, the same declaration style as
+breakthrough effects in R23; `carriers.json` records the field's
+existence and meaning). A robotic founding whose sample misses
+a replication-critical element **never matures** — not delayed,
+never — until the element is supplied by carriage or by
+transmission to a fabricator that can print it (and if the
+missing element *is* fabricator capability, only carriage can
+rescue it: §5.3's bootstrap problem, now with a colony's life
+riding on it). No new event is needed for the stall itself:
+maturation simply never fires. But the absence must be a ledger
+fact, not an inference from silence, so `DESIGN_CARRY` carries
+`critical_missing[]` — the names of the replication-critical
+elements the sample did not carry (empty when the sample is
+complete) — and the chronicle pattern writes itself: the sifting
+note's vocabulary would call this a stillborn frontier with the
+cause named.
 
 ### 5.6 Machine events
 
@@ -643,7 +685,7 @@ two events biology does not have:
 
 | event | fields | meaning |
 |---|---|---|
-| `DESIGN_CARRY` | from, to, depart, arrive, via, packages_carried, packages_total | a sample of design packages arrives embodied |
+| `DESIGN_CARRY` | from, to, depart, arrive, via, packages_carried, packages_total, critical_missing[] | a sample of design packages arrives embodied; critical_missing names any replication-critical elements not carried |
 | `DESIGN_SEND` | from, to, package, depart | a package is transmitted as data |
 | `DESIGN_RECEIVE` | from, to, package, arrive, outcome ∈ {integrated, held-no-fabricator, held-corrupt} | the fab gate and the corruption draw decide |
 | `DESIGN_INTEGRATE` | colony, package, at, cause ∈ {carriage, transmission, gene-flow, fork, merge} | a package becomes held-and-instantiable |
@@ -661,14 +703,15 @@ packages — §5's rules: fab gate, forks, merges, Lamarckian
 write-back) as two fields under one colony. A cyborg founding
 samples and carries both, with **independent** draws (class-
 segmented keys, §7.2): the biological half cannot be rescued by
-the machine half's completeness, nor the reverse. The one
-interaction the design allows is at the *gates*: a cyborg
-colony's machine half can *provide* fabrication capacity its
-biological half uses (a synthesizer is a machine — a colony
-whose design packages include an F2 fabricator with synthesis
-tooling satisfies §4.3's gate through its machine half, provided
-`genome-vault-synthesis` is held; the breakthrough remains the
-knowledge, the fabricator is only its hands). Anything tighter
+the machine half's completeness, nor the reverse. At the gates
+there is **no second test**: §4.3's synthesis gate is
+`genome-vault-synthesis` in the colony's unlocked set, full
+stop — the synthesizer hardware is part of what that unlock
+represents industrially, whether the colony is crewed, robotic,
+or cyborg, and a cyborg colony satisfies or fails the gate
+exactly as any other colony does. (That a cyborg's machine half
+is the plausible *story* of its synthesizer is narration, not
+mechanics, and the design keeps it that way.) Anything tighter
 than that — designed symbiosis, packages that span the halves —
 is a future design's business, and §9 says so.
 
@@ -736,22 +779,32 @@ exactly (all constants ASSUMED, in `carriers.json`):
 - **Morals and ethics, specifically, are carriage-dominant**:
   at low codification the transmission path yields nominal
   holdings with adherence near the floor, and the channel that
-  actually moves them is upbringing — which names the seed-
-  payload link explicitly: a `seed` colony's normative adherence
-  is set by its **`ai-childrearing`** package, because the moral
-  package is part of what the raising system transmits. Whoever
-  writes the child-rearing package writes the colony's ethics;
-  the design records this as a fact of the mechanism, and the
-  chronicle is invited to notice.
+  actually moves them is upbringing. For a `seed` founding the
+  carriage rule above still supplies the number — a₀ is the
+  launching colony's adherence at departure — but the *channel*
+  is named, and the naming is a NOVEL design claim, not a
+  catalogued effect of R23's profile (which makes
+  `ai-childrearing` the seed payload's viability gate and
+  maturation enabler, and says nothing about norms): a seed
+  colony is raised by its **`ai-childrearing`** package, so the
+  moral package is part of what the raising system transmits,
+  and the adherence it delivers is exactly as good — and only as
+  good — as the package the launchers wrote. Whoever writes the
+  child-rearing package writes the colony's ethics; the design
+  records this as a fact of the mechanism, and the chronicle is
+  invited to notice.
 - Adherence moves after adoption only on events, never by
   accrual (this design adds no second drift engine): a received
   transmission from a holder of the same variant steps the
-  receiver's adherence toward the sender's by `adherence_contact_step`
-  (0.05, ASSUMED); a fork (§6.3) resets adherence to the forking
-  colony's own value for its new variant. Isolation therefore
-  *does* erode practiced adherence relative to the issuer — but
-  through R25's drift machinery acting on variants (§6.3), not
-  through a decay term here.
+  receiver's adherence toward the sender's by
+  `sign(Δ) × min(adherence_contact_step, |Δ|)` — a step of 0.05
+  (ASSUMED), never overshooting the sender's value; a fork
+  (§6.3) gives the new variant the colony's adherence to the
+  parent variant at the moment of the fork (the fork changes
+  *whose* practice it is, not how practiced it is). Isolation
+  therefore *does* erode practiced adherence relative to the
+  issuer — but through R25's drift machinery acting on variants
+  (§6.3), not through a decay term here.
 
 ### 6.3 Forks with a paper trail
 
@@ -786,12 +839,18 @@ gates, in increasing order of consequence:
    {relations, drift, belief} is extended, **by design reference
    only** — this design does not edit `civ.json`; the
    implementation slice that builds normative packages extends
-   the enum — with `reason: normative`: a colony refuses a
-   panspermia delivery, a transfer, or (looking forward) a
-   weapon, on stated ethical grounds: it holds a package whose
-   content forbids the act, at adherence above the gate
-   threshold. A normative refusal is the first REFUSE in the
-   portfolio whose reason is a *text the colony can cite*.
+   the enum — with `reason: normative`: a colony refuses, on
+   stated ethical grounds, an act in R25 §5's existing refused
+   set {launch, transfer, adoption} — a panspermia delivery is
+   refused as the `launch` it is; a transfer of a forbidden
+   package is refused as a `transfer` — because it holds a
+   package whose content forbids the act, at adherence at or
+   above the gate threshold (§6.4.1's operator; all normative
+   gates in this design test ≥). Refusing a *weapon* is not in
+   the current refused set and is not claimed here: it arrives
+   with the warfare layer's own extension of that set (§6.4.3).
+   A normative refusal is the first REFUSE in the portfolio
+   whose reason is a *text the colony can cite*.
 3. **Contact and warfare restraint (seam only).** The future
    warfare layer (R25 §10: the whether is settled) will need
    rules-of-engagement inputs. This design records, and does no
@@ -837,20 +896,39 @@ defect draws (§5.4) — uses exactly R23 §6.3's construction
 (FNV-1a-64 over a UTF-8 key; splitmix64 finalizer over
 `uint64(scenario_seed) XOR h`; `u = (z >> 11) * 2^-53`), with the
 key carrying a **class segment** so no two classes can ever draw
-the same number for the same leg:
+the same number for the same leg. Each segment has exactly one
+template (these are also `carriers.json`'s `draw_keys[]`, and
+the two must not diverge):
 
 ```
-<segment>|<from>|<to>|<item>|<depart_str>
-segment ∈ {gene, design, geneflow, corrupt, fab}
-depart_str = departure year, 6 fractional digits, as §6.3
-item = package id (geneflow adds the edge's shipment-cycle index)
+gene|    <from>|<to>|<package>|<time_str>
+design|  <from>|<to>|<package>|<time_str>
+geneflow|<from>|<to>|<package>|<cycle>|<time_str>
+corrupt| <from>|<to>|<package>|<time_str>
+fab|     <colony>|<package>|<time_str>
+
+<time_str> = the rounded year of the event that takes the draw,
+             formatted with exactly 6 fractional digits, as §6.3:
+             the departure year (gene, design, geneflow), the
+             arrival year (corrupt), the instantiation year (fab)
+<cycle>    = the DEPEND edge's shipment-cycle index for this
+             package, a zero-based integer in plain decimal,
+             counting cycles on that edge since its formation
+<package>  = the package id; <from>/<to>/<colony> are system and
+             colony ids as the ledger already spells them
 ```
 
-A draw is taken once per (leg, item) at the moment the design
-specifies (departure for founding samples; shipment dispatch for
-gene flow; receipt for corruption; instantiation for defects)
-and compared against the class probability in double precision,
-as §6.3 compares survival. No other randomness exists in this
+A draw is taken once per (leg, item) — per (edge, cycle, item)
+for geneflow — at the moment the design specifies (departure for
+founding samples; shipment dispatch for gene flow; receipt for
+corruption; instantiation for defects) and compared against the
+class probability in double precision, as §6.3 compares
+survival. Every segment's probability source is named in
+`carriers.json` (`draw_probability_sources`): gene and geneflow
+draw against `gene_founder_carry_p`, design against
+`design_founder_carry_p`, corrupt against `corruption_rate`,
+fab against `fab_defect_rate`. A draw with no named source does
+not exist in this design. No other randomness exists in this
 design: adherence, drift interaction, and gate tests are
 arithmetic on state, and R25's rule — the civ layer adds no draws
 — is preserved for everything except the sampling and error draws
@@ -986,7 +1064,9 @@ against the catalog and the catalog against `../r23/profiles.json`):
   `adherence_contact_step` (§6.2: 0.05),
   `normative_gate_threshold` (§6.4: 0.5), and
   `normative_transmission_adherence_rule` (§6.2: a₀ =
-  codification).
+  codification), and `corruption_rate` (§5.4: 0.05 per unit
+  radiation index). The catalog also carries `declarations[]`:
+  `replication_critical`, the scenario-catalog boolean of §5.5.
 - `draw_keys[]` — the §7.2 key templates, one per segment.
 - `doe` — the §8 arms, with cell counts that must sum to the
   stated total and executions = 2 × total.
