@@ -207,6 +207,14 @@ SOL unlocks it emergently at 2604.75, C receives it by transfer at
 6. Colony records in tech-mode output carry `tech_unlocked[]` (sorted)
    and `research_accrued` (6dp); an expired colony's set, latents and
    accrual are cleared at EXPIRE, so its record shows the loss.
+7. Validation tightening from the slice-2 independent review
+   (LAND-WITH-FIXES, both items applied): a pre-unlocked
+   `breakthroughs[]` set containing both members of the exclusive pair
+   (longevity + mind-uploading) fails validation with the tree on —
+   the flat-tree path may not bypass §10.3 exclusivity either; and
+   non-empty `scheduled_unlocks` fail closed under every mode that
+   does not consume them, including `tech_mode=off`, instead of being
+   silently ignored.
 
 ## NOT_RUN / not implemented after slice 2
 

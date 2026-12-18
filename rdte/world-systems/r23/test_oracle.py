@@ -60,6 +60,10 @@ class TestR23Oracle(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scheduled_unlocks require"):
             compute(ref_input(tech_mode="emergent",
                               scheduled_unlocks=[{"node": "hibernation-torpor", "year": 2401, "scope": "origin"}]), PROFS)
+        with self.assertRaisesRegex(ValueError, "scheduled_unlocks require"):
+            compute(ref_input(scheduled_unlocks=[{"node": "hibernation-torpor", "year": 2401, "scope": "origin"}]), PROFS)
+        with self.assertRaisesRegex(ValueError, "mutually exclusive"):
+            compute(ref_input(tech_mode="emergent", breakthroughs=["longevity", "mind-uploading"]), PROFS)
         with self.assertRaisesRegex(ValueError, "disabled tier"):
             compute(ref_input(tech_mode="scheduled", tech_tiers_enabled=["T1"],
                               scheduled_unlocks=[{"node": "genome-vault-synthesis", "year": 2401, "scope": "origin"}]), PROFS)

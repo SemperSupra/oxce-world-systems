@@ -140,6 +140,13 @@ func TestFailClosed(t *testing.T) {
 			i.TechMode = "emergent"
 			i.Scheduled = []SchedEntry{{Node: "hibernation-torpor", Year: 2401, Scope: "origin"}}
 		}, "scheduled_unlocks require"},
+		{"scheduled under tech off", func(i *Input) {
+			i.Scheduled = []SchedEntry{{Node: "hibernation-torpor", Year: 2401, Scope: "origin"}}
+		}, "scheduled_unlocks require"},
+		{"exclusive pre-unlocked set", func(i *Input) {
+			i.TechMode = "emergent"
+			i.Toggles = []string{"longevity", "mind-uploading"}
+		}, "mutually exclusive"},
 		{"scheduled disabled tier", func(i *Input) {
 			i.TechMode = "scheduled"
 			i.TechTiers = &[]string{"T1"}

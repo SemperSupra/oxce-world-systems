@@ -476,14 +476,17 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				return nil, fmt.Errorf("breakthrough %s in disabled tier %s (tech_mode on)", t, nd.Tier)
 			}
 		}
+		if toggles["longevity"] && toggles["mind-uploading"] {
+			return nil, fmt.Errorf("mutually exclusive breakthroughs in pre-unlocked set: longevity + mind-uploading (section 10.3)")
+		}
 		for _, pid := range in.Priority {
 			if _, exists := nodeByID[pid]; !exists {
 				return nil, fmt.Errorf("unknown research_priority node: %s", pid)
 			}
 		}
-		if !schedOn && len(in.Scheduled) > 0 {
-			return nil, fmt.Errorf("scheduled_unlocks require tech_mode scheduled or both")
-		}
+	}
+	if !schedOn && len(in.Scheduled) > 0 {
+		return nil, fmt.Errorf("scheduled_unlocks require tech_mode scheduled or both")
 	}
 	// sites (validated before scheduled-scope checks, which reference them)
 	sites := map[string]Site{}

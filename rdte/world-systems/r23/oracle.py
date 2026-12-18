@@ -194,11 +194,13 @@ def compute(inp, profs):
             nd = node_by_id.get(t)
             if nd is not None and nd["tier"] not in tiers_enabled:
                 raise ValueError("breakthrough %s in disabled tier %s (tech_mode on)" % (t, nd["tier"]))
+        if "longevity" in toggles and "mind-uploading" in toggles:
+            raise ValueError("mutually exclusive breakthroughs in pre-unlocked set: longevity + mind-uploading (section 10.3)")
         for pid in inp["research_priority"]:
             if pid not in node_by_id:
                 raise ValueError("unknown research_priority node: " + pid)
-        if not sched_on and inp["scheduled_unlocks"]:
-            raise ValueError("scheduled_unlocks require tech_mode scheduled or both")
+    if not sched_on and inp["scheduled_unlocks"]:
+        raise ValueError("scheduled_unlocks require tech_mode scheduled or both")
     byid = {}
     for p in sites:
         n, ra, dec, d = p["id"], p["ra_deg"], p["dec_deg"], p["distance_ly"]
