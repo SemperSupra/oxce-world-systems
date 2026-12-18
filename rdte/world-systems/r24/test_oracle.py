@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """R24 oracle unit tests: fixture loading, window alignment, maturation
 gates, scheduled regime, lifetime/failure machinery, breakaway."""
-import math, sys
+import json, math, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from oracle import compute, load_fixture
@@ -68,6 +68,98 @@ def test_excluded_targets_never_settled():
 def test_tech_off_mode_no_tech_events():
     r = compute({"end_year": 2100, "tech_mode": "off", "propulsion": "chem"}, fx)
     assert not any(e["type"].startswith("TECH") for e in r["events"])
+
+# --- R27 slice 1: founding polities + per-polity tech ---
+
+NEUTRAL_POLITY = {"id": "neutral-single", "seat": "earth", "drift_offset": 0.0,
+                  "tech": {"unlocked": ["reusable-heavy-lift"],
+                           "tier_access": ["T1", "T2", "T3"],
+                           "accrual_rate_multiplier": 1.0,
+                           "research_priority": []},
+                  "traits": {"diffusion_policy": "open"}}
+
+def _pol(pid, priority, policy="open", tiers=("T1", "T2", "T3"), mult=1.0):
+    return {"id": pid, "seat": "earth", "drift_offset": 0.0,
+            "tech": {"unlocked": ["reusable-heavy-lift"],
+                     "tier_access": list(tiers),
+                     "accrual_rate_multiplier": mult,
+                     "research_priority": priority},
+            "traits": {"diffusion_policy": policy}}
+
+def _seat(r, polity):
+    return next(c for c in r["colonies"]
+                if c["id"] == "earth" and c.get("polity") == polity)
+
+def test_polity_reduction_identity():
+    # R27 section 11: one neutral-template polity == no polity layer.
+    kw = {"end_year": 2150, "tech_tiers_enabled": ["T1", "T2"],
+          "propulsion": "best"}
+    plain = compute(dict(kw), fx)
+    red = compute({**kw, "polity_mode": "on", "polities": [NEUTRAL_POLITY]}, fx)
+    assert plain == red
+
+def test_polity_seat_starts_with_fixture_tech():
+    pol = json.load(open(HERE.parent / "r27" / "polities.json"))
+    helios = next(p for p in pol["founding_fixture"]["polities"]
+                  if p["id"] == "helios-directorate")
+    r = compute({"end_year": 2025, "polity_mode": "on", "polities": [helios]}, fx)
+    seat = next(c for c in r["colonies"] if c["id"] == "earth")
+    assert seat["tech_unlocked"] == sorted(helios["tech"]["unlocked"])
+    assert "closed-loop-eclss" not in seat["tech_unlocked"]  # the designed gap
+
+def test_polity_closed_blocks_outgoing_seat_transfer():
+    a = _pol("pol-a", ["isru-propellant"], policy="closed")
+    b = _pol("pol-b", ["orbital-refuelling"], policy="open")
+    kw = {"end_year": 2060, "tech_tiers_enabled": ["T1", "T2"],
+          "propulsion": "chem", "polity_mode": "on"}
+    r = compute({**kw, "polities": [a, b]}, fx)
+    assert "isru-propellant" in _seat(r, "pol-a")["tech_unlocked"]
+    assert "isru-propellant" not in _seat(r, "pol-b")["tech_unlocked"]
+    # The reverse direction is open: B's orbital-refuelling reaches A.
+    assert "orbital-refuelling" in _seat(r, "pol-a")["tech_unlocked"]
+    a2 = _pol("pol-a", ["isru-propellant"], policy="open")
+    r2 = compute({**kw, "polities": [a2, b]}, fx)
+    assert "isru-propellant" in _seat(r2, "pol-b")["tech_unlocked"]
+
+def test_polity_guarded_refusal_is_export_control():
+    a = _pol("pol-a", ["isru-propellant"], policy="guarded")
+    b = _pol("pol-b", ["orbital-refuelling"], policy="open")
+    r = compute({"end_year": 2060, "tech_tiers_enabled": ["T1", "T2"],
+                 "propulsion": "chem", "polity_mode": "on",
+                 "polities": [a, b],
+                 "polity_relations": [{"a": "pol-a", "b": "pol-b", "r": -0.5}]}, fx)
+    ref = [e for e in r["events"] if e["type"] == "REFUSE"]
+    assert any(e["reason"] == "export-control" and e["from_polity"] == "pol-a"
+               and e["to_polity"] == "pol-b" for e in ref)
+    assert "isru-propellant" not in _seat(r, "pol-b")["tech_unlocked"]
+    assert not any(e["type"] == "TECH_RECEIVE" and e["node"] == "isru-propellant"
+                   and e.get("to_polity") == "pol-b" for e in r["events"])
+
+def test_polity_tier_access_holds_transfer_latent():
+    a = _pol("pol-a", [], tiers=("T1",))
+    b = _pol("pol-b", ["isru-propellant"])
+    r = compute({"end_year": 2060, "tech_tiers_enabled": ["T1", "T2"],
+                 "propulsion": "chem", "polity_mode": "on",
+                 "polities": [a, b]}, fx)
+    assert any(e["type"] == "TECH_RECEIVE" and e["node"] == "isru-propellant"
+               and e.get("to_polity") == "pol-a" for e in r["events"])
+    assert "isru-propellant" not in _seat(r, "pol-a")["tech_unlocked"]
+
+def test_polity_validation_fails_closed():
+    bad = [{"polity_mode": "on"},
+           {"polity_mode": "on", "polities": [NEUTRAL_POLITY],
+            "founded_by": [{"polity": "neutral-single", "weight": 0.5},
+                           {"polity": "other", "weight": 0.5}]},
+           {"polity_mode": "on", "polities": [
+               {**NEUTRAL_POLITY, "tech": {**NEUTRAL_POLITY["tech"],
+                                           "unlocked": ["no-such-node"]}}]},
+           {"polity_mode": "on", "polities": [NEUTRAL_POLITY, NEUTRAL_POLITY]}]
+    for sc in bad:
+        try:
+            compute({**sc, "end_year": 2100}, fx)
+        except ValueError:
+            continue
+        raise AssertionError("invalid polity scenario accepted: %s" % sc)
 
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

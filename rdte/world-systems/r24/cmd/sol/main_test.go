@@ -69,6 +69,98 @@ func TestBreakaway(t *testing.T) {
 	}
 }
 
+// --- R27 slice 1: founding polities + per-polity tech ---
+
+func runJSON(t *testing.T, fx *Fixture, sc string) map[string]interface{} {
+	t.Helper()
+	var in Input
+	if err := json.Unmarshal([]byte(sc), &in); err != nil {
+		t.Fatal(err)
+	}
+	out, err := compute(in, fx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func seatTech(out map[string]interface{}, polity string) map[string]bool {
+	tech := map[string]bool{}
+	for _, c := range out["colonies"].([]interface{}) {
+		col := c.(map[string]interface{})
+		if col["id"] == "earth" && col["polity"] == polity {
+			for _, n := range col["tech_unlocked"].([]string) {
+				tech[n] = true
+			}
+		}
+	}
+	return tech
+}
+
+const neutralPolity = `{"id":"neutral-single","seat":"earth","drift_offset":0.0,` +
+	`"tech":{"unlocked":["reusable-heavy-lift"],"tier_access":["T1","T2","T3"],` +
+	`"accrual_rate_multiplier":1.0,"research_priority":[]},` +
+	`"traits":{"diffusion_policy":"open"}}`
+
+func polJSON(id, priority, policy string) string {
+	return `{"id":"` + id + `","seat":"earth","drift_offset":0.0,` +
+		`"tech":{"unlocked":["reusable-heavy-lift"],"tier_access":["T1","T2","T3"],` +
+		`"accrual_rate_multiplier":1.0,"research_priority":["` + priority + `"]},` +
+		`"traits":{"diffusion_policy":"` + policy + `"}}`
+}
+
+func TestPolityReductionIdentity(t *testing.T) {
+	fx := loadFx(t)
+	plain := runJSON(t, fx, `{"end_year":2150,"propulsion":"best","tech_tiers_enabled":["T1","T2"]}`)
+	red := runJSON(t, fx, `{"end_year":2150,"propulsion":"best","tech_tiers_enabled":["T1","T2"],`+
+		`"polity_mode":"on","polities":[`+neutralPolity+`]}`)
+	a, _ := json.Marshal(plain)
+	b, _ := json.Marshal(red)
+	if string(a) != string(b) {
+		t.Fatal("single-polity reduction differs from the legacy run")
+	}
+}
+
+func TestPolityClosedBlocksOutgoingSeatTransfer(t *testing.T) {
+	fx := loadFx(t)
+	sc := `{"end_year":2060,"propulsion":"chem","tech_tiers_enabled":["T1","T2"],"polity_mode":"on","polities":[` +
+		polJSON("pol-a", "isru-propellant", "closed") + `,` +
+		polJSON("pol-b", "orbital-refuelling", "open") + `]}`
+	out := runJSON(t, fx, sc)
+	if !seatTech(out, "pol-a")["isru-propellant"] {
+		t.Fatal("pol-a seat should hold isru-propellant")
+	}
+	if seatTech(out, "pol-b")["isru-propellant"] {
+		t.Fatal("closed polity's node crossed to pol-b seat")
+	}
+	if !seatTech(out, "pol-a")["orbital-refuelling"] {
+		t.Fatal("open polity's node should reach pol-a seat")
+	}
+}
+
+func TestPolityGuardedRefusalIsExportControl(t *testing.T) {
+	fx := loadFx(t)
+	sc := `{"end_year":2060,"propulsion":"chem","tech_tiers_enabled":["T1","T2"],"polity_mode":"on","polities":[` +
+		polJSON("pol-a", "isru-propellant", "guarded") + `,` +
+		polJSON("pol-b", "orbital-refuelling", "open") + `],` +
+		`"polity_relations":[{"a":"pol-a","b":"pol-b","r":-0.5}]}`
+	out := runJSON(t, fx, sc)
+	found := false
+	for _, e := range out["events"].([]interface{}) {
+		ev := e.(map[string]interface{})
+		if ev["type"] == "REFUSE" && ev["reason"] == "export-control" &&
+			ev["from_polity"] == "pol-a" && ev["to_polity"] == "pol-b" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("no export-control REFUSE emitted")
+	}
+	if seatTech(out, "pol-b")["isru-propellant"] {
+		t.Fatal("refused node reached pol-b seat")
+	}
+}
+
 func TestScheduledVoidWarning(t *testing.T) {
 	fx := loadFx(t)
 	end := 2100.0

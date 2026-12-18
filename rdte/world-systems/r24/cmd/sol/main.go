@@ -366,6 +366,43 @@ func payloadLag(rule string, base float64) float64 {
 	return base
 }
 
+// ---- R27 polities (polities.json + scenario additions) ----
+// exportControlThreshold mirrors polities.json
+// political_traits[diffusion_policy].guarded.export_control_relations_threshold.
+const exportControlThreshold = -0.25
+
+type PolityDef struct {
+	ID          string  `json:"id"`
+	Seat        string  `json:"seat"`
+	DriftOffset float64 `json:"drift_offset"`
+	Tech        struct {
+		Unlocked   []string `json:"unlocked"`
+		TierAccess []string `json:"tier_access"`
+		Mult       *float64 `json:"accrual_rate_multiplier"`
+		Priority   []string `json:"research_priority"`
+	} `json:"tech"`
+	LaunchPolicy *struct {
+		Interval *float64 `json:"launch_interval_years"`
+	} `json:"launch_policy"`
+	Traits struct {
+		DiffusionPolicy string `json:"diffusion_policy"`
+	} `json:"traits"`
+}
+type PolPair struct {
+	A string  `json:"a"`
+	B string  `json:"b"`
+	R float64 `json:"r"`
+}
+type PolitiesFile struct {
+	FoundingFixture struct {
+		ID       string      `json:"id"`
+		Polities []PolityDef `json:"polities"`
+		Initial  struct {
+			Pairs []PolPair `json:"pairs"`
+		} `json:"initial_polity_relations"`
+	} `json:"founding_fixture"`
+}
+
 // ---- scenario ----
 type SchedEntry struct {
 	Year  float64 `json:"year"`
@@ -391,6 +428,12 @@ type Input struct {
 	Jitter       *bool        `json:"discovery_jitter"`
 	Priority     []string     `json:"research_priority"`
 	Scheduled    []SchedEntry `json:"scheduled_unlocks"`
+	// R27 slice 1 additions
+	PolityMode      string          `json:"polity_mode"`
+	Polities        json.RawMessage `json:"polities"`
+	PolityRelations []PolPair       `json:"polity_relations"`
+	FoundedBy       json.RawMessage `json:"founded_by"`
+	PolitiesData    json.RawMessage `json:"-"`
 }
 
 type colony struct {
@@ -405,17 +448,41 @@ type colony struct {
 	expired, isOrigin      bool
 	originSince            *float64
 	next                   float64
+	// R27 slice 1 (zero/empty outside polity mode)
+	polity        string
+	isSeat        bool
+	tierAccess    map[string]bool // nil = no polity tier bound
+	accMult       float64
+	priority      []string
+	interval      float64
 }
 type shipT struct {
 	arrive, depart   float64
 	from, to, origin string
 	tech             map[string]bool
 	settle           bool
+	polity           string
+	priority         []string
 }
 type transferT struct {
 	arrive   float64
 	from, to string
 	node     string
+	// R27 slice 1: holder attribution; toSeat is the target seat's polity
+	// id, empty for colony targets and outside polity mode.
+	fromPolity, toPolity, toSeat string
+}
+
+// polityDef is the validated in-engine form of a PolityDef.
+type polityDef struct {
+	id               string
+	unlocked         []string
+	tierAccess       map[string]bool
+	accMult          float64
+	priority         []string
+	diffusionPolicy  string
+	launchInterval   *float64
+	driftOffset      float64
 }
 
 type sim struct {
@@ -441,16 +508,62 @@ type sim struct {
 	routes                       map[[2]string]bool
 	schedPending                 []SchedEntry
 	now                          float64
+	// R27 slice 1 polity layer state (inert when polityOn is false)
+	polityOn      bool
+	multi         bool
+	polByID       map[string]*polityDef
+	seats         []*colony // declaration order
+	seatsByPolity []*colony // polity-id order, for seat-to-seat sends
+	seatByPolity  map[string]*colony
+	rpol          map[[2]string]float64
+	refused       map[string]bool
 }
 
 func fptr(x float64) *float64 { return &x }
 
 func (s *sim) newColony(body, parent, originID string, arrived float64, tech map[string]bool) *colony {
 	c := &colony{body: body, parent: parent, originID: originID, arrived: arrived,
-		tech: tech, latent: map[string]bool{}, tLast: arrived, next: arrived}
+		tech: tech, latent: map[string]bool{}, tLast: arrived, next: arrived,
+		accMult: 1.0, priority: s.in.Priority, interval: s.interval}
 	s.colonies[body] = c
 	s.colonyList = append(s.colonyList, c)
 	return c
+}
+
+// newSeat creates a polity seat record: in colonyList (so accrual,
+// candidate and launch iteration see it) but not in the body map.
+func (s *sim) newSeat(originID string, arrived float64, tech map[string]bool, pol *polityDef) *colony {
+	c := &colony{body: s.fx.Origin, parent: "", originID: originID, arrived: arrived,
+		tech: tech, latent: map[string]bool{}, tLast: arrived, next: arrived,
+		polity: pol.id, isSeat: true, tierAccess: pol.tierAccess,
+		accMult: pol.accMult, interval: s.interval}
+	if len(pol.priority) > 0 {
+		c.priority = pol.priority
+	} else {
+		c.priority = s.in.Priority
+	}
+	if pol.launchInterval != nil {
+		c.interval = *pol.launchInterval
+	}
+	s.colonyList = append(s.colonyList, c)
+	return c
+}
+
+// holderRecords returns colonies (body map) plus seats in (body, polity)
+// order. Legacy mode: exactly sortedBodies order.
+func (s *sim) holderRecords() []*colony {
+	recs := make([]*colony, 0, len(s.colonies)+len(s.seats))
+	for _, c := range s.colonies {
+		recs = append(recs, c)
+	}
+	recs = append(recs, s.seats...)
+	sort.Slice(recs, func(i, j int) bool {
+		if recs[i].body != recs[j].body {
+			return recs[i].body < recs[j].body
+		}
+		return recs[i].polity < recs[j].polity
+	})
+	return recs
 }
 func (s *sim) effCost(c *colony, node string) float64 {
 	cost := s.fx.Costs[node]
@@ -473,6 +586,11 @@ func (s *sim) retarget(c *colony) {
 		if c.tech[nid] || c.latent[nid] || !s.tiers[n.Tier] {
 			continue
 		}
+		// R27 section 6: the holder polity's tier_access bounds emergent
+		// unlocks (and transfer activation, in the latent re-check).
+		if c.tierAccess != nil && !c.tierAccess[n.Tier] {
+			continue
+		}
 		ok := true
 		for _, p := range n.Prereqs {
 			if !c.tech[p] {
@@ -487,7 +605,7 @@ func (s *sim) retarget(c *colony) {
 		c.hasTarget = false
 		return
 	}
-	for _, want := range s.in.Priority {
+	for _, want := range c.priority {
 		for _, a := range avail {
 			if a == want {
 				c.target, c.hasTarget = want, true
@@ -512,13 +630,42 @@ func (s *sim) accrualRate(c *colony) float64 {
 	if c.body == s.fx.Origin {
 		site = s.fx.Model.Accrual.Home
 	}
-	return s.researchRate * s.pay.Mult * site
+	// R27 section 3.2: single-membership accrual factor = the founding
+	// polity's multiplier (1.0 outside polity mode / neutral template).
+	return s.researchRate * s.pay.Mult * site * c.accMult
 }
 func (s *sim) emit(ev map[string]interface{}) { s.events = append(s.events, ev) }
 
 func (s *sim) sendDiffusion(c *colony, node string, t float64) {
 	if !s.diffusion || s.techMode == "off" {
 		return
+	}
+	sp := c.polity
+	emitSend := func(tgt *colony, toSeat string) {
+		lagY := math.Abs(s.fx.lagMin(c.body)-s.fx.lagMin(tgt.body)) / (60 * 24 * s.fx.DPY)
+		s.transfers = append(s.transfers, transferT{arrive: t + lagY, from: c.body,
+			to: tgt.body, node: node, fromPolity: sp, toPolity: tgt.polity, toSeat: toSeat})
+		ev := map[string]interface{}{"type": "TECH_SEND", "from": c.body, "to": tgt.body,
+			"node": node, "at": rnd(t), "arrive": rnd(t + lagY)}
+		if s.multi {
+			ev["from_polity"] = sp
+			ev["to_polity"] = tgt.polity
+		}
+		s.emit(ev)
+	}
+	// Seat-to-seat diffusion on the shared origin body (R27 section 6:
+	// Earth-internal lag is minutes - effectively the same step; policy,
+	// not distance, is the friction). Polity-id order.
+	if c.isSeat {
+		for _, s2 := range s.seatsByPolity {
+			if s2 == c || s2.expired || s2.tech[node] {
+				continue
+			}
+			if s.polByID[sp].diffusionPolicy == "closed" {
+				continue // closed: the send is never emitted (section 4)
+			}
+			emitSend(s2, s2.polity)
+		}
 	}
 	var edges [][2]string
 	for e := range s.routes {
@@ -539,21 +686,38 @@ func (s *sim) sendDiffusion(c *colony, node string, t float64) {
 		} else {
 			continue
 		}
+		if other == s.fx.Origin && s.polityOn {
+			// Home-flow (R27 section 6): a colony's gain reaches its own
+			// polity's seat over the route graph. Intra-polity by
+			// construction in slice 1, so the inter-polity gate cannot
+			// apply; reverse export control is NOT_RUN here.
+			tgt := s.seatByPolity[sp]
+			if tgt == nil || tgt.expired || tgt.tech[node] {
+				continue
+			}
+			emitSend(tgt, sp)
+			continue
+		}
 		oc := s.colonies[other]
 		if oc == nil || oc.expired || oc.tech[node] {
 			continue
 		}
-		lagY := math.Abs(s.fx.lagMin(c.body)-s.fx.lagMin(other)) / (60 * 24 * s.fx.DPY)
-		s.transfers = append(s.transfers, transferT{arrive: t + lagY, from: c.body, to: other, node: node})
-		s.emit(map[string]interface{}{"type": "TECH_SEND", "from": c.body, "to": other,
-			"node": node, "at": rnd(t), "arrive": rnd(t + lagY)})
+		if sp != "" && oc.polity != "" && sp != oc.polity &&
+			s.polByID[sp].diffusionPolicy == "closed" {
+			continue // closed: inter-polity sends never occur (section 4)
+		}
+		emitSend(oc, "")
 	}
 }
 func (s *sim) gain(c *colony, node, cause string, t float64) {
 	c.tech[node] = true
 	delete(c.latent, node)
-	s.emit(map[string]interface{}{"type": "TECH_UNLOCK", "colony": c.body, "node": node,
-		"cause": cause, "at": rnd(t)})
+	ev := map[string]interface{}{"type": "TECH_UNLOCK", "colony": c.body, "node": node,
+		"cause": cause, "at": rnd(t)}
+	if s.multi {
+		ev["polity"] = c.polity
+	}
+	s.emit(ev)
 	s.sendDiffusion(c, node, t)
 	s.retarget(c)
 	s.checkMaturation(c, t)
@@ -621,6 +785,7 @@ type launchCand struct {
 	from, to, prof string
 	dep, arr, tt   float64
 	col            *colony
+	polity         string
 }
 
 func (s *sim) nextLaunch() *launchCand {
@@ -662,9 +827,13 @@ func (s *sim) nextLaunch() *launchCand {
 			if arr > s.end || dep > s.end {
 				continue
 			}
-			cand := &launchCand{from: c.body, to: dest, prof: prof, dep: dep, arr: arr, tt: tt, col: c}
+			cand := &launchCand{from: c.body, to: dest, prof: prof, dep: dep, arr: arr, tt: tt, col: c, polity: c.polity}
+			// Final tie-break is the launching record's polity: two seats
+			// share body and can tie on (dep, arr, dest). Empty outside
+			// polity mode, so legacy ordering is unchanged.
 			if best == nil || dep < best.dep || (dep == best.dep && (arr < best.arr ||
-				(arr == best.arr && (c.body < best.from || (c.body == best.from && dest < best.to))))) {
+				(arr == best.arr && (c.body < best.from || (c.body == best.from &&
+					(dest < best.to || (dest == best.to && c.polity < best.polity))))))) {
 				best = cand
 			}
 		}
@@ -778,29 +947,168 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 	if math.IsNaN(s.end) || math.IsInf(s.end, 0) || s.end < s.start {
 		return nil, fmt.Errorf("invalid horizon")
 	}
-	s.schedPending = append(s.schedPending, in.Scheduled...)
-	// origin colony
-	tech0 := map[string]bool{}
-	for _, n := range fx.Model.PreUnlocked {
-		tech0[n] = true
+	// --- R27 slice 1: founding polities (design: r27 README sections 2,
+	// 3.2, 6; polities.json). OFF unless polity_mode == "on". Slice 1:
+	// founding polities seated on the fixture origin, per-polity tech
+	// state, carriage inheritance, inter-polity diffusion gate (closed
+	// suppresses sends; guarded refuses at receipt, REFUSE case 5).
+	// Single-membership only; membership dynamics, emergent polities,
+	// drift/relations laws, resources and belief are NOT_RUN in this
+	// engine. R_pol is the fixture/scenario initial matrix, static here.
+	s.polByID = map[string]*polityDef{}
+	s.seatByPolity = map[string]*colony{}
+	s.rpol = map[[2]string]float64{}
+	s.refused = map[string]bool{}
+	if in.PolityMode != "" && in.PolityMode != "off" && in.PolityMode != "on" {
+		return nil, fmt.Errorf("unknown polity_mode: %s", in.PolityMode)
 	}
-	oc := s.newColony(fx.Origin, "", fx.Origin, s.start, tech0)
-	oc.isOrigin = true
-	oc.originSince = fptr(s.start)
-	oc.mature = fptr(s.start)
-	oc.matureEmitted = true
-	oc.tLast = s.start
-	s.retarget(oc)
-	s.now = s.start
-
-	sortedBodies := func() []string {
-		var ks []string
-		for k := range s.colonies {
-			ks = append(ks, k)
+	if in.PolityMode == "on" {
+		s.polityOn = true
+		if len(in.FoundedBy) > 0 {
+			return nil, fmt.Errorf("founded_by has no founding-declaration surface in the Sol engine; multi-membership founding is NOT_RUN in R27 slice 1")
 		}
-		sort.Strings(ks)
-		return ks
+		if len(in.Polities) == 0 {
+			return nil, fmt.Errorf("polity_mode on requires polities")
+		}
+		var defs []PolityDef
+		pairs := in.PolityRelations
+		trimmed := strings.TrimSpace(string(in.Polities))
+		if strings.HasPrefix(trimmed, "\"") {
+			var fid string
+			if err := json.Unmarshal(in.Polities, &fid); err != nil {
+				return nil, err
+			}
+			if len(in.PolitiesData) == 0 {
+				return nil, fmt.Errorf("polities fixture reference requires the polities file: %s", fid)
+			}
+			var pf PolitiesFile
+			if err := json.Unmarshal(in.PolitiesData, &pf); err != nil {
+				return nil, err
+			}
+			if pf.FoundingFixture.ID != fid {
+				return nil, fmt.Errorf("unknown polities fixture: %s", fid)
+			}
+			defs = pf.FoundingFixture.Polities
+			pairs = append(append([]PolPair{}, pf.FoundingFixture.Initial.Pairs...), pairs...)
+		} else {
+			if err := json.Unmarshal(in.Polities, &defs); err != nil {
+				return nil, err
+			}
+		}
+		var pols []*polityDef
+		for _, d := range defs {
+			if _, dup := s.polByID[d.ID]; dup {
+				return nil, fmt.Errorf("duplicate polity id: %s", d.ID)
+			}
+			seat := d.Seat
+			if seat == "" {
+				seat = fx.Origin
+			}
+			if seat != fx.Origin {
+				return nil, fmt.Errorf("polity seat must be the fixture origin in R27 slice 1: %s", d.ID)
+			}
+			pol := &polityDef{id: d.ID, unlocked: d.Tech.Unlocked,
+				tierAccess: map[string]bool{}, priority: d.Tech.Priority,
+				diffusionPolicy: d.Traits.DiffusionPolicy, driftOffset: d.DriftOffset}
+			for _, n := range d.Tech.Unlocked {
+				if fx.Nodes[n] == nil {
+					return nil, fmt.Errorf("polity %s unlocks unknown node: %s", d.ID, n)
+				}
+			}
+			for _, t := range d.Tech.TierAccess {
+				if t != "T1" && t != "T2" && t != "T3" {
+					return nil, fmt.Errorf("polity %s bad tier_access: %s", d.ID, t)
+				}
+				pol.tierAccess[t] = true
+			}
+			if d.Tech.Mult == nil || !(*d.Tech.Mult > 0) {
+				return nil, fmt.Errorf("polity %s accrual_rate_multiplier must be > 0", d.ID)
+			}
+			pol.accMult = *d.Tech.Mult
+			for _, n := range d.Tech.Priority {
+				if fx.Nodes[n] == nil {
+					return nil, fmt.Errorf("polity %s priority names unknown node: %s", d.ID, n)
+				}
+			}
+			if pol.diffusionPolicy == "" {
+				pol.diffusionPolicy = "open"
+			}
+			if pol.diffusionPolicy != "open" && pol.diffusionPolicy != "guarded" &&
+				pol.diffusionPolicy != "closed" {
+				return nil, fmt.Errorf("polity %s bad diffusion_policy: %s", d.ID, pol.diffusionPolicy)
+			}
+			if d.LaunchPolicy != nil && d.LaunchPolicy.Interval != nil {
+				if !(*d.LaunchPolicy.Interval > 0) {
+					return nil, fmt.Errorf("polity %s launch_interval_years must be > 0", d.ID)
+				}
+				pol.launchInterval = d.LaunchPolicy.Interval
+			}
+			pols = append(pols, pol)
+			s.polByID[d.ID] = pol
+		}
+		if len(pols) == 0 {
+			return nil, fmt.Errorf("polity_mode on requires at least one polity")
+		}
+		s.multi = len(pols) >= 2
+		for _, pr := range pairs {
+			if pr.A == pr.B || s.polByID[pr.A] == nil || s.polByID[pr.B] == nil {
+				return nil, fmt.Errorf("polity_relations pair names undeclared polity: %s/%s", pr.A, pr.B)
+			}
+			if pr.R < -1.0 || pr.R > 1.0 {
+				return nil, fmt.Errorf("polity relation out of range: %v", pr.R)
+			}
+			key := [2]string{pr.A, pr.B}
+			if key[0] > key[1] {
+				key[0], key[1] = key[1], key[0]
+			}
+			s.rpol[key] = pr.R
+		}
+		// Seats: one per founding polity on the origin body, replacing the
+		// legacy single Earth colony as launcher/researcher. With the
+		// neutral single-polity template the seat is mechanically
+		// identical to that colony: the section 11 reduction.
+		for _, pol := range pols {
+			tech := map[string]bool{}
+			for _, n := range pol.unlocked {
+				tech[n] = true
+			}
+			originID := pol.id
+			if !s.multi {
+				originID = fx.Origin
+			}
+			sc := s.newSeat(originID, s.start, tech, pol)
+			sc.isOrigin = true
+			sc.originSince = fptr(s.start)
+			sc.mature = fptr(s.start)
+			sc.matureEmitted = true
+			sc.tLast = s.start
+			s.seats = append(s.seats, sc)
+			s.seatByPolity[pol.id] = sc
+		}
+		s.seatsByPolity = append([]*colony{}, s.seats...)
+		sort.Slice(s.seatsByPolity, func(i, j int) bool {
+			return s.seatsByPolity[i].polity < s.seatsByPolity[j].polity
+		})
+		for _, sc := range s.seats {
+			s.retarget(sc)
+		}
 	}
+	s.schedPending = append(s.schedPending, in.Scheduled...)
+	if !s.polityOn {
+		// origin colony
+		tech0 := map[string]bool{}
+		for _, n := range fx.Model.PreUnlocked {
+			tech0[n] = true
+		}
+		oc := s.newColony(fx.Origin, "", fx.Origin, s.start, tech0)
+		oc.isOrigin = true
+		oc.originSince = fptr(s.start)
+		oc.mature = fptr(s.start)
+		oc.matureEmitted = true
+		oc.tLast = s.start
+		s.retarget(oc)
+	}
+	s.now = s.start
 
 	for guard := 0; guard < 1000000; guard++ {
 		var cand []float64
@@ -854,6 +1162,9 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		for _, se := range s.schedPending {
 			if strings.HasPrefix(se.Scope, "colony:") {
 				tc := s.colonies[se.Scope[7:]]
+				if tc == nil && s.polityOn && se.Scope[7:] == fx.Origin && len(s.seats) > 0 {
+					tc = s.seats[0] // seats are mature from the start
+				}
 				if tc == nil || tc.mature == nil {
 					continue
 				}
@@ -927,6 +1238,14 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				techCopy[k] = true
 			}
 			nc := s.newColony(sh.to, sh.from, sh.origin, sh.arrive, techCopy)
+			nc.polity = sh.polity
+			if pol := s.polByID[sh.polity]; pol != nil {
+				nc.tierAccess = pol.tierAccess
+				nc.accMult = pol.accMult
+			}
+			if sh.priority != nil {
+				nc.priority = sh.priority
+			}
 			s.everSettled[sh.to] = true
 			e := [2]string{sh.from, sh.to}
 			if e[0] > e[1] {
@@ -935,6 +1254,9 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			s.routes[e] = true
 			ev := map[string]interface{}{"type": "SETTLE", "from": sh.from, "to": sh.to,
 				"origin": sh.origin, "depart": rnd(sh.depart), "arrive": rnd(sh.arrive)}
+			if s.multi {
+				ev["polity"] = sh.polity
+			}
 			gateOK := true
 			for _, g := range fx.matGate(sh.to) {
 				if !nc.tech[g] {
@@ -952,8 +1274,12 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				}
 				sort.Strings(nodes)
 				for _, n := range nodes {
-					s.emit(map[string]interface{}{"type": "TECH_UNLOCK", "colony": sh.to,
-						"node": n, "cause": "inheritance", "at": rnd(sh.arrive)})
+					uev := map[string]interface{}{"type": "TECH_UNLOCK", "colony": sh.to,
+						"node": n, "cause": "inheritance", "at": rnd(sh.arrive)}
+					if s.multi {
+						uev["polity"] = sh.polity
+					}
+					s.emit(uev)
 				}
 			}
 			s.retarget(nc)
@@ -977,22 +1303,66 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			if dueTr[i].to != dueTr[j].to {
 				return dueTr[i].to < dueTr[j].to
 			}
-			return dueTr[i].node < dueTr[j].node
+			if dueTr[i].node != dueTr[j].node {
+				return dueTr[i].node < dueTr[j].node
+			}
+			if dueTr[i].fromPolity != dueTr[j].fromPolity {
+				return dueTr[i].fromPolity < dueTr[j].fromPolity
+			}
+			return dueTr[i].toPolity < dueTr[j].toPolity
 		})
 		for _, tr := range dueTr {
-			rc := s.colonies[tr.to]
+			var rc *colony
+			if tr.toSeat != "" {
+				rc = s.seatByPolity[tr.toSeat]
+			} else {
+				rc = s.colonies[tr.to]
+			}
 			if rc == nil || rc.expired || rc.tech[tr.node] {
 				continue
 			}
-			s.emit(map[string]interface{}{"type": "TECH_RECEIVE", "from": tr.from, "to": tr.to,
-				"node": tr.node, "at": rnd(t)})
+			// R27 REFUSE case 5 (export control), evaluated at receipt as
+			// R25 section 3.4 case 2 evaluates its refusal: a guarded
+			// sender polity's inter-polity transfer is refused when
+			// R_pol(sender, receiver) <= the threshold; the node is
+			// dropped, not held latent. Once per (node, sender holder,
+			// receiver holder), as R25 keys its refusal set.
+			fp, tp := tr.fromPolity, tr.toPolity
+			if fp != "" && tp != "" && fp != tp &&
+				s.polByID[fp].diffusionPolicy == "guarded" {
+				key := [2]string{fp, tp}
+				if key[0] > key[1] {
+					key[0], key[1] = key[1], key[0]
+				}
+				if s.rpol[key] <= exportControlThreshold {
+					rkey := tr.node + "|" + tr.from + "|" + fp + "|" + tr.to + "|" + tp
+					if !s.refused[rkey] {
+						s.refused[rkey] = true
+						ev := map[string]interface{}{"type": "REFUSE", "colony": tr.to,
+							"refused": "transfer", "from": tr.from,
+							"at": rnd(t), "reason": "export-control"}
+						if s.multi {
+							ev["from_polity"] = fp
+							ev["to_polity"] = tp
+						}
+						s.emit(ev)
+					}
+					continue
+				}
+			}
+			rev := map[string]interface{}{"type": "TECH_RECEIVE", "from": tr.from, "to": tr.to,
+				"node": tr.node, "at": rnd(t)}
+			if s.multi {
+				rev["from_polity"] = fp
+				rev["to_polity"] = tp
+			}
+			s.emit(rev)
 			rc.latent[tr.node] = true
 		}
 		// step (1) latent activations (fixpoint within step 1)
 		for changed := true; changed; {
 			changed = false
-			for _, body := range sortedBodies() {
-				c := s.colonies[body]
+			for _, c := range s.holderRecords() {
 				if c == nil || c.expired {
 					continue
 				}
@@ -1014,8 +1384,13 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 					if !prOK {
 						continue
 					}
+					// R27 section 6: a node in a tier outside the holder
+					// polity's tier_access stays latent (cause tier).
+					if c.tierAccess != nil && !c.tierAccess[fx.Nodes[node].Tier] {
+						continue
+					}
 					inGate := false
-					for _, g := range fx.matGate(body) {
+					for _, g := range fx.matGate(c.body) {
 						if g == node {
 							inGate = true
 						}
@@ -1028,8 +1403,8 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			}
 		}
 		// step (1) maturations due
-		for _, body := range sortedBodies() {
-			c := s.colonies[body]
+		for _, c := range s.holderRecords() {
+			body := c.body
 			if c == nil || c.expired {
 				continue
 			}
@@ -1053,8 +1428,8 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		}
 		// step (2) expiries
 		if in.Ts != nil {
-			for _, body := range sortedBodies() {
-				c := s.colonies[body]
+			for _, c := range s.holderRecords() {
+				body := c.body
 				if c != nil && !c.expired && math.Abs(c.arrived+*in.Ts-t) < 1e-9 {
 					c.expired = true
 					delete(s.colonies, body)
@@ -1065,12 +1440,15 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		// step (3) accrual + emergent unlocks
 		s.advanceAccrual(t)
 		if s.techMode == "emergent" || s.techMode == "both" {
-			for _, body := range sortedBodies() {
-				c := s.colonies[body]
+			for _, c := range s.holderRecords() {
 				if c == nil || c.expired || !c.hasTarget {
 					continue
 				}
-				if c.accrued >= s.effCost(c, c.target) {
+				// Knife-edge pin (mirrors oracle.py): accrued within
+				// 1e-9 points of the cost counts as reached; without it a
+				// candidate time base + need/rate can collapse onto the
+				// current time at float resolution and Zeno-crawl.
+				if c.accrued >= s.effCost(c, c.target)-1e-9 {
 					node := c.target
 					c.accrued = 0
 					s.gain(c, node, "emergent", t)
@@ -1109,14 +1487,27 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				deferred := false
 				switch {
 				case scope == "origin":
-					if oc := s.colonies[fx.Origin]; oc != nil && !oc.expired {
+					if s.polityOn {
+						// The origin's holders are its seats (R27 slice 1
+						// pin: an origin-scoped act applies to every seat).
+						for _, sc := range s.seats {
+							if !sc.expired {
+								targets = append(targets, sc)
+							}
+						}
+					} else if oc := s.colonies[fx.Origin]; oc != nil && !oc.expired {
 						targets = []*colony{oc}
 					}
 				case scope == "all-mature":
-					for _, b := range sortedBodies() {
-						c := s.colonies[b]
+					for _, c := range s.holderRecords() {
 						if c != nil && c.mature != nil && !c.expired {
 							targets = append(targets, c)
+						}
+					}
+				case s.polityOn && scope[7:] == fx.Origin:
+					for _, sc := range s.seats {
+						if !sc.expired && sc.mature != nil {
+							targets = append(targets, sc)
 						}
 					}
 				default:
@@ -1175,7 +1566,7 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				break
 			}
 			c := bl.col
-			c.next = bl.dep + s.interval
+			c.next = bl.dep + c.interval
 			outcomeSettle := true
 			if s.lam > 0 {
 				p := math.Exp(-s.lam * bl.tt)
@@ -1191,8 +1582,12 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			for k := range c.tech {
 				techCopy[k] = true
 			}
+			// Carriage (R27 section 3.2): the ship carries the launching
+			// record's tech state at departure; the founding polity is
+			// the launcher's.
 			s.ships = append(s.ships, shipT{arrive: bl.arr, depart: bl.dep, from: c.body,
-				to: bl.to, origin: c.body, tech: techCopy, settle: outcomeSettle})
+				to: bl.to, origin: c.body, tech: techCopy, settle: outcomeSettle,
+				polity: c.polity, priority: c.priority})
 			s.reserved[bl.to] = true
 		}
 		if guard == 999999 {
@@ -1208,7 +1603,13 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		if cols[i].body != cols[j].body {
 			return cols[i].body < cols[j].body
 		}
-		return cols[i].arrived < cols[j].arrived
+		if cols[i].arrived != cols[j].arrived {
+			return cols[i].arrived < cols[j].arrived
+		}
+		if s.multi {
+			return cols[i].polity < cols[j].polity
+		}
+		return false
 	})
 	outCols := []interface{}{}
 	maturedSet := map[string]bool{}
@@ -1229,10 +1630,14 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		if techList == nil {
 			techList = []string{}
 		}
-		outCols = append(outCols, map[string]interface{}{
+		entry := map[string]interface{}{
 			"id": c.body, "parent": c.parent, "origin_id": c.originID,
 			"arrived": rnd(c.arrived), "mature": mature, "is_origin": c.isOrigin,
-			"origin_since": osince, "tech_unlocked": techList})
+			"origin_since": osince, "tech_unlocked": techList}
+		if s.multi {
+			entry["polity"] = c.polity
+		}
+		outCols = append(outCols, entry)
 		if c.body != fx.Origin && c.mature != nil && *c.mature <= s.end {
 			maturedSet[c.body] = true
 		}
@@ -1249,11 +1654,23 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			originCols = append(originCols, c)
 		}
 	}
-	sort.Slice(originCols, func(i, j int) bool { return originCols[i].body < originCols[j].body })
+	sort.Slice(originCols, func(i, j int) bool {
+		if originCols[i].body != originCols[j].body {
+			return originCols[i].body < originCols[j].body
+		}
+		if s.multi {
+			return originCols[i].polity < originCols[j].polity
+		}
+		return false
+	})
 	outOrigins := []interface{}{}
 	for _, c := range originCols {
+		oid := c.body
+		if s.multi && c.isSeat {
+			oid = c.polity
+		}
 		outOrigins = append(outOrigins, map[string]interface{}{
-			"origin_id": c.body, "body": c.body, "became_origin_at": rnd(*c.originSince)})
+			"origin_id": oid, "body": c.body, "became_origin_at": rnd(*c.originSince)})
 	}
 	if s.events == nil {
 		s.events = []map[string]interface{}{}
@@ -1265,18 +1682,38 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 	for i, e := range s.events {
 		evOut[i] = e
 	}
-	return map[string]interface{}{
+	out := map[string]interface{}{
 		"schema":     "public.world-systems.expansion.r24.v1",
 		"start_year": s.start, "end_year": s.end, "payload": s.payload,
 		"settled": settled, "matured": len(maturedSet),
 		"colonies": outCols, "origins": outOrigins,
 		"events": evOut, "warnings": s.warnings,
-	}, nil
+	}
+	if s.multi {
+		// Polity summary: emitted only when the run declares two or more
+		// founding polities. Single-polity runs (including the section 11
+		// reduction) keep the legacy output schema exactly.
+		outPols := []interface{}{}
+		for _, sc := range s.seatsByPolity {
+			var techList []string
+			for n := range sc.tech {
+				techList = append(techList, n)
+			}
+			sort.Strings(techList)
+			if techList == nil {
+				techList = []string{}
+			}
+			outPols = append(outPols, map[string]interface{}{
+				"polity": sc.polity, "seat": fx.Origin, "tech_unlocked": techList})
+		}
+		out["polities"] = outPols
+	}
+	return out, nil
 }
 
 func main() {
-	if len(os.Args) != 4 {
-		fmt.Fprintln(os.Stderr, "usage: sol scenario.json sol.json model.json")
+	if len(os.Args) != 4 && len(os.Args) != 5 {
+		fmt.Fprintln(os.Stderr, "usage: sol scenario.json sol.json model.json [polities.json]")
 		os.Exit(2)
 	}
 	read := func(p string, v interface{}) {
@@ -1292,6 +1729,14 @@ func main() {
 	}
 	var in Input
 	read(os.Args[1], &in)
+	if len(os.Args) == 5 {
+		raw, err := os.ReadFile(os.Args[4])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		in.PolitiesData = raw
+	}
 	var sol Sol
 	read(os.Args[2], &sol)
 	var model Model
