@@ -24,7 +24,7 @@ jobs:
           go test -count=1 ./...
           go vet ./...
           python3 -m unittest -v test_oracle
-          python3 -m py_compile oracle.py doe.py test_oracle.py validate_civ.py
+          python3 -m py_compile oracle.py doe.py doe_belief.py test_oracle.py validate_civ.py
           echo R25_CONTRACT_NEGATIVE_CONTROLS_PASS
   factorial:
     runs-on: ubuntu-24.04
@@ -43,6 +43,10 @@ jobs:
           python3 doe.py --go "$RUNNER_TEMP/r25-go" --fixture ../r16/fixtures/geometry.json --profiles profiles.json --civ civ.json --out "$RUNNER_TEMP/r25-replay.json"
           cmp "$RUNNER_TEMP/r25-receipt.json" "$RUNNER_TEMP/r25-replay.json"
           cmp "$RUNNER_TEMP/r25-receipt.json" results.json
+          python3 doe_belief.py --go "$RUNNER_TEMP/r25-go" --fixture ../r16/fixtures/geometry.json --profiles profiles.json --civ civ.json --out "$RUNNER_TEMP/r25-belief-receipt.json"
+          python3 doe_belief.py --go "$RUNNER_TEMP/r25-go" --fixture ../r16/fixtures/geometry.json --profiles profiles.json --civ civ.json --out "$RUNNER_TEMP/r25-belief-replay.json"
+          cmp "$RUNNER_TEMP/r25-belief-receipt.json" "$RUNNER_TEMP/r25-belief-replay.json"
+          cmp "$RUNNER_TEMP/r25-belief-receipt.json" results-belief.json
           echo R25_DOE_PARITY_REPLAY_PASS
       - name: Short-lived public synthetic receipt
         if: always()

@@ -429,6 +429,78 @@ func TestCivCascadeSupplierLoss(t *testing.T) {
 	}
 }
 
+// ---- R25 belief-arm tests (design section 4) ----
+
+func beliefInput(driftRate float64, end float64) Input {
+	geom := Geometry{Schema: "synthetic.stellar-route.v1", Origin: "SOL", Objects: []Site{
+		{ID: "SOL", RA: 0, Dec: 0, Distance: 0},
+		{ID: "X", RA: 0, Dec: 0, Distance: 10},
+	}}
+	return Input{Geometry: geom, Branching: true, MaxLeg: 11, Speed: 2, Lag: 15,
+		Interval: 5, Start: 2400, End: end, Propulsion: "legacy-ftl",
+		Payload: "generation", CivMode: "full",
+		Civ: &CivScenario{DriftRate: fptr(driftRate),
+			BeliefPackages: []string{"belief:aurora"}}}
+}
+
+func TestBeliefCarriageAtFounding(t *testing.T) {
+	res, err := simulate(beliefInput(0, 2600), loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(ResultCiv)
+	if r.Settled != 1 {
+		t.Fatalf("settled = %d, want 1", r.Settled)
+	}
+	for _, e := range r.Events {
+		if e.Type == "TRANSMIT" {
+			t.Fatalf("TRANSMIT under carriage-only spread: %+v", e)
+		}
+		if e.Type == "SETTLE" {
+			if e.Belief["belief:aurora"] != "belief:aurora@SOL" {
+				t.Fatalf("SETTLE belief = %v", e.Belief)
+			}
+		}
+	}
+	cols := r.Colonies.([]ColonyCiv)
+	for _, c := range cols {
+		if c.ID == "X" {
+			if c.Belief == nil || (*c.Belief)["belief:aurora"].Variant != "belief:aurora@SOL" ||
+				(*c.Belief)["belief:aurora"].Issuer != "SOL" {
+				t.Fatalf("X belief = %v", c.Belief)
+			}
+		}
+	}
+}
+
+func TestBeliefForkAndSchism(t *testing.T) {
+	res, err := simulate(beliefInput(0.02, 2500), loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(ResultCiv)
+	var forks []Event
+	schisms := 0
+	for _, e := range r.Events {
+		if e.Type == "BELIEF_FORK" {
+			forks = append(forks, e)
+		}
+		if e.Type == "SCHISM" {
+			schisms++
+			if e.Colony != "X" || e.Cause != "belief" {
+				t.Fatalf("SCHISM = %+v", e)
+			}
+		}
+	}
+	if len(forks) != 2 || forks[0].ToVariant != "belief:aurora@X" ||
+		forks[1].ToVariant != "belief:aurora@X#2" {
+		t.Fatalf("forks = %v", forks)
+	}
+	if schisms != 1 {
+		t.Fatalf("schisms = %d, want 1", schisms)
+	}
+}
+
 func TestCivOffCascadeInputHasNoCivFields(t *testing.T) {
 	in := cascadeInput()
 	in.CivMode = "off"

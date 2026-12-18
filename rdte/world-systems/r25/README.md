@@ -4,18 +4,22 @@ Design workcell under World Systems #39 (authority: `SemperSupra/oxce-mods-priva
 issue #39). It specifies a civilization
 layer for the R18–R24 expansion lineage: per-colony resources and population
 (§2), cultural/political drift and relations (§3), and belief carried by the
-R23 meme machinery (§4). The §§2–3 implementation has landed in this
-directory (see the status note below and `RESULTS.md`); §4 remains design
-only. Commissioned by Mark 2026-12-18 on Paco's recommendation:
+R23 meme machinery (§4). The implementation has landed in this
+directory in two slices (see the status note below and `RESULTS.md`).
+Commissioned by Mark 2026-12-18 on Paco's recommendation:
 resources first, drift second, belief via memes, no bespoke religion engine.
 
 > **Implementation status:** §§2–3 IMPLEMENTED (2026-12-18) — Go engine
 > (`cmd/expansion`) + independent Python oracle (`oracle.py`) under this
 > directory, byte-identical ledgers, DOE `R25_DOE_PASS` (18 cells,
-> `results.json`, findings in `RESULTS.md`). §4 (belief) remains NOT_RUN:
-> it waits on the R23 meme-payload implementation. With the civ layer
-> off, behaviour is R23 slice-2 behaviour exactly (§7) — verified by
-> byte-for-byte regeneration of slice-2's committed `results-v2.json`.
+> `results.json`, findings in `RESULTS.md`). §4 (belief) IMPLEMENTED as
+> the follow-on extension once the R23 meme payload landed: DOE Arm D
+> `R25_DOE_BELIEF_PASS` (4 cells, `results-belief.json`, findings and
+> interpretations in the belief-arm section of `RESULTS.md`). With the
+> civ layer off, behaviour is R23 slice-2 behaviour exactly (§7) —
+> verified by byte-for-byte regeneration of slice-2's committed
+> `results-v2.json`; with belief off, the 18-cell `results.json`
+> reproduces byte-for-byte.
 
 ## 0. Why this exists, and the test every system here had to pass
 

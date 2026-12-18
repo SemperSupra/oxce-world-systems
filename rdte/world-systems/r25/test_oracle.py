@@ -217,3 +217,130 @@ class TestR25Civ(unittest.TestCase):
         self.assertTrue(supplier_loss)
         for e in supplier_loss:
             self.assertIn(e["colony"], depended_on_hub)
+
+PKG = "belief:aurora"
+ROOTV = PKG + "@SOL"
+
+def belief_input(civ_extra, **kw):
+    geom = {"schema": "synthetic.stellar-route.v1", "origin": "SOL", "objects": [
+        {"id": "SOL", "ra_deg": 0, "dec_deg": 0, "distance_ly": 0},
+        {"id": "X", "ra_deg": 0, "dec_deg": 0, "distance_ly": 10}]}
+    sc = {"geometry": geom, "branching": True, "max_leg_ly": 11, "speed_c": 2,
+          "maturation_years": 15, "launch_interval_years": 5, "start_year": 2400,
+          "end_year": 2600, "propulsion_profile": "legacy-ftl",
+          "payload_profile": "generation", "breakthroughs": [],
+          "failure_rate_per_year": 0, "civ_mode": "full",
+          "civ": dict(civ_extra)}
+    sc.update(kw)
+    return sc
+
+class TestR25Belief(unittest.TestCase):
+    def test_carriage_at_founding(self):
+        # Carriage (default carriers): the daughter is founded holding
+        # the root variant, the SETTLE event records it, and no
+        # transmission traffic occurs (carriage pre-empts it).
+        out = compute(belief_input({"drift_rate": 0, "belief_packages": [PKG]}), PROFS, CIV)
+        self.assertEqual(out["settled"], 1)
+        settle = next(e for e in out["events"] if e["type"] == "SETTLE")
+        self.assertEqual(settle["belief"], {PKG: ROOTV})
+        self.assertEqual([e for e in out["events"] if e["type"] == "TRANSMIT"], [])
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertEqual(x["belief"][PKG]["variant"], ROOTV)
+        self.assertEqual(x["belief"][PKG]["issuer"], "SOL")
+        self.assertEqual(x["belief"][PKG]["issuer_drift"], 0.0)
+
+    def test_transmission_only_spread(self):
+        # Carriage off: the daughter is founded empty, then adopts the
+        # root variant by transmission (TRANSMIT/RECEIVE/ADOPT chain).
+        out = compute(belief_input({"drift_rate": 0, "belief_packages": [PKG],
+                                    "belief_carriers": ["transmission"]}), PROFS, CIV)
+        kinds = [e["type"] for e in out["events"]]
+        for want in ("TRANSMIT", "RECEIVE", "ADOPT"):
+            self.assertIn(want, kinds)
+        settle = next(e for e in out["events"] if e["type"] == "SETTLE")
+        self.assertNotIn("belief", settle)
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertEqual(x["belief"][PKG]["variant"], ROOTV)
+
+    def test_fork_and_belief_schism(self):
+        # Fast drift: X's gap to the root issuer crosses belief_schism
+        # (0.4); the variant forks and, SOL still holding the parent
+        # variant, SCHISM fires with cause belief. SOL never forks.
+        out = compute(belief_input({"drift_rate": 0.02, "belief_packages": [PKG]},
+                                   end_year=2500), PROFS, CIV)
+        forks = [e for e in out["events"] if e["type"] == "BELIEF_FORK"]
+        # First fork at gap 0.4; the gap re-crosses 0.4 after the fork
+        # resets it, producing the counted second fork (@X#2) — but
+        # SCHISM still fires only once.
+        self.assertEqual(len(forks), 2)
+        self.assertEqual(forks[0]["colony"], "X")
+        self.assertEqual(forks[0]["from_variant"], ROOTV)
+        self.assertEqual(forks[0]["to_variant"], PKG + "@X")
+        self.assertEqual(forks[1]["to_variant"], PKG + "@X#2")
+        sch = [e for e in out["events"] if e["type"] == "SCHISM"]
+        self.assertEqual(len(sch), 1)
+        self.assertEqual(sch[0]["colony"], "X")
+        self.assertEqual(sch[0]["cause"], "belief")
+        sol = next(c for c in out["colonies"] if c["id"] == "SOL")
+        self.assertEqual(sol["belief"][PKG]["variant"], ROOTV)
+
+    def test_transplant_ceiling(self):
+        # Transmission-only, fast drift: X is founded empty and drifts
+        # to the clamp before the first signals arrive; adoption is
+        # refused (REFUSE reason drift, once per pair) and the later
+        # in-flight signals meet the section 4 transplant ceiling
+        # (REJECTED gate retention-ceiling). X never holds a variant.
+        geom = {"schema": "synthetic.stellar-route.v1", "origin": "SOL", "objects": [
+            {"id": "SOL", "ra_deg": 0, "dec_deg": 0, "distance_ly": 0},
+            {"id": "X", "ra_deg": 0, "dec_deg": 0, "distance_ly": 20}]}
+        sc = {"geometry": geom, "branching": True, "max_leg_ly": 25, "speed_c": 2,
+              "maturation_years": 15, "launch_interval_years": 5, "start_year": 2400,
+              "end_year": 2500, "propulsion_profile": "legacy-ftl",
+              "payload_profile": "generation", "breakthroughs": [],
+              "failure_rate_per_year": 0, "civ_mode": "full",
+              "civ": {"drift_rate": 0.05, "belief_packages": [PKG],
+                      "belief_carriers": ["transmission"]}}
+        out = compute(sc, PROFS, CIV)
+        self.assertEqual([e for e in out["events"] if e["type"] == "ADOPT"], [])
+        gates = [e["gate"] for e in out["events"] if e["type"] == "REJECTED"]
+        self.assertIn("retention-ceiling", gates)
+        refusals = [e for e in out["events"]
+                    if e["type"] == "REFUSE" and e.get("refused") == "adoption"]
+        self.assertEqual(len(refusals), 1)
+        self.assertEqual(refusals[0]["reason"], "drift")
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertEqual(x["belief"], {})
+
+    def test_belief_validation(self):
+        with self.assertRaisesRegex(ValueError, "require civ_mode full"):
+            compute(belief_input({"belief_packages": [PKG]}, civ_mode="resources"), PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "invalid belief package id"):
+            compute(belief_input({"belief_packages": ["meme:x"]}), PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "no belief_packages in play"):
+            compute(belief_input({"belief_carriers": ["transmission"]}), PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "unknown belief carrier"):
+            compute(belief_input({"belief_packages": [PKG],
+                                  "belief_carriers": ["pigeon"]}), PROFS, CIV)
+
+    def test_arm_d_shaped_integration(self):
+        # The DOE Arm D drift-on shape: forks occur, belief-caused
+        # schisms and secessions occur, adoption refusals occur, and
+        # the origin's variant is never displaced.
+        sc = {"geometry": GEOM, "branching": True, "maturation_years": 15,
+              "launch_interval_years": 5, "max_leg_ly": 25, "start_year": 2400,
+              "end_year": 3400, "propulsion_profile": "fusion-torch",
+              "payload_profile": "generation", "tech_mode": "emergent",
+              "tech_tiers_enabled": ["T1", "T2"], "civ_mode": "full",
+              "civ": {"drift_rate": 0.002, "belief_packages": [PKG]}}
+        out = compute(sc, PROFS, CIV)
+        forks = [e for e in out["events"] if e["type"] == "BELIEF_FORK"]
+        self.assertTrue(forks)
+        self.assertTrue([e for e in out["events"]
+                         if e["type"] == "SCHISM" and e["cause"] == "belief"])
+        self.assertTrue([e for e in out["events"]
+                         if e["type"] == "SECEDE" and e["cause"] == "belief"])
+        self.assertTrue([e for e in out["events"]
+                         if e["type"] == "REFUSE" and e.get("refused") == "adoption"
+                         and e["reason"] == "belief"])
+        sol = next(c for c in out["colonies"] if c["id"] == "SOL")
+        self.assertEqual(sol["belief"][PKG]["variant"], ROOTV)

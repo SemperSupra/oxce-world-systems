@@ -13,6 +13,7 @@ import (
 	"math"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -65,13 +66,16 @@ type Input struct {
 	LocalMods    []json.RawMessage `json:"local_cost_modifiers"`
 	CivMode      string            `json:"civ_mode"`
 	Civ          *CivScenario      `json:"civ"`
+	ReceiverCap  *float64          `json:"receiver_capability"`
 }
 
 // ---- R25 civ scenario additions (PINS section 1) ----
 type CivScenario struct {
-	DriftRate     *float64           `json:"drift_rate"`
-	StockCapYears *float64           `json:"stock_cap_years"`
-	Sites         map[string]CivSite `json:"sites"`
+	DriftRate      *float64           `json:"drift_rate"`
+	StockCapYears  *float64           `json:"stock_cap_years"`
+	Sites          map[string]CivSite `json:"sites"`
+	BeliefPackages []string           `json:"belief_packages"`
+	BeliefCarriers []string           `json:"belief_carriers"`
 }
 type CivSite struct {
 	CapacityClass  *string            `json:"capacity_class"`
@@ -184,6 +188,15 @@ type Event struct {
 	Mature    *float64 `json:"mature,omitempty"`
 	At        *float64 `json:"at,omitempty"`
 	CrewTime  *float64 `json:"crew_time_years,omitempty"`
+	// R25 section 4 belief fields (TRANSMIT / RECEIVE / ADOPT /
+	// REJECTED / BELIEF_FORK; SETTLE carries the carriage map).
+	Package     string            `json:"package,omitempty"`
+	Variant     string            `json:"variant,omitempty"`
+	Kind        string            `json:"kind,omitempty"`
+	Gate        string            `json:"gate,omitempty"`
+	FromVariant string            `json:"from_variant,omitempty"`
+	ToVariant   string            `json:"to_variant,omitempty"`
+	Belief      map[string]string `json:"belief,omitempty"`
 }
 type Result struct {
 	Schema    string      `json:"schema"`
@@ -201,33 +214,47 @@ type Stocks struct {
 	Prop float64 `json:"propellant"`
 	Ind  float64 `json:"industry"`
 }
+
+// BeliefOut: one held belief variant in a colony record (section 4).
+type BeliefOut struct {
+	Variant     string  `json:"variant"`
+	Issuer      string  `json:"issuer"`
+	IssuerDrift float64 `json:"issuer_drift"`
+}
+
+// BeliefMap: per-package holdings. Colony records hold a pointer so a
+// belief-on colony holding nothing still emits "belief": {}.
+type BeliefMap map[string]BeliefOut
+
 type ColonyCiv struct {
-	ID         string   `json:"id"`
-	Parent     string   `json:"parent"`
-	Arrived    float64  `json:"arrived"`
-	Mature     float64  `json:"mature"`
-	Generation int      `json:"generation"`
-	Population *float64 `json:"population"`
-	Capacity   float64  `json:"capacity"`
-	Stocks     Stocks   `json:"stocks"`
-	Drift      *float64 `json:"drift,omitempty"`
-	DriftRef   string   `json:"drift_reference,omitempty"`
-	OriginID   string   `json:"origin_id,omitempty"`
+	ID         string     `json:"id"`
+	Parent     string     `json:"parent"`
+	Arrived    float64    `json:"arrived"`
+	Mature     float64    `json:"mature"`
+	Generation int        `json:"generation"`
+	Population *float64   `json:"population"`
+	Capacity   float64    `json:"capacity"`
+	Stocks     Stocks     `json:"stocks"`
+	Drift      *float64   `json:"drift,omitempty"`
+	DriftRef   string     `json:"drift_reference,omitempty"`
+	OriginID   string     `json:"origin_id,omitempty"`
+	Belief     *BeliefMap `json:"belief,omitempty"`
 }
 type ColonyCivTech struct {
-	ID              string   `json:"id"`
-	Parent          string   `json:"parent"`
-	Arrived         float64  `json:"arrived"`
-	Mature          float64  `json:"mature"`
-	Generation      int      `json:"generation"`
-	TechUnlocked    []string `json:"tech_unlocked"`
-	ResearchAccrued float64  `json:"research_accrued"`
-	Population      *float64 `json:"population"`
-	Capacity        float64  `json:"capacity"`
-	Stocks          Stocks   `json:"stocks"`
-	Drift           *float64 `json:"drift,omitempty"`
-	DriftRef        string   `json:"drift_reference,omitempty"`
-	OriginID        string   `json:"origin_id,omitempty"`
+	ID              string     `json:"id"`
+	Parent          string     `json:"parent"`
+	Arrived         float64    `json:"arrived"`
+	Mature          float64    `json:"mature"`
+	Generation      int        `json:"generation"`
+	TechUnlocked    []string   `json:"tech_unlocked"`
+	ResearchAccrued float64    `json:"research_accrued"`
+	Population      *float64   `json:"population"`
+	Capacity        float64    `json:"capacity"`
+	Stocks          Stocks     `json:"stocks"`
+	Drift           *float64   `json:"drift,omitempty"`
+	DriftRef        string     `json:"drift_reference,omitempty"`
+	OriginID        string     `json:"origin_id,omitempty"`
+	Belief          *BeliefMap `json:"belief,omitempty"`
 }
 type Dep struct {
 	Colony   string `json:"colony"`
@@ -304,6 +331,9 @@ type civParams struct {
 	thRefLaunch    float64
 	thRefTrans     float64
 	thDiffusion    float64
+	thBeliefSchism float64
+	thBeliefTol    float64
+	thRetention    float64
 }
 
 type civFile struct {
@@ -344,12 +374,15 @@ type civFile struct {
 		Rate float64 `json:"relations_rate_per_year"`
 	} `json:"relations_model"`
 	Thresholds struct {
-		Schism    float64 `json:"schism"`
-		Secede    float64 `json:"secede"`
-		SecedeRel float64 `json:"secede_relations"`
-		RefLaunch float64 `json:"refuse_launch_relations"`
-		RefTrans  float64 `json:"refuse_transfer_relations"`
-		Diffusion float64 `json:"diffusion_tolerance"`
+		Schism         float64 `json:"schism"`
+		Secede         float64 `json:"secede"`
+		SecedeRel      float64 `json:"secede_relations"`
+		RefLaunch      float64 `json:"refuse_launch_relations"`
+		RefTrans       float64 `json:"refuse_transfer_relations"`
+		Diffusion      float64 `json:"diffusion_tolerance"`
+		BeliefSchism   float64 `json:"belief_schism"`
+		BeliefTol      float64 `json:"belief_tolerance"`
+		RetentionDrift float64 `json:"retention_drift_limit"`
 	} `json:"thresholds"`
 }
 
@@ -393,6 +426,9 @@ func (f *civFile) params() civParams {
 	cp.thRefLaunch = f.Thresholds.RefLaunch
 	cp.thRefTrans = f.Thresholds.RefTrans
 	cp.thDiffusion = f.Thresholds.Diffusion
+	cp.thBeliefSchism = f.Thresholds.BeliefSchism
+	cp.thBeliefTol = f.Thresholds.BeliefTol
+	cp.thRetention = f.Thresholds.RetentionDrift
 	return cp
 }
 
@@ -433,6 +469,9 @@ func defaultCivParams() civParams {
 		thRefLaunch:    -0.25,
 		thRefTrans:     -0.5,
 		thDiffusion:    0.7,
+		thBeliefSchism: 0.4,
+		thBeliefTol:    0.5,
+		thRetention:    0.8,
 	}
 }
 func round(x float64) float64 { return math.Round(x*1e6) / 1e6 }
@@ -469,6 +508,15 @@ func failureU(seed int64, from, to string, depart float64) float64 {
 }
 func jitterU(seed int64, colonyID, nodeID string) float64 {
 	key := colonyID + "|" + nodeID
+	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
+	return float64(z>>11) * (1.0 / 9007199254740992.0)
+}
+
+// capabilityU: the receiver-capability draw of R23 section 3.6 (used by
+// R25 section 4 belief admission): the section 6.3 / 10.4 construction
+// keyed by the receiver system alone.
+func capabilityU(seed int64, to string) float64 {
+	key := to + "|receiver"
 	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
 	return float64(z>>11) * (1.0 / 9007199254740992.0)
 }
@@ -651,6 +699,12 @@ type colony struct {
 	drift               float64
 	driftRef            string
 	schismed, seceded   bool
+	// R25 section 4 belief state (unused unless belief is in play).
+	schismCause         string
+	schismAt            *float64
+	belief              map[string]beliefHolding
+	beliefNext          map[string]float64
+	beliefForks         map[string]int
 	originID, originVia string
 	lineage             []string
 	lastLaunch          *lastLaunch
@@ -664,6 +718,36 @@ type colony struct {
 type lastLaunch struct {
 	to     string
 	depart float64
+}
+
+// beliefHolding: one held variant of a belief package (section 4):
+// the variant id, its issuing colony, and the issuer's drift stamped
+// at issuance.
+type beliefHolding struct {
+	variant     string
+	issuer      string
+	issuerDrift float64
+}
+
+// beliefSignal: an in-flight belief transmission (section 4 over the
+// R23 section 3.6 carrier semantics).
+type beliefSignal struct {
+	from, to    string
+	depart      float64
+	arrive      float64
+	pkg         string
+	variant     string
+	issuer      string
+	issuerDrift float64
+	sender      *colony
+}
+
+type beliefKey struct{ pkg, from, to string }
+
+type beliefOption struct {
+	dep, arr      float64
+	src, dst, pkg string
+	col           *colony
 }
 type refKey struct{ node, from string }
 type pairKey struct{ a, b string }
@@ -895,6 +979,51 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			}
 		}
 	}
+	// ---- belief declaration validation (design section 4) ----
+	// Declared under the scenario civ object; the civ object is ignored
+	// entirely when civ_mode is off, so none of this runs then.
+	beliefOn := false
+	var beliefPkgs []string
+	beliefCarriers := map[string]bool{"transmission": true, "carriage": true}
+	receiverCap := 1.0
+	if civOn {
+		if in.Civ != nil && in.Civ.BeliefPackages != nil {
+			if !civFull {
+				return nil, fmt.Errorf("belief_packages require civ_mode full (design section 4)")
+			}
+			seenPkgs := map[string]bool{}
+			for _, pkg := range in.Civ.BeliefPackages {
+				if !strings.HasPrefix(pkg, "belief:") || len(pkg) <= len("belief:") ||
+					len(pkg) > 64 || seenPkgs[pkg] {
+					return nil, fmt.Errorf("invalid belief package id: %s", pkg)
+				}
+				seenPkgs[pkg] = true
+			}
+			beliefPkgs = in.Civ.BeliefPackages
+		}
+		if in.Civ != nil && in.Civ.BeliefCarriers != nil {
+			if len(beliefPkgs) == 0 {
+				return nil, fmt.Errorf("belief_carriers declared but no belief_packages in play")
+			}
+			if len(in.Civ.BeliefCarriers) == 0 {
+				return nil, fmt.Errorf("belief_carriers must be a non-empty subset of [transmission, carriage]")
+			}
+			beliefCarriers = map[string]bool{}
+			for _, cname := range in.Civ.BeliefCarriers {
+				if cname != "transmission" && cname != "carriage" {
+					return nil, fmt.Errorf("unknown belief carrier: %s", cname)
+				}
+				beliefCarriers[cname] = true
+			}
+		}
+		beliefOn = civFull && len(beliefPkgs) > 0
+		if beliefOn && in.ReceiverCap != nil {
+			if !valid(*in.ReceiverCap) || *in.ReceiverCap < 0 || *in.ReceiverCap > 1 {
+				return nil, fmt.Errorf("receiver_capability outside [0,1]")
+			}
+			receiverCap = *in.ReceiverCap
+		}
+	}
 	if techOn && schedOn {
 		for _, se := range in.Scheduled {
 			nd, exists := nodeByID[se.Node]
@@ -1008,6 +1137,19 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		originCol.civLast = in.Start
 		originCol.driftRef = origin
 		originCol.originID = origin
+		if beliefOn {
+			// The root origin holds the root variant of every declared
+			// package (section 4): variant <package>@<origin>, issuer
+			// the origin itself, issuer drift 0.
+			originCol.belief = map[string]beliefHolding{}
+			originCol.beliefNext = map[string]float64{}
+			originCol.beliefForks = map[string]int{}
+			for _, pkg := range beliefPkgs {
+				originCol.belief[pkg] = beliefHolding{variant: pkg + "@" + origin, issuer: origin, issuerDrift: 0}
+				originCol.beliefNext[pkg] = in.Start
+				originCol.beliefForks[pkg] = 0
+			}
+		}
 	}
 	if techOn {
 		for t := range toggles {
@@ -1269,6 +1411,11 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		c.accrued = 0
 		c.accrLast = nil
 		c.edges = map[string]string{}
+		// Beliefs die with the colony; a re-founded colony at the site
+		// starts with no holdings (fork counts are kept on the record,
+		// as in the oracle).
+		c.belief = map[string]beliefHolding{}
+		c.beliefNext = map[string]float64{}
 	}
 	legCost := func(from, to string) float64 {
 		return round(100 * dist(sites[from], sites[to]) / 11)
@@ -1378,7 +1525,35 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		if sharedParentage(a, b) && diff <= 0.5 {
 			kin = 0.2
 		}
-		return clampf(0.8-1.6*diff-comp+kin, -1, 1)
+		// Section 3.2 belief term, summed over packages: +0.2 when
+		// both colonies hold the same variant of a package, -0.4 for
+		// incompatible variants of the same package, 0 otherwise.
+		beliefTerm := 0.0
+		if beliefOn {
+			seen := map[string]bool{}
+			var pkgs []string
+			for pkg := range a.belief {
+				seen[pkg] = true
+				pkgs = append(pkgs, pkg)
+			}
+			for pkg := range b.belief {
+				if !seen[pkg] {
+					pkgs = append(pkgs, pkg)
+				}
+			}
+			for _, pkg := range pkgs {
+				ha, oka := a.belief[pkg]
+				hb, okb := b.belief[pkg]
+				if oka && okb {
+					if ha.variant == hb.variant {
+						beliefTerm += 0.2
+					} else {
+						beliefTerm -= 0.4
+					}
+				}
+			}
+		}
+		return clampf(0.8-1.6*diff-comp+kin+beliefTerm, -1, 1)
 	}
 	// civCandidates: sorted candidate list (civOn path only, PINS section 7).
 	civCandidates := func() []candidate {
@@ -1455,6 +1630,172 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		nc.originID = src.originID
 		nc.originVia = src.originVia
 		nc.lineage = append(append([]string{}, src.lineage...), src.sys)
+		if beliefOn {
+			nc.belief = map[string]beliefHolding{}
+			nc.beliefNext = map[string]float64{}
+			nc.beliefForks = map[string]int{}
+		}
+	}
+	// ---- belief transmission machinery (design section 4, over the
+	// R23 section 3.6 semantics): TRANSMIT at exactly c, RECEIVE at
+	// arrival, ADOPT after the adoption lag if admission passes,
+	// REJECTED if not. R25 extends section 3.6 admission with the
+	// drift gates of section 3.4 case 3 and the section 4 transplant
+	// ceiling. A rejected or refused (package, transmitter, receiver)
+	// pair is terminal for that transmitter (section 3.6's recorded
+	// pair rule, per package).
+	var beliefSignals []beliefSignal
+	beliefRejected := map[beliefKey]bool{}
+	bestBeliefTransmit := func() *beliefOption {
+		if !beliefOn || !beliefCarriers["transmission"] {
+			return nil
+		}
+		var best *beliefOption
+		for _, c := range colonies {
+			if c.expired || len(c.belief) == 0 {
+				continue
+			}
+			if !in.Branching && c.sys != origin {
+				continue
+			}
+			pkgs := make([]string, 0, len(c.belief))
+			for pkg := range c.belief {
+				pkgs = append(pkgs, pkg)
+			}
+			sort.Strings(pkgs)
+			for _, pkg := range pkgs {
+				dep, ok := c.beliefNext[pkg]
+				if !ok || dep < now {
+					dep = now
+				}
+				dsts := make([]string, 0, len(alive))
+				for sys := range alive {
+					dsts = append(dsts, sys)
+				}
+				sort.Strings(dsts)
+				for _, dstSys := range dsts {
+					if dstSys == c.sys {
+						continue
+					}
+					if beliefRejected[beliefKey{pkg, c.sys, dstSys}] {
+						continue
+					}
+					if held, ok := alive[dstSys].belief[pkg]; ok && held.variant == c.belief[pkg].variant {
+						continue
+					}
+					d := dist(sites[c.sys], sites[dstSys])
+					if d < 1e-9 || d > in.MaxLeg+1e-9 {
+						continue
+					}
+					arr := round(dep + round(d))
+					if arr > in.End {
+						continue
+					}
+					o := beliefOption{dep: dep, arr: arr, src: c.sys, dst: dstSys, pkg: pkg, col: c}
+					if best == nil || o.dep < best.dep ||
+						(o.dep == best.dep && (o.arr < best.arr ||
+							(o.arr == best.arr && (o.src < best.src ||
+								(o.src == best.src && (o.dst < best.dst ||
+									(o.dst == best.dst && o.pkg < best.pkg))))))) {
+						b := o
+						best = &b
+					}
+				}
+			}
+		}
+		return best
+	}
+	executeBeliefTransmit := func(o *beliefOption) {
+		src := o.col
+		src.beliefNext[o.pkg] = round(o.dep + in.Interval)
+		holding := src.belief[o.pkg]
+		emit(Event{Type: "TRANSMIT", From: o.src, To: o.dst, Depart: fptr(o.dep),
+			Package: o.pkg, Variant: holding.variant, Kind: "belief"})
+		beliefSignals = append(beliefSignals, beliefSignal{from: o.src, to: o.dst,
+			depart: o.dep, arrive: o.arr, pkg: o.pkg, variant: holding.variant,
+			issuer: holding.issuer, issuerDrift: holding.issuerDrift, sender: src})
+		registerContact(o.src, o.dst, o.dep)
+	}
+	processBeliefReceive := func(sg beliefSignal, t float64) {
+		frm, to, pkg := sg.from, sg.to, sg.pkg
+		arr := sg.arrive
+		emit(Event{Type: "RECEIVE", From: frm, To: to, Depart: fptr(sg.depart), Arrive: fptr(arr),
+			Package: pkg, Variant: sg.variant, Kind: "belief"})
+		registerContact(to, frm, t)
+		tgt := alive[to]
+		senderCol := sg.sender
+		// Contact pull (section 3.1): a belief RECEIVE from a colony
+		// of lower drift reduces the receiver's D, floor 0.
+		if tgt != nil && senderCol.drift < tgt.drift {
+			tgt.drift = round(math.Max(0, tgt.drift-cfg.contactPull))
+		}
+		rejected := func(gate string) {
+			emit(Event{Type: "REJECTED", From: frm, To: to, Depart: fptr(sg.depart), Arrive: fptr(arr),
+				Gate: gate, Package: pkg, Variant: sg.variant, Kind: "belief"})
+			beliefRejected[beliefKey{pkg, frm, to}] = true
+		}
+		refused := func(reason, gate string) {
+			// REFUSE is the colony's act (section 3.4 case 3), emitted
+			// once per (package, sender, receiver) pair — the refusal
+			// stands, as with case 2's once-per-pair rule; REJECTED is
+			// the section 3.6 bookkeeping it rides alongside, recorded
+			// per signal (signals already in flight are not recalled).
+			if !beliefRejected[beliefKey{pkg, frm, to}] {
+				emit(Event{Type: "REFUSE", Colony: to, Refused: "adoption", From: frm, At: fptr(t), Reason: reason})
+			}
+			rejected(gate)
+		}
+		if tgt == nil {
+			rejected("no-receiver")
+			return
+		}
+		if held, has := tgt.belief[pkg]; has {
+			if held.variant == sg.variant {
+				return // already holds this variant: RECEIVE only
+			}
+			// Section 3.4 case 3a: an incompatible variant is held. A
+			// held variant is never displaced by broadcast (the
+			// section 3.6 holding rule: adoption is for colonies
+			// holding no variant of the package); past
+			// belief_tolerance the colony actively refuses (REFUSE +
+			// REJECTED), below it the broadcast is received and not
+			// adopted.
+			if math.Abs(tgt.drift-senderCol.drift) > cfg.thBeliefTol {
+				refused("belief", "belief-incompatible")
+			}
+			return
+		}
+		// Section 4 transplant ceiling (gap to the variant's issuer),
+		// then section 3.4 case 3b (gap to the sender).
+		if math.Abs(tgt.drift-sg.issuerDrift) >= cfg.thRetention {
+			refused("drift", "retention-ceiling")
+			return
+		}
+		if math.Abs(tgt.drift-senderCol.drift) > cfg.thBeliefTol {
+			refused("drift", "belief-tolerance")
+			return
+		}
+		if capabilityU(in.Seed, to) >= receiverCap {
+			rejected("receiver-capability")
+			return
+		}
+		adopt := round(arr + in.Lag)
+		emit(Event{Type: "ADOPT", From: frm, To: to, Depart: fptr(sg.depart), Arrive: fptr(arr),
+			At: fptr(adopt), Package: pkg, Variant: sg.variant, Kind: "belief"})
+		if tgt.belief == nil {
+			tgt.belief = map[string]beliefHolding{}
+		}
+		if tgt.beliefNext == nil {
+			tgt.beliefNext = map[string]float64{}
+		}
+		if tgt.beliefForks == nil {
+			tgt.beliefForks = map[string]int{}
+		}
+		tgt.belief[pkg] = beliefHolding{variant: sg.variant, issuer: sg.issuer, issuerDrift: sg.issuerDrift}
+		tgt.beliefNext[pkg] = adopt
+		if _, ok := tgt.beliefForks[pkg]; !ok {
+			tgt.beliefForks[pkg] = 0
+		}
 	}
 	// ---- (3) CIV step ----
 	civStep := func(t float64) {
@@ -1736,31 +2077,96 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				pr.r = clampf(round(pr.r+clampf(rstar-pr.r, -cfg.relRate*dt, cfg.relRate*dt)), -1, 1)
 				pr.lastT = t
 			}
-			// (3g) thresholds
+			// (3g) thresholds: BELIEF_FORK, then SCHISM, then SECEDE,
+			// then REFUSE-flag clearing (design section 6 order).
 			for _, c := range colonyOrder() {
 				if c.expired || alive[c.sys] != c || c.arrived > t {
 					continue
 				}
+				if beliefOn {
+					pkgs := make([]string, 0, len(c.belief))
+					for pkg := range c.belief {
+						pkgs = append(pkgs, pkg)
+					}
+					sort.Strings(pkgs)
+					for _, pkg := range pkgs {
+						h := c.belief[pkg]
+						if math.Abs(c.drift-h.issuerDrift) < cfg.thBeliefSchism {
+							continue
+						}
+						fromVariant := h.variant
+						issuerSys := h.issuer
+						n := c.beliefForks[pkg] + 1
+						if c.beliefForks == nil {
+							c.beliefForks = map[string]int{}
+						}
+						c.beliefForks[pkg] = n
+						toVariant := pkg + "@" + c.sys
+						if n > 1 {
+							toVariant += "#" + strconv.Itoa(n)
+						}
+						c.belief[pkg] = beliefHolding{variant: toVariant, issuer: c.sys, issuerDrift: c.drift}
+						emit(Event{Type: "BELIEF_FORK", Colony: c.sys, Package: pkg,
+							FromVariant: fromVariant, ToVariant: toVariant, At: fptr(t)})
+						// A fork in a colony whose variant's issuing
+						// colony still holds the parent variant fires
+						// SCHISM with cause belief at the fork
+						// (section 4); SCHISM fires once per colony
+						// (section 3.3).
+						if !c.schismed {
+							if iss := alive[issuerSys]; iss != nil {
+								if ih, ok := iss.belief[pkg]; ok && ih.variant == fromVariant {
+									c.schismed = true
+									c.schismCause = "belief"
+									tt := t
+									c.schismAt = &tt
+									c.driftRef = c.sys
+									dv := c.drift
+									emit(Event{Type: "SCHISM", Colony: c.sys, At: fptr(t), Cause: "belief", Drift: fptr(dv)})
+								}
+							}
+						}
+					}
+				}
 				if !c.schismed && c.drift >= cfg.thSchism {
 					c.schismed = true
+					c.schismCause = "drift"
+					tt := t
+					c.schismAt = &tt
 					c.driftRef = c.sys
 					dv := c.drift
 					emit(Event{Type: "SCHISM", Colony: c.sys, At: fptr(t), Cause: "drift", Drift: fptr(dv)})
 				}
 				if !c.seceded {
-					secede := func(cause string) {
+					driftOK := c.drift >= cfg.thSecede
+					relOK := false
+					if c.sys != origin && alive[origin] != nil {
+						if pr, ok := pairs[pairOf(c.sys, origin)]; ok && pr.r <= cfg.thSecedeRel {
+							relOK = true
+						}
+					}
+					cause := ""
+					if driftOK || relOK {
+						// Section 3.3 precedence: a belief schism
+						// crossed strictly earlier takes the cause
+						// (the secession is its escalation); same-step
+						// ties break in the order drift, relations,
+						// belief.
+						switch {
+						case c.schismCause == "belief" && c.schismAt != nil && *c.schismAt < t:
+							cause = "belief"
+						case driftOK:
+							cause = "drift"
+						case relOK:
+							cause = "relations"
+						}
+					}
+					if cause != "" {
 						c.seceded = true
 						c.originID = c.sys
 						c.originVia = "secession"
 						c.driftRef = c.sys
 						emit(Event{Type: "SECEDE", Colony: c.sys, NewOrigin: c.sys, At: fptr(t), Cause: cause})
-					}
-					if c.drift >= cfg.thSecede {
-						secede("drift")
-					} else if c.sys != origin && alive[origin] != nil {
-						if pr, ok := pairs[pairOf(c.sys, origin)]; ok && pr.r <= cfg.thSecedeRel {
-							secede("relations")
-						}
 					}
 				}
 				if len(c.refusedLaunches) > 0 {
@@ -1866,7 +2272,8 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				if len(c.edges) > 0 {
 					iso *= 0.5
 				}
-				if a := driftRateEff * iso; a > 0 {
+				a := driftRateEff * iso
+				if a > 0 {
 					w := math.Inf(1)
 					if !c.schismed && c.drift < cfg.thSchism {
 						w = math.Min(w, c.civLast+(cfg.thSchism-c.drift)/a)
@@ -1876,6 +2283,24 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 					}
 					if !math.IsInf(w, 1) {
 						add(w)
+					}
+				}
+				// W7 belief fork crossings (design section 4): the
+				// next time a held variant's issuer gap reaches
+				// belief_schism.
+				if beliefOn {
+					pkgs := make([]string, 0, len(c.belief))
+					for pkg := range c.belief {
+						pkgs = append(pkgs, pkg)
+					}
+					sort.Strings(pkgs)
+					for _, pkg := range pkgs {
+						h := c.belief[pkg]
+						if math.Abs(c.drift-h.issuerDrift) >= cfg.thBeliefSchism {
+							add(c.civLast + 0.0)
+						} else if a > 0 && c.drift < h.issuerDrift+cfg.thBeliefSchism {
+							add(c.civLast + (h.issuerDrift+cfg.thBeliefSchism-c.drift)/a)
+						}
 					}
 				}
 				// W6 relations secession
@@ -2007,6 +2432,16 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 					ev.Via = "secession"
 				}
 			}
+			if beliefOn && beliefCarriers["carriage"] && len(src.belief) > 0 {
+				// Ship-borne belief carriage (design section 4 via
+				// the R23 section 3.6 carriage record): the SETTLE
+				// event names the carried variant of each package.
+				bm := map[string]string{}
+				for pkg, h := range src.belief {
+					bm[pkg] = h.variant
+				}
+				ev.Belief = bm
+			}
 			if hasCrew {
 				ev.CrewTime = fptr(round(crew))
 			}
@@ -2037,6 +2472,19 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			if civOn && pendingCiv != nil {
 				initDaughter(nc, src, pendingCiv.effP0, tt, d)
 				registerContact(src.sys, nc.sys, now)
+				if beliefOn && beliefCarriers["carriage"] {
+					// The carried holdings move with the ship: variant
+					// and issuer (with its drift stamp) are preserved;
+					// the daughter becomes a transmission source at
+					// its maturation time.
+					for pkg, h := range src.belief {
+						nc.belief[pkg] = h
+						nc.beliefNext[pkg] = mat
+						if _, ok := nc.beliefForks[pkg]; !ok {
+							nc.beliefForks[pkg] = 0
+						}
+					}
+				}
 			}
 			if techOn {
 				ids := make([]string, 0, len(nc.tech))
@@ -2130,6 +2578,14 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			for _, w := range civWakeTimes() {
 				consider(w)
 			}
+			if beliefOn {
+				for _, sg := range beliefSignals {
+					consider(sg.arrive)
+				}
+				if bt := bestBeliefTransmit(); bt != nil {
+					consider(bt.dep)
+				}
+			}
 		}
 		if math.IsInf(t, 1) {
 			break
@@ -2137,12 +2593,16 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		if t > now {
 			now = t
 		}
-		// (1) arrivals: ship releases + TECH_RECEIVE, (from, to, node) order
+		// (1) arrivals: ship releases + belief RECEIVE + TECH_RECEIVE,
+		// (from, to, node) order with ship < signal < transfer on ties
+		// (signals carry node ""), as R23 section 10.5 step (1).
 		type arrival struct {
 			from, to, node string
 			shipIdx        int
 			trIdx          int
+			sigIdx         int
 			isShip         bool
+			isSig          bool
 		}
 		var arrs []arrival
 		for i, s := range pending {
@@ -2150,26 +2610,60 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				arrs = append(arrs, arrival{from: s.from, to: s.to, shipIdx: i, isShip: true})
 			}
 		}
+		for i, sg := range beliefSignals {
+			if sg.arrive <= t {
+				arrs = append(arrs, arrival{from: sg.from, to: sg.to, sigIdx: i, isSig: true})
+			}
+		}
 		for i, tr := range transfers {
 			if tr.arrive <= t {
 				arrs = append(arrs, arrival{from: tr.from, to: tr.to, node: tr.node, trIdx: i})
 			}
 		}
+		rankOf := func(a arrival) int {
+			if a.isShip {
+				return 0
+			}
+			if a.isSig {
+				return 1
+			}
+			return 2
+		}
+		idxOf := func(a arrival) int {
+			if a.isShip {
+				return a.shipIdx
+			}
+			if a.isSig {
+				return a.sigIdx
+			}
+			return a.trIdx
+		}
 		sort.Slice(arrs, func(i, j int) bool {
-			if arrs[i].from != arrs[j].from {
-				return arrs[i].from < arrs[j].from
+			a, b := arrs[i], arrs[j]
+			if a.from != b.from {
+				return a.from < b.from
 			}
-			if arrs[i].to != arrs[j].to {
-				return arrs[i].to < arrs[j].to
+			if a.to != b.to {
+				return a.to < b.to
 			}
-			return arrs[i].node < arrs[j].node
+			if a.node != b.node {
+				return a.node < b.node
+			}
+			if rankOf(a) != rankOf(b) {
+				return rankOf(a) < rankOf(b)
+			}
+			return idxOf(a) < idxOf(b)
 		})
 		usedShip := map[int]bool{}
 		usedTr := map[int]bool{}
+		usedSig := map[int]bool{}
 		for _, a := range arrs {
 			if a.isShip {
 				usedShip[a.shipIdx] = true
 				delete(reserved, a.to)
+			} else if a.isSig {
+				usedSig[a.sigIdx] = true
+				processBeliefReceive(beliefSignals[a.sigIdx], t)
 			} else {
 				usedTr[a.trIdx] = true
 				tgt := alive[a.to]
@@ -2221,6 +2715,15 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				}
 			}
 			transfers = keep
+		}
+		if len(usedSig) > 0 {
+			var keep []beliefSignal
+			for i, sg := range beliefSignals {
+				if !usedSig[i] {
+					keep = append(keep, sg)
+				}
+			}
+			beliefSignals = keep
 		}
 		// (1b) latent re-check
 		if techOn {
@@ -2375,6 +2878,13 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				executeLaunch(best)
 			}
 		}
+		// (6b) belief transmission departure (section 4): one
+		// transmission per step, at the end of launch selection.
+		if beliefOn {
+			if bt := bestBeliefTransmit(); bt != nil && bt.dep <= t {
+				executeBeliefTransmit(bt)
+			}
+		}
 		if signature() != sigBefore || now != nowBefore {
 			forceAdvance = false
 		} else {
@@ -2427,6 +2937,13 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 					dv := c.drift
 					cc.Drift, cc.DriftRef, cc.OriginID = &dv, c.driftRef, c.originID
 				}
+				if beliefOn {
+					bm := BeliefMap{}
+					for pkg, h := range c.belief {
+						bm[pkg] = BeliefOut{Variant: h.variant, Issuer: h.issuer, IssuerDrift: h.issuerDrift}
+					}
+					cc.Belief = &bm
+				}
 				cols = append(cols, cc)
 				if c.sys != origin && c.mature <= in.End {
 					maturedSys[c.sys] = true
@@ -2441,6 +2958,13 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				if civFull {
 					dv := c.drift
 					cc.Drift, cc.DriftRef, cc.OriginID = &dv, c.driftRef, c.originID
+				}
+				if beliefOn {
+					bm := BeliefMap{}
+					for pkg, h := range c.belief {
+						bm[pkg] = BeliefOut{Variant: h.variant, Issuer: h.issuer, IssuerDrift: h.issuerDrift}
+					}
+					cc.Belief = &bm
 				}
 				cols = append(cols, cc)
 				if c.sys != origin && c.mature <= in.End {

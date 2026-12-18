@@ -1,0 +1,166 @@
+{
+  "cells": 4,
+  "deltas": {
+    "adoption_reach": {
+      "drift0_systems": [
+        "A",
+        "C",
+        "D",
+        "SOL"
+      ],
+      "drift1_systems": [
+        "A",
+        "C",
+        "D",
+        "SOL"
+      ]
+    },
+    "fork_occurrence_vs_drift": {
+      "belief_off_forks": 0,
+      "belief_on_drift0_forks": 0,
+      "belief_on_drift1_forks": 5
+    },
+    "schisms_cause_belief": {
+      "drift0": 0,
+      "drift1": 3
+    },
+    "transplant_ceiling": {
+      "note": "the ceiling binds only where a colony holding no variant receives one whose issuer gap is at or past retention_drift_limit (0.8); refusals by reason drift also include section 3.4 case 3b (sender gap past belief_tolerance), separated in rejected_by_gate",
+      "refuse_adoption_drift_reason_drift1": 0,
+      "rejected_retention_ceiling_drift1": 0
+    }
+  },
+  "gates": {
+    "arm_d_off_crosscheck": "D-off-drift1 digest == committed B-r1-e3400 digest",
+    "belief_off_reproduction": "doe.py output == committed results.json byte-for-byte (includes the slice-2 civ-off regeneration gate)"
+  },
+  "parity_executions": 8,
+  "rows": [
+    {
+      "adoption_reach": 0,
+      "adoption_reach_systems": [],
+      "belief": "off",
+      "belief_forks": 0,
+      "cell": "D-off-drift0",
+      "civ_mode": "full",
+      "drift_rate": 0,
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 3,
+        "SHIP_LOST": 10,
+        "TECH_RECEIVE": 16,
+        "TECH_SEND": 16,
+        "TECH_UNLOCK": 16
+      },
+      "ledger_sha256": "f1de0c9079c5e2a794a00c7f88ab421be00f5c1d895481cfc03e1e1427ac7553",
+      "matured": 3,
+      "refuse_adoption_by_reason": {},
+      "rejected_by_gate": {},
+      "schisms_belief": 0,
+      "secessions_belief": 0,
+      "settled": 3,
+      "warnings": []
+    },
+    {
+      "adoption_reach": 0,
+      "adoption_reach_systems": [],
+      "belief": "off",
+      "belief_forks": 0,
+      "cell": "D-off-drift1",
+      "civ_mode": "full",
+      "drift_rate": 0.002,
+      "end_year": 3400,
+      "events": {
+        "REFUSE": 5,
+        "SCHISM": 3,
+        "SECEDE": 3,
+        "SETTLE": 3,
+        "SHIP_LOST": 10,
+        "TECH_RECEIVE": 8,
+        "TECH_SEND": 13,
+        "TECH_UNLOCK": 13
+      },
+      "ledger_sha256": "df2cc9018fa41ebbdf3cb812930efbc49de2820503345dadb427a993b6f13f3c",
+      "matured": 3,
+      "refuse_adoption_by_reason": {},
+      "rejected_by_gate": {},
+      "schisms_belief": 0,
+      "secessions_belief": 0,
+      "settled": 3,
+      "warnings": []
+    },
+    {
+      "adoption_reach": 4,
+      "adoption_reach_systems": [
+        "A",
+        "C",
+        "D",
+        "SOL"
+      ],
+      "belief": "on",
+      "belief_forks": 0,
+      "cell": "D-on-drift0",
+      "civ_mode": "full",
+      "drift_rate": 0,
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 3,
+        "SHIP_LOST": 10,
+        "TECH_RECEIVE": 16,
+        "TECH_SEND": 16,
+        "TECH_UNLOCK": 16
+      },
+      "ledger_sha256": "582339bc7bb1627d41d3017138351c9b555867fa292bd8c3dd48ebd4dab480c2",
+      "matured": 3,
+      "refuse_adoption_by_reason": {},
+      "rejected_by_gate": {},
+      "schisms_belief": 0,
+      "secessions_belief": 0,
+      "settled": 3,
+      "warnings": []
+    },
+    {
+      "adoption_reach": 4,
+      "adoption_reach_systems": [
+        "A",
+        "C",
+        "D",
+        "SOL"
+      ],
+      "belief": "on",
+      "belief_forks": 5,
+      "cell": "D-on-drift1",
+      "civ_mode": "full",
+      "drift_rate": 0.002,
+      "end_year": 3400,
+      "events": {
+        "BELIEF_FORK": 5,
+        "RECEIVE": 413,
+        "REFUSE": 11,
+        "REJECTED": 7,
+        "SCHISM": 3,
+        "SECEDE": 2,
+        "SETTLE": 3,
+        "SHIP_LOST": 10,
+        "TECH_RECEIVE": 12,
+        "TECH_SEND": 20,
+        "TECH_UNLOCK": 18,
+        "TRANSMIT": 413
+      },
+      "ledger_sha256": "bb5ba1b5148ea7d7f1143750ca67c290fbbeecfe49e074833fac452ad8f697a3",
+      "matured": 3,
+      "refuse_adoption_by_reason": {
+        "belief": 3
+      },
+      "rejected_by_gate": {
+        "belief-incompatible": 7
+      },
+      "schisms_belief": 3,
+      "secessions_belief": 2,
+      "settled": 3,
+      "warnings": []
+    }
+  ],
+  "schema": "public.world-systems.r25-doe-belief.v1",
+  "status": "R25_DOE_BELIEF_PASS"
+}
