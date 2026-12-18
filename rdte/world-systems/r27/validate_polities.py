@@ -166,6 +166,10 @@ check(traits["launch_authority"]["distributed"]["directives"] is False
       "distributed launch_authority must have neither directives nor authorization")
 check("neutral template" in doc["backward_compatibility"]["reduction_configuration"],
       "backward_compatibility does not name the neutral template")
+check("secession" in doc["backward_compatibility"]["statement"]
+      and "second polity" in doc["backward_compatibility"]["statement"],
+      "backward_compatibility statement does not scope the secession boundary "
+      "(README section 11: a secession ends the reduction regime)")
 
 # 6b. emergent-polity event shape
 pf = [e for e in doc["events"] if e["id"] == "POLITY_FOUNDED"]

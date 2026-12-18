@@ -200,11 +200,19 @@ Three composition questions have exactly one answer each:
 - **Drift: membership-weighted blend.** A founding's initial drift is
   `D0 = Σ_p w_p × D_p(departure) + drift_rate × I_route ×
   travel_time_years` — R25 §3.1's transit increment with the parent
-  value replaced by the blend of founders' values (a founding
-  polity's value is its `drift_offset`; a parent colony's is its D
-  at departure). At w = 1 this is R25's formula character-for-
-  character. After founding, drift accrues per R25 §3.1 unchanged,
-  against the colony's drift reference.
+  value replaced by the blend of founders' values. The read rule for
+  `D_p(departure)` is fixed, because two reads were possible: the
+  blend is over **founding entities**. When a polity seat founds,
+  each share reads that seat's D — for a founding polity, its
+  `drift_offset`, since the seat is that polity's root-scale node.
+  When a *colony* founds, there is one founding entity: every share
+  reads the launching colony's D at departure, the blend collapses
+  to the launcher's D, and the formula is R25's parent read exactly
+  (the daughter's membership composition is a separate fact, §3.1 —
+  it does not manufacture drift sources). At w = 1 from a seat this
+  is likewise R25's formula character-for-character. After founding,
+  drift accrues per R25 §3.1 unchanged, against the colony's drift
+  reference.
 
 ### 3.3 Relations between multi-member colonies
 
@@ -213,20 +221,32 @@ relaxation law, with two stated changes to the target `R*`:
 
 - **Shared-membership kinship.** The kinship term becomes
   `max(shared-parentage value, shared-membership value)`, where the
-  shared-membership value is +0.2 when the overlap coefficient
-  `Ω(a,b) = Σ_p min(w_ap, w_bp) ≥ shared_membership_kinship_overlap`
-  (0.5, ASSUMED), else 0.
+  shared-membership value is +0.2 when **all** of: the overlap
+  coefficient `Ω(a,b) = Σ_p min(w_ap, w_bp) ≥
+  shared_membership_kinship_overlap` (0.5, ASSUMED); **at least one
+  of the pair holds two or more memberships**; and the pair's drift
+  difference does not exceed 0.5 (R25's kinship decay, applied to
+  this value exactly as to the parentage value). Otherwise it is 0.
   Max, not sum: shared blood and shared flag are the same term read
   two ways, and double-counting them would let a joint colony's
   siblings start above the +0.8 initialisation ceiling's intent.
+  The multi-membership condition is load-bearing, not decorative:
+  without it, two single-membership colonies of one polity with no
+  shared parentage would draw kinship R25 never gave them, and the
+  §11 reduction would leak. With it, the shared-membership value
+  can fire only where overlap actually exists.
 - **Polity affinity.** The target gains
   `+ polity_affinity_coefficient × R̄_pol(a,b)` (coefficient 0.3,
   ASSUMED), where `R̄_pol(a,b) = Σ_{p,q} w_ap × w_bq ×
   R_pol(p,q)` is the membership-weighted polity-relations mean for
-  the pair. Two colonies whose polities are at odds start their
-  relations under a headwind neither of them chose; two colonies of
-  allied polities get the reverse. This is the channel by which
-  Earth politics reaches a frontier neither capital has visited.
+  the pair, with `R_pol` defined **only for distinct polity pairs**:
+  terms with p = q contribute 0 (a polity has no relations with
+  itself in this model, and the relaxation law of §3.3 never
+  evaluates a self-pair). Two colonies whose polities are at odds
+  start their relations under a headwind neither of them chose;
+  two colonies of allied polities get the reverse. This is the
+  channel by which Earth politics reaches a frontier neither
+  capital has visited.
 
 **Polity relations** `R_pol(p,q) ∈ [−1, +1]` are state of their own:
 initialised from the fixture matrix (unlisted pairs 0.0), relaxed at
@@ -285,7 +305,7 @@ event or law it changes.
 
 | trait | values | law / event it moves |
 |---|---|---|
-| `launch_authority` | centralized, federal, distributed | R25 §3.4 case 1 directives; R27 REFUSE case 4 (§9). Centralized/federal seats issue launch directives (refusable, reason `relations`); centralized adds seat authorization of member launches (refusal reason `political`). Distributed: no directives, no authorization — member colonies launch on R25 §2.4's gates alone. |
+| `launch_authority` | centralized, federal, distributed | R25 §3.4 case 1 directives; R27 REFUSE case 4 (§9). Composition with the scenario topology knob is fixed: directives exist iff topology is central **and** authority is centralized or federal (refusable, reason `relations`); seat authorization exists iff topology is central **and** authority is centralized (refusal reason `political`). Under branching topology the trait's launch effects are inert under every value — there are no directives to refuse and no centre to authorize, exactly as R25's branching already behaved. Distributed under central topology: no directives, no authorization — member colonies launch on R25 §2.4's gates alone. |
 | `secession_posture` | suppressive, neutral, tolerant, confederal | R25 §3.3 thresholds for colonies of this primary polity: modifiers on schism (0.6) and secede (0.75) thresholds, clamped to (0, 1]; confederal also floors post-secession `R_pol` at 0.0 instead of −0.25. Causes unchanged. |
 | `diffusion_policy` | open, guarded, closed | R23 §10.3 / R26 transmission between polities: guarded refuses inter-polity transfers at `R_pol ≤ −0.25` (REFUSE case 5, reason `export-control`, node dropped); closed emits no inter-polity transmission at all. Carriage is never gated (§6). |
 | `establishment` | established, plural, secular, none | R25 §3.4 case 3 / §4 belief gates via per-polity parameters (§8): `belief_tolerance_multiplier` (0.75 / 1.5 / 1.25 / 1.0) and, for established, doubled contact pull on the official package from same-polity issuers. |
@@ -298,8 +318,13 @@ autarkic, commons, neutral** — each a parameter set on R25 §2's
 existing laws (full values in `polities.json`): production-rate
 multipliers per resource, the stock-cap multiplier, the life-support
 export margin, a local-fraction bonus, and the dependency supplier-
-selection rule. The postures' distinguishing moves, stated against
-the laws they touch:
+selection rule. One disclosed exception to the §2-only rule, stated
+here rather than discovered in review: the commons posture also
+zeroes the R25 **§3.2** competition driver for commons–commons
+pairs. It is the single cross-section parameter in the trait, it is
+named in `polities.json`'s `target_law`, and it is inert under the
+§11 reduction (the neutral posture does not touch §3.2). The
+postures' distinguishing moves, stated against the laws they touch:
 
 - **market** — industry ×1.25, lean stocks (cap ×0.6), R25 §2.5
   selection unchanged: surplus finds the nearest deficit, whatever
@@ -408,6 +433,13 @@ polities at t=0 are scenario inputs and emit no event.)
   establishes the doctrine — else **plural**. `membership_regime`
   becomes **dual**. `economic_posture` **copies the parent's**:
   material conditions do not change at a flag-raising.
+  `accrual_rate_multiplier` and `tier_access` likewise **copy the
+  parent polity's values** — the new polity's research establishment
+  is the seceding colony's, working at the parent's rates and
+  access until its own history says otherwise; a derivation table
+  that left these two unstated would leave the new polity's tech
+  divergence (§6) undefined, so they are stated here and in
+  `polities.json`.
 - **Memberships.** The secession transfer of §3.4 applies: parent
   weight moves to the new polity; other memberships are retained.
 - **Polity relations.** `R_pol(new, parent)` initialises at the
@@ -531,31 +563,43 @@ as R25 §6 fixes.
 founding single-membership (`founded_by` omitted), and that polity's
 parameters equal to the neutral template of `polities.json`
 (`drift_offset` 0.0, accrual multiplier 1.0, full tier access,
-`launch_authority` distributed, `secession_posture` neutral,
-`diffusion_policy` open, `establishment` none, `economic_posture`
-neutral, membership regime open).
+`secession_posture` neutral, `diffusion_policy` open,
+`establishment` none, `economic_posture` neutral, membership regime
+open). `launch_authority` is topology-relative, because R25's
+directives are a topology fact before they are a polity fact:
+for a **branching** scenario the template sets `distributed`
+(§4: the trait's launch effects are inert under branching at every
+value, as R25's branching already had no directives or refusals);
+for a **central** scenario the template sets `federal` (directives
+on, authorization off — R25 §3.4 case 1's exact behaviour, neither
+added to nor subtracted from).
 
 Under the reduction the layer is the identity, term by term:
 `memberships[]` is a single weight-1.0 entry whose neighbourhood mix
-is itself, so turnover cannot move it; `R_pol` has no pairs, so the
-affinity term vanishes; the shared-membership kinship value is +0.2
-exactly when the colonies share their one polity, which is when
-R25's shared-parentage term already applied to the same founding
-lines — and the max() of §3.3 keeps the term at R25's value, never
-above it; every trait parameter is an identity value; no
-POLITY_FOUNDED, MEMBERSHIP_*, or new-reason REFUSE can fire (a
-secession under the reduction founds a polity whose parameters are
-the parent's neutral ones and whose only member is the seceded
-colony — **this is the one place the reduction needs care**: a
-reduction-configuration run in which a colony *secedes* does emit
-POLITY_FOUNDED and the membership transfer, because §7 is not
-optional. The reduction claim is therefore stated exactly: it holds
-byte-for-byte for every scenario in the acceptance set below, whose
-cells do not exercise secession under polity mode — and an
-implementation must additionally show that a seceding reduction run
-differs from its R25 control *only* by the §7/§9 additions, a
-field-level diff, not a byte claim. Stated here so the acceptance
-test is honest about its own edge.)
+is itself, so turnover cannot move it; `R_pol` has no distinct
+pairs and self-pair terms contribute 0 (§3.3), so the affinity term
+is identically 0; the shared-membership kinship value requires a
+pair holding two or more memberships (§3.3), which the reduction
+never contains, so the kinship term is R25's shared-parentage term
+alone, decay included; the drift blend reads the single founding
+entity's value (§3.2), which is R25's parent read; every trait
+parameter is an identity value; and REFUSE cases 4–5 are
+unreachable (case 4 needs centralized authority, which the template
+never sets; case 5 needs two polities).
+
+**The reduction's boundary, stated exactly:** the reduction is a
+property of a run that *remains* single-polity. A secession (§7)
+creates a second polity by definition, and from that step the run
+has left the reduction regime — POLITY_FOUNDED and the membership
+transfer fire, and the emergent polity's derived traits are §7's,
+not the neutral template's. The byte-for-byte claim below therefore
+covers the acceptance set, whose cells keep the run single-polity;
+for a seceding run, an implementation must instead show that its
+output differs from the R25 control *only* by the §7/§9 additions
+up to the secession step, and that every post-secession difference
+is attributable to the named §7 derivations — a field-level diff,
+not a byte claim. Stated here so the acceptance test is honest
+about its own edge, in the README and in `polities.json` alike.
 
 **Acceptance statement (for any future implementation):** under the
 reduction configuration, the implementation must reproduce
