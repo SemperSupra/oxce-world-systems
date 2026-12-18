@@ -205,7 +205,8 @@ with no free terms:
   ASSUMED; the local fraction already encodes feedstock presence —
   0.0 at a siteless body, §2.2 overrides).
 - **`industry`:** consumption is event-driven only (founding/ship
-  debits, §2.4). Production rate `= P × 0.05` (ASSUMED, `civ.json`)
+  debits, §2.4). Production rate `= P × 0.05 × local_fraction_industry`
+  (ASSUMED, `civ.json` — the §2.1 envelope scaling is this fraction)
   **only while** `P ≥ launch_fraction × K`; below the gate, production
   is 0 — a colony at subsistence produces no surplus industry, which is
   what makes the gate a gate.
@@ -274,15 +275,26 @@ R23's `EXPIRE{colony, at}` gains a mandatory field under civ:
   supplier found, or `P ≤ 2 × K` for overshoot), RECOVER and the
   logistic resumes next step. Because consumption falls with P, a
   starving colony can stabilise and RECOVER — decline is a state with
-  an exit, not a countdown. The cause recorded at decline onset, by priority:
-  1. `supplier-loss` — the decline was triggered by a `DEPEND_LOST` with
-     cause `supplier-expired` at this step and the colony cannot cover
-     the resource locally;
+  an exit, not a countdown. One Δt consequence, stated plainly: the
+  overshoot decline can cross `P_min` only as a single-step jump (a
+  step long enough for `P·e^(−δ·Δt)` to pass both `2 × K` and `P_min`);
+  at fine step granularity an overshooting colony instead falls back
+  under `2 × K`, RECOVERs, and self-corrects through §2.3. Overshoot
+  lethality is therefore step-size dependent by construction — the
+  scheduler's event-driven steps are the same in both implementations,
+  so the parity rule is untouched, but a scenario author should know
+  the cause is coarse-step-only. The cause recorded at decline onset, by priority:
+  1. `supplier-loss` — the colony's life-support supplier expired
+     (`DEPEND_LOST`, cause `supplier-expired`), no replacement source
+     was found, and the colony's stock has now exhausted (the §2.6
+     cascade grace) with the balance still negative and local
+     production insufficient;
   2. `starvation` — `life-support` stock is zero and net life-support
-     balance is negative;
-  3. `overshoot` — `P > K` (a founding party larger than a marginal
-     site's K, or K effectively shrunk — the decline is the logistic's
-     downward branch of §2.3 doing exactly what it says).
+     balance is negative (no supplier event involved);
+  3. `overshoot` — `P > 2 × K` (the §2.6 activation rule; e.g. a
+     founding party far larger than a marginal site's K). Below that
+     factor, overshoot is not a decline cause at all — §2.3's downward
+     logistic branch handles it silently.
 - If decline carries P below `P_min`, the colony emits
   `EXPIRE{colony, at, cause}` with the recorded decline cause, plus R23's
   existing consequences (tech loss §10.3 of R23, reservation release,
