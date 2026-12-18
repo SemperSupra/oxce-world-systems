@@ -1,0 +1,1733 @@
+{
+  "cells": 29,
+  "deltas": {
+    "horizon": [
+      {
+        "matured_delta": 1,
+        "pair": "fusion-torch/generation: horizon 1000 vs 500 yr",
+        "settled_delta": 1
+      },
+      {
+        "matured_delta": 1,
+        "pair": "fusion-torch/seed: horizon 1000 vs 500 yr",
+        "settled_delta": 1
+      },
+      {
+        "matured_delta": 1,
+        "pair": "fusion-torch/robotic: horizon 1000 vs 500 yr",
+        "settled_delta": 1
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation: horizon 1000 vs 500 yr",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed: horizon 1000 vs 500 yr",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/robotic: horizon 1000 vs 500 yr",
+        "settled_delta": 0
+      }
+    ],
+    "overlay2": [
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation: Ts 100 vs 300 (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": -1,
+        "pair": "fusion-torch/generation: Ts 100 vs 300 (lambda=def)",
+        "settled_delta": -1
+      },
+      {
+        "matured_delta": -4,
+        "pair": "fusion-torch/generation: lambda default vs 0 (Ts=100)",
+        "settled_delta": -4
+      },
+      {
+        "matured_delta": -3,
+        "pair": "fusion-torch/generation: lambda default vs 0 (Ts=300)",
+        "settled_delta": -3
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed: Ts 100 vs 300 (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed: Ts 100 vs 300 (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed: lambda default vs 0 (Ts=100)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed: lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      }
+    ],
+    "paired_tech": [
+      {
+        "first_expire_year_on": null,
+        "front_ly_delta": 10,
+        "matured_delta": 1,
+        "pair": "generation x fusion-torch: emergent [T1,T2] vs off",
+        "settled_delta": 1,
+        "target_G_arrival_delta": null
+      },
+      {
+        "first_expire_year_on": null,
+        "front_ly_delta": 10,
+        "matured_delta": 1,
+        "pair": "generation x fusion-torch: scheduled artificial-gravity@2600 vs off",
+        "settled_delta": 1,
+        "target_G_arrival_delta": null
+      },
+      {
+        "first_expire_year_on": null,
+        "front_ly_delta": 0,
+        "matured_delta": -1,
+        "pair": "generation x fusion-torch: scheduled ectogenesis@2600 vs off",
+        "settled_delta": -1,
+        "target_G_arrival_delta": null
+      }
+    ],
+    "tiers": [
+      {
+        "first_expire_year_on": 2650,
+        "front_ly_delta": 0,
+        "matured_delta": 1,
+        "pair": "generation x fusion-torch Ts250: emergent [T1] vs off",
+        "settled_delta": 1,
+        "target_G_arrival_delta": null
+      },
+      {
+        "first_expire_year_on": 2650,
+        "front_ly_delta": 0,
+        "matured_delta": 1,
+        "pair": "generation x fusion-torch Ts250: emergent [T1,T2] vs off",
+        "settled_delta": 1,
+        "target_G_arrival_delta": null
+      },
+      {
+        "first_expire_year_on": 2650,
+        "front_ly_delta": 0,
+        "matured_delta": 1,
+        "pair": "generation x fusion-torch Ts250: emergent [T1,T2,T3] vs off",
+        "settled_delta": 1,
+        "target_G_arrival_delta": null
+      }
+    ]
+  },
+  "parity_executions": 58,
+  "readouts": {
+    "readout-robotic-oneg": {
+      "diffusion_trace": [
+        {
+          "at": 2650,
+          "from": "A",
+          "node": "hibernation-torpor",
+          "to": "G",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2650,
+          "from": "G",
+          "node": "hibernation-torpor",
+          "to": "A",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2671,
+          "from": "A",
+          "node": "hibernation-torpor",
+          "to": "G",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2671,
+          "from": "G",
+          "node": "hibernation-torpor",
+          "to": "A",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2920.519133,
+          "from": "A",
+          "node": "closed-loop-ecosystem",
+          "to": "B",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2920.519133,
+          "from": "A",
+          "node": "closed-loop-ecosystem",
+          "to": "G",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2920.519133,
+          "from": "B",
+          "node": "closed-loop-ecosystem",
+          "to": "A",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2920.519133,
+          "from": "C",
+          "node": "closed-loop-ecosystem",
+          "to": "F",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2920.519133,
+          "from": "F",
+          "node": "closed-loop-ecosystem",
+          "to": "C",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2920.519133,
+          "from": "G",
+          "node": "closed-loop-ecosystem",
+          "to": "A",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2930.519133,
+          "from": "A",
+          "node": "closed-loop-ecosystem",
+          "to": "B",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2930.519133,
+          "from": "B",
+          "node": "closed-loop-ecosystem",
+          "to": "A",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2931.519133,
+          "from": "C",
+          "node": "closed-loop-ecosystem",
+          "to": "F",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2931.519133,
+          "from": "F",
+          "node": "closed-loop-ecosystem",
+          "to": "C",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2941.519133,
+          "from": "A",
+          "node": "closed-loop-ecosystem",
+          "to": "G",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2941.519133,
+          "from": "G",
+          "node": "closed-loop-ecosystem",
+          "to": "A",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 3191.038266,
+          "from": "A",
+          "node": "artificial-gravity",
+          "to": "B",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 3191.038266,
+          "from": "A",
+          "node": "artificial-gravity",
+          "to": "G",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 3191.038266,
+          "from": "B",
+          "node": "artificial-gravity",
+          "to": "A",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 3191.038266,
+          "from": "B",
+          "node": "artificial-gravity",
+          "to": "G",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 3191.038266,
+          "from": "C",
+          "node": "artificial-gravity",
+          "to": "F",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 3191.038266,
+          "from": "F",
+          "node": "artificial-gravity",
+          "to": "C",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 3191.038266,
+          "from": "G",
+          "node": "artificial-gravity",
+          "to": "A",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 3191.038266,
+          "from": "G",
+          "node": "artificial-gravity",
+          "to": "B",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 3201.038266,
+          "from": "A",
+          "node": "artificial-gravity",
+          "to": "B",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 3201.038266,
+          "from": "B",
+          "node": "artificial-gravity",
+          "to": "A",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 3202.038266,
+          "from": "B",
+          "node": "artificial-gravity",
+          "to": "G",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 3202.038266,
+          "from": "C",
+          "node": "artificial-gravity",
+          "to": "F",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 3202.038266,
+          "from": "F",
+          "node": "artificial-gravity",
+          "to": "C",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 3202.038266,
+          "from": "G",
+          "node": "artificial-gravity",
+          "to": "B",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 3212.038266,
+          "from": "A",
+          "node": "artificial-gravity",
+          "to": "G",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 3212.038266,
+          "from": "G",
+          "node": "artificial-gravity",
+          "to": "A",
+          "type": "TECH_RECEIVE"
+        }
+      ],
+      "unlocks": [
+        {
+          "at": 2650,
+          "cause": "emergent",
+          "colony": "A",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2650,
+          "cause": "emergent",
+          "colony": "B",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2650,
+          "cause": "emergent",
+          "colony": "C",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2650,
+          "cause": "emergent",
+          "colony": "D",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2650,
+          "cause": "emergent",
+          "colony": "E",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2650,
+          "cause": "emergent",
+          "colony": "F",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2650,
+          "cause": "emergent",
+          "colony": "G",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2670.519133,
+          "cause": "inheritance",
+          "colony": "SOL",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2691.038266,
+          "cause": "inheritance",
+          "colony": "A",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2698.038266,
+          "cause": "inheritance",
+          "colony": "C",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2701.038266,
+          "cause": "inheritance",
+          "colony": "D",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2726.038266,
+          "cause": "inheritance",
+          "colony": "B",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2751.038266,
+          "cause": "inheritance",
+          "colony": "E",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2740.038266,
+          "cause": "inheritance",
+          "colony": "F",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2763.057399,
+          "cause": "inheritance",
+          "colony": "G",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2920.519133,
+          "cause": "emergent",
+          "colony": "A",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2920.519133,
+          "cause": "emergent",
+          "colony": "B",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2920.519133,
+          "cause": "emergent",
+          "colony": "C",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2920.519133,
+          "cause": "emergent",
+          "colony": "D",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2920.519133,
+          "cause": "emergent",
+          "colony": "E",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2920.519133,
+          "cause": "emergent",
+          "colony": "F",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2920.519133,
+          "cause": "emergent",
+          "colony": "G",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2941.038266,
+          "cause": "inheritance",
+          "colony": "SOL",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2941.038266,
+          "cause": "inheritance",
+          "colony": "SOL",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2961.557399,
+          "cause": "inheritance",
+          "colony": "A",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2961.557399,
+          "cause": "inheritance",
+          "colony": "A",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2970.557399,
+          "cause": "inheritance",
+          "colony": "C",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2970.557399,
+          "cause": "inheritance",
+          "colony": "C",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2971.557399,
+          "cause": "inheritance",
+          "colony": "D",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2971.557399,
+          "cause": "inheritance",
+          "colony": "D",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2996.557399,
+          "cause": "inheritance",
+          "colony": "B",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 2996.557399,
+          "cause": "inheritance",
+          "colony": "B",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3012.557399,
+          "cause": "inheritance",
+          "colony": "F",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3012.557399,
+          "cause": "inheritance",
+          "colony": "F",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3041.557399,
+          "cause": "inheritance",
+          "colony": "E",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3041.557399,
+          "cause": "inheritance",
+          "colony": "E",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3035.576532,
+          "cause": "inheritance",
+          "colony": "G",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3035.576532,
+          "cause": "inheritance",
+          "colony": "G",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3191.038266,
+          "cause": "emergent",
+          "colony": "A",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3191.038266,
+          "cause": "emergent",
+          "colony": "B",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3191.038266,
+          "cause": "emergent",
+          "colony": "C",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3191.038266,
+          "cause": "emergent",
+          "colony": "D",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3191.038266,
+          "cause": "emergent",
+          "colony": "E",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3191.038266,
+          "cause": "emergent",
+          "colony": "F",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3191.038266,
+          "cause": "emergent",
+          "colony": "G",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3211.557399,
+          "cause": "inheritance",
+          "colony": "SOL",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3211.557399,
+          "cause": "inheritance",
+          "colony": "SOL",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3211.557399,
+          "cause": "inheritance",
+          "colony": "SOL",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3232.076532,
+          "cause": "inheritance",
+          "colony": "A",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3232.076532,
+          "cause": "inheritance",
+          "colony": "A",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3232.076532,
+          "cause": "inheritance",
+          "colony": "A",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3241.076532,
+          "cause": "inheritance",
+          "colony": "C",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3241.076532,
+          "cause": "inheritance",
+          "colony": "C",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3241.076532,
+          "cause": "inheritance",
+          "colony": "C",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3266.797891,
+          "cause": "inheritance",
+          "colony": "D",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3266.797891,
+          "cause": "inheritance",
+          "colony": "D",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3266.797891,
+          "cause": "inheritance",
+          "colony": "D",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3267.076532,
+          "cause": "inheritance",
+          "colony": "B",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3267.076532,
+          "cause": "inheritance",
+          "colony": "B",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3267.076532,
+          "cause": "inheritance",
+          "colony": "B",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3285.076532,
+          "cause": "inheritance",
+          "colony": "F",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3285.076532,
+          "cause": "inheritance",
+          "colony": "F",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3285.076532,
+          "cause": "inheritance",
+          "colony": "F",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3308.095665,
+          "cause": "inheritance",
+          "colony": "G",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3308.095665,
+          "cause": "inheritance",
+          "colony": "G",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3308.095665,
+          "cause": "inheritance",
+          "colony": "G",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3332.076532,
+          "cause": "inheritance",
+          "colony": "E",
+          "node": "artificial-gravity"
+        },
+        {
+          "at": 3332.076532,
+          "cause": "inheritance",
+          "colony": "E",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3332.076532,
+          "cause": "inheritance",
+          "colony": "E",
+          "node": "hibernation-torpor"
+        }
+      ]
+    },
+    "tier-gen-fusion-t12": {
+      "diffusion_trace": [
+        {
+          "at": 2604.749925,
+          "from": "SOL",
+          "node": "hibernation-torpor",
+          "to": "C",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2604.749925,
+          "from": "SOL",
+          "node": "hibernation-torpor",
+          "to": "F",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2614.749925,
+          "from": "SOL",
+          "node": "hibernation-torpor",
+          "to": "C",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2625.749925,
+          "from": "SOL",
+          "node": "hibernation-torpor",
+          "to": "F",
+          "type": "TECH_RECEIVE"
+        },
+        {
+          "at": 2625.749925,
+          "from": "C",
+          "node": "hibernation-torpor",
+          "to": "SOL",
+          "type": "TECH_SEND"
+        },
+        {
+          "at": 2635.749925,
+          "from": "C",
+          "node": "hibernation-torpor",
+          "to": "SOL",
+          "type": "TECH_RECEIVE"
+        }
+      ],
+      "unlocks": [
+        {
+          "at": 2604.749925,
+          "cause": "emergent",
+          "colony": "SOL",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2809.49985,
+          "cause": "inheritance",
+          "colony": "A",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2625.749925,
+          "cause": "transfer",
+          "colony": "C",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 2819.49985,
+          "cause": "emergent",
+          "colony": "C",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3107.092487,
+          "cause": "inheritance",
+          "colony": "D",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3107.092487,
+          "cause": "inheritance",
+          "colony": "D",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3029.249775,
+          "cause": "inheritance",
+          "colony": "B",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3059.49985,
+          "cause": "transfer",
+          "colony": "F",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3059.49985,
+          "cause": "emergent",
+          "colony": "F",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3326.842412,
+          "cause": "inheritance",
+          "colony": "SOL",
+          "node": "closed-loop-ecosystem"
+        },
+        {
+          "at": 3326.842412,
+          "cause": "inheritance",
+          "colony": "SOL",
+          "node": "hibernation-torpor"
+        },
+        {
+          "at": 3254.249775,
+          "cause": "emergent",
+          "colony": "B",
+          "node": "closed-loop-ecosystem"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "long-fusion-torch-generation-e2900",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 6
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2604.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 500,
+      "lambda": 0,
+      "ledger_sha256": "8ca41753977583ee5383e7ccdd084e6b3faf86273d2e89f50d1ddbc118d191e0",
+      "matured": 6,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 6,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "long-fusion-torch-generation-e3400",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2604.749925,
+      "front_reach_25ly_year": 3044.49985,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "3fb443bd1ff3e122bd5901fdd8f8c405840836606801a676f372d55ef4916758",
+      "matured": 7,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 3044.49985,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "long-fusion-torch-seed-e2900",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 6
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2604.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 500,
+      "lambda": 0,
+      "ledger_sha256": "7b3c52b17e168d69db1d25b994de545a58889cd1212b795fde184f7501ce74f9",
+      "matured": 6,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 6,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "long-fusion-torch-seed-e3400",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2604.749925,
+      "front_reach_25ly_year": 3064.49985,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "ac7f9888242e0fbc3b339893bce832271301fbc17113120eed35a061a1613d7e",
+      "matured": 7,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 3064.49985,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "long-fusion-torch-robotic-e2900",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 6
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2604.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 500,
+      "lambda": 0,
+      "ledger_sha256": "cb9abfb8845522666ce2f9c982f8ccfe197e29bb45a92ac3870e07f3c7be150b",
+      "matured": 6,
+      "payload": "robotic",
+      "propulsion": "fusion-torch",
+      "settled": 6,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "long-fusion-torch-robotic-e3400",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2604.749925,
+      "front_reach_25ly_year": 3036.99985,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "462b4c0cd3343470b0e5c2717654382ffa56ee8b6a8646ed0f5ba33cab83f7c7",
+      "matured": 7,
+      "payload": "robotic",
+      "propulsion": "fusion-torch",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 3036.99985,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "long-one-g-flip-generation-e2900",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2500.097115,
+      "front_reach_25ly_year": 2725.19423,
+      "horizon_years": 500,
+      "lambda": 0,
+      "ledger_sha256": "558a0f7f0d0d8a7ac4ea85ab4e1b748bc909ec0fe1e267a09aeb1d7ee3eee77a",
+      "matured": 7,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2725.19423,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "long-one-g-flip-generation-e3400",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2500.097115,
+      "front_reach_25ly_year": 2725.19423,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "558a0f7f0d0d8a7ac4ea85ab4e1b748bc909ec0fe1e267a09aeb1d7ee3eee77a",
+      "matured": 7,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2725.19423,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "long-one-g-flip-seed-e2900",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2498.038266,
+      "horizon_years": 500,
+      "lambda": 0,
+      "ledger_sha256": "fc7b4e8bbe43ba0b2f5bff8afd38f2fbb4ec835a6ddcd25b78bf2b2e1be04ca3",
+      "matured": 7,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2498.038266,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "long-one-g-flip-seed-e3400",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2498.038266,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "fc7b4e8bbe43ba0b2f5bff8afd38f2fbb4ec835a6ddcd25b78bf2b2e1be04ca3",
+      "matured": 7,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2498.038266,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "long-one-g-flip-robotic-e2900",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2470.538266,
+      "horizon_years": 500,
+      "lambda": 0,
+      "ledger_sha256": "f7c7e251ef5a95c0e1f09799a0e5e74a951c08a48f110b886643f4279782b964",
+      "matured": 7,
+      "payload": "robotic",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2470.538266,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "long-one-g-flip-robotic-e3400",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 7
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2470.538266,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "f7c7e251ef5a95c0e1f09799a0e5e74a951c08a48f110b886643f4279782b964",
+      "matured": 7,
+      "payload": "robotic",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2470.538266,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 100,
+      "breakthroughs": [],
+      "cell": "overlay2-fusion-torch-generation-ts100-lam0",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 13,
+        "SETTLE": 14
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": 2500,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2604.749925,
+      "front_reach_25ly_year": 3049.49985,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "ce0a74336d607c5f75028b08a50e92f13a3678460b7aa9692c1cf71b6a20e758",
+      "matured": 7,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 3049.49985,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 100,
+      "breakthroughs": [],
+      "cell": "overlay2-fusion-torch-generation-ts100-lamdef",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 5,
+        "SETTLE": 4,
+        "SHIP_LOST": 10
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": 2500,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "3e1b00b894a9b89c6b4eb519e2782844580cb774eaf13a07cf868be691031609",
+      "matured": 3,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 3,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay2-fusion-torch-generation-ts300-lam0",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 9,
+        "SETTLE": 13
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": 2700,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2604.749925,
+      "front_reach_25ly_year": 3044.49985,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "b2239f060dfd93c0406b6dbfe1f1f3620cc0fa501fbc0d18911f6bc2caad0bc5",
+      "matured": 7,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 3044.49985,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay2-fusion-torch-generation-ts300-lamdef",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 5,
+        "SETTLE": 4,
+        "SHIP_LOST": 14
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": 2700,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "4861afe64741f93ac9a29bb5f0a21dafb5207b7b34ba0662cd7c9a72f0df8776",
+      "matured": 4,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 4,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 100,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay2-one-g-flip-seed-ts100-lam0",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 58,
+        "SETTLE": 64
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": 2500,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2498.038266,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "eed2f72adb7a5668dc6741c3975650e09441ac84ef63a2478cec46c796483a77",
+      "matured": 7,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2498.038266,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 100,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay2-one-g-flip-seed-ts100-lamdef",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 58,
+        "SETTLE": 64,
+        "SHIP_LOST": 2
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": 2500,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2498.038266,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "9c9a84a5bc7481d3ccf8f210a3a5eb12b4870840983b5a82438be328fea7c7fb",
+      "matured": 7,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2498.038266,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay2-one-g-flip-seed-ts300-lam0",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 19,
+        "SETTLE": 26
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": 2700,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2498.038266,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "1f3dc72880fe3efa626a8c457e1006673900f1ba1d7b474cfd3cad1e6d3b5da0",
+      "matured": 7,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2498.038266,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay2-one-g-flip-seed-ts300-lamdef",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 19,
+        "SETTLE": 25,
+        "SHIP_LOST": 1
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": 2700,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2498.038266,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "8f6f51d354e6d09ac4384f2df3d5df2d9af6b5023e51d9090a415646127d42f4",
+      "matured": 7,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2498.038266,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "pair-gen-fusion-off",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 5,
+        "SHIP_LOST": 7
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": null,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "a907fe7f46851a8e345b7bf22bef42465914997364dc4ab32baddfba0218ed26",
+      "matured": 5,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 5,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "pair-gen-fusion-emergent",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 6,
+        "SHIP_LOST": 6,
+        "TECH_RECEIVE": 23,
+        "TECH_SEND": 23,
+        "TECH_UNLOCK": 20
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": 3254.249775,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "59e77ad55d13eb470ace0b5f3a52bbc783c47dc889fd5d12690e664c584db7de",
+      "matured": 6,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 6,
+      "start_year": 2400,
+      "target_G_arrival": 3254.249775,
+      "tech_mode": "emergent",
+      "tech_tiers_enabled": [
+        "T1",
+        "T2"
+      ],
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "pair-gen-fusion-sched-ag",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 6,
+        "SHIP_LOST": 6,
+        "TECH_RECEIVE": 4,
+        "TECH_SEND": 4,
+        "TECH_UNLOCK": 7
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": null,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": 3254.249775,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "f7c25cafb3c3835c0e99988b15956bbc5e5e23675044dbb244567f0d420c28c0",
+      "matured": 6,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 6,
+      "start_year": 2400,
+      "target_G_arrival": 3254.249775,
+      "tech_mode": "scheduled",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "pair-gen-fusion-sched-ecto",
+      "end_year": 3400,
+      "events": {
+        "SETTLE": 4,
+        "SHIP_LOST": 9,
+        "TECH_RECEIVE": 4,
+        "TECH_SEND": 4,
+        "TECH_UNLOCK": 5
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": null,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "eea5eaa4867505dcc139cc8b8d094631a7b5776662a289084cc6acd4e45bc8dd",
+      "matured": 4,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 4,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "scheduled",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 250,
+      "breakthroughs": [],
+      "cell": "tier-gen-fusion-off",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 5,
+        "SETTLE": 4,
+        "SHIP_LOST": 12
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": 2650,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "a7c9a58c6d66701aa1cf9fbdbf081c4875b60dc1f04ea88cfa03d9a03bd744a1",
+      "matured": 4,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 4,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "off",
+      "tech_tiers_enabled": null,
+      "warnings": []
+    },
+    {
+      "Ts": 250,
+      "breakthroughs": [],
+      "cell": "tier-gen-fusion-t1",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 6,
+        "SETTLE": 6,
+        "SHIP_LOST": 11,
+        "TECH_RECEIVE": 3,
+        "TECH_SEND": 3,
+        "TECH_UNLOCK": 12
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": 2650,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "2ead94c1dd006deddedd3f4bbf099a594f948374d21824365e51b974edfada09",
+      "matured": 5,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 5,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "emergent",
+      "tech_tiers_enabled": [
+        "T1"
+      ],
+      "warnings": []
+    },
+    {
+      "Ts": 250,
+      "breakthroughs": [],
+      "cell": "tier-gen-fusion-t12",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 6,
+        "SETTLE": 6,
+        "SHIP_LOST": 11,
+        "TECH_RECEIVE": 3,
+        "TECH_SEND": 3,
+        "TECH_UNLOCK": 12
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": 2650,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "2ead94c1dd006deddedd3f4bbf099a594f948374d21824365e51b974edfada09",
+      "matured": 5,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 5,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "emergent",
+      "tech_tiers_enabled": [
+        "T1",
+        "T2"
+      ],
+      "warnings": []
+    },
+    {
+      "Ts": 250,
+      "breakthroughs": [],
+      "cell": "tier-gen-fusion-t123",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 6,
+        "SETTLE": 6,
+        "SHIP_LOST": 11,
+        "TECH_RECEIVE": 3,
+        "TECH_SEND": 3,
+        "TECH_UNLOCK": 12
+      },
+      "first_daughter_launch_year": 2405,
+      "first_expire_year": 2650,
+      "front_ly": 21,
+      "front_reach_10ly_year": 2609.749925,
+      "front_reach_25ly_year": null,
+      "horizon_years": 1000,
+      "lambda": "payload-default",
+      "ledger_sha256": "2ead94c1dd006deddedd3f4bbf099a594f948374d21824365e51b974edfada09",
+      "matured": 5,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 5,
+      "start_year": 2400,
+      "target_G_arrival": null,
+      "tech_mode": "emergent",
+      "tech_tiers_enabled": [
+        "T1",
+        "T2",
+        "T3"
+      ],
+      "warnings": []
+    },
+    {
+      "Ts": 250,
+      "breakthroughs": [],
+      "cell": "readout-robotic-oneg",
+      "end_year": 3400,
+      "events": {
+        "EXPIRE": 24,
+        "SETTLE": 31,
+        "TECH_RECEIVE": 16,
+        "TECH_SEND": 16,
+        "TECH_UNLOCK": 69
+      },
+      "first_daughter_launch_year": 2400,
+      "first_expire_year": 2650,
+      "front_ly": 31,
+      "front_reach_10ly_year": 2420.519133,
+      "front_reach_25ly_year": 2470.538266,
+      "horizon_years": 1000,
+      "lambda": 0,
+      "ledger_sha256": "f9249fc707c1de2ce68e9c35564e929e0e05ff1eb30786635220a4478c2fabe7",
+      "matured": 7,
+      "payload": "robotic",
+      "propulsion": "one-g-flip",
+      "settled": 7,
+      "start_year": 2400,
+      "target_G_arrival": 2470.538266,
+      "tech_mode": "emergent",
+      "tech_tiers_enabled": [
+        "T1",
+        "T2"
+      ],
+      "warnings": []
+    }
+  ],
+  "schema": "public.world-systems.r23-doe.v2",
+  "status": "R23_DOE_V2_PASS"
+}

@@ -1,7 +1,9 @@
-// R23 technology-layer expansion engine (design slice 1).
-// Implements rdte/world-systems/r23/README.md section 6: profile-driven
+// R23 technology-layer expansion engine (design slices 1-2).
+// Implements rdte/world-systems/r23/README.md section 6 (profile-driven
 // travel time, payload maturation semantics, derived constraints D0-D5,
-// settlement lifetime Ts, deterministic failure draws (section 6.3).
+// settlement lifetime Ts, deterministic failure draws) and section 10
+// (tech tree: emergent/scheduled regimes, tier gating, per-colony accrual,
+// light-speed diffusion with latent holding, tech loss on EXPIRE).
 // Public-original synthetic only; fictional sites only.
 package main
 
@@ -11,6 +13,7 @@ import (
 	"math"
 	"os"
 	"sort"
+	"strings"
 )
 
 // ---- constants (profiles.json constants; validator-compatible) ----
@@ -21,7 +24,7 @@ const (
 	yrS  = 365.25 * 86400.0
 )
 
-// ---- scenario input (schema v2, README section 6.1) ----
+// ---- scenario input (schema v2, README sections 6.1 + 10.5) ----
 type Site struct {
 	ID       string  `json:"id"`
 	RA       float64 `json:"ra_deg"`
@@ -33,22 +36,33 @@ type Geometry struct {
 	Origin  string `json:"origin"`
 	Objects []Site `json:"objects"`
 }
+type SchedEntry struct {
+	Node  string  `json:"node"`
+	Year  float64 `json:"year"`
+	Scope string  `json:"scope"`
+}
 type Input struct {
-	Geometry   Geometry `json:"geometry"`
-	Branching  bool     `json:"branching"`
-	MaxLeg     float64  `json:"max_leg_ly"`
-	Speed      float64  `json:"speed_c"`
-	Lag        float64  `json:"maturation_years"`
-	Interval   float64  `json:"launch_interval_years"`
-	Start      float64  `json:"start_year"`
-	End        float64  `json:"end_year"`
-	Propulsion string   `json:"propulsion_profile"`
-	Payload    string   `json:"payload_profile"`
-	Toggles    []string `json:"breakthroughs"`
-	Ts         *float64 `json:"settlement_lifetime_years"`
-	Lambda     *float64 `json:"failure_rate_per_year"`
-	Seed       int64    `json:"scenario_seed"`
-	TechMode   string   `json:"tech_mode"`
+	Geometry     Geometry            `json:"geometry"`
+	Branching    bool                `json:"branching"`
+	MaxLeg       float64             `json:"max_leg_ly"`
+	Speed        float64             `json:"speed_c"`
+	Lag          float64             `json:"maturation_years"`
+	Interval     float64             `json:"launch_interval_years"`
+	Start        float64             `json:"start_year"`
+	End          float64             `json:"end_year"`
+	Propulsion   string              `json:"propulsion_profile"`
+	Payload      string              `json:"payload_profile"`
+	Toggles      []string            `json:"breakthroughs"`
+	Ts           *float64            `json:"settlement_lifetime_years"`
+	Lambda       *float64            `json:"failure_rate_per_year"`
+	Seed         int64               `json:"scenario_seed"`
+	TechMode     string              `json:"tech_mode"`
+	TechTiers    *[]string           `json:"tech_tiers_enabled"`
+	ResearchRate *float64            `json:"research_rate"`
+	Scheduled    []SchedEntry        `json:"scheduled_unlocks"`
+	Priority     []string            `json:"research_priority"`
+	Jitter       bool                `json:"tech_jitter"`
+	LocalMods    []json.RawMessage   `json:"local_cost_modifiers"`
 }
 
 // ---- profiles.json subset ----
@@ -77,6 +91,12 @@ type Interaction struct {
 	Verdict    string   `json:"verdict"`
 	RelaxedBy  []string `json:"relaxed_by"`
 }
+type TechNode struct {
+	ID     string   `json:"id"`
+	Tier   string   `json:"tier"`
+	Cost   float64  `json:"cost_research_points"`
+	Prereq []string `json:"prerequisites"`
+}
 type Profiles struct {
 	Propulsions []Propulsion `json:"propulsion_profiles"`
 	Payloads    []Payload    `json:"payload_profiles"`
@@ -84,6 +104,12 @@ type Profiles struct {
 		ID string `json:"id"`
 	} `json:"breakthroughs"`
 	Interactions []Interaction `json:"interactions"`
+	TechTree     struct {
+		Nodes    []TechNode `json:"nodes"`
+		Research struct {
+			PayloadMultipliers map[string]*float64 `json:"payload_multipliers"`
+		} `json:"research"`
+	} `json:"tech_tree"`
 }
 
 // ---- results ----
@@ -115,11 +141,22 @@ type Colony struct {
 	Mature     float64 `json:"mature"`
 	Generation int     `json:"generation"`
 }
+type ColonyTech struct {
+	ID              string   `json:"id"`
+	Parent          string   `json:"parent"`
+	Arrived         float64  `json:"arrived"`
+	Mature          float64  `json:"mature"`
+	Generation      int      `json:"generation"`
+	TechUnlocked    []string `json:"tech_unlocked"`
+	ResearchAccrued float64  `json:"research_accrued"`
+}
 type Event struct {
 	Type     string   `json:"type"`
 	From     string   `json:"from,omitempty"`
 	To       string   `json:"to,omitempty"`
 	Colony   string   `json:"colony,omitempty"`
+	Node     string   `json:"node,omitempty"`
+	Cause    string   `json:"cause,omitempty"`
 	Depart   *float64 `json:"depart,omitempty"`
 	Arrive   *float64 `json:"arrive,omitempty"`
 	Mature   *float64 `json:"mature,omitempty"`
@@ -127,13 +164,13 @@ type Event struct {
 	CrewTime *float64 `json:"crew_time_years,omitempty"`
 }
 type Result struct {
-	Schema    string   `json:"schema"`
-	Branching bool     `json:"branching"`
-	Settled   int      `json:"settled"`
-	Matured   int      `json:"matured"`
-	Colonies  []Colony `json:"colonies"`
-	Events    []Event  `json:"events"`
-	Warnings  []string `json:"warnings"`
+	Schema    string      `json:"schema"`
+	Branching bool        `json:"branching"`
+	Settled   int         `json:"settled"`
+	Matured   int         `json:"matured"`
+	Colonies  interface{} `json:"colonies"`
+	Events    []Event     `json:"events"`
+	Warnings  []string    `json:"warnings"`
 }
 
 func valid(x float64) bool    { return !math.IsNaN(x) && !math.IsInf(x, 0) }
@@ -150,7 +187,7 @@ func dist(a, b Site) float64 {
 	return math.Sqrt((v[0]-w[0])*(v[0]-w[0]) + (v[1]-w[1])*(v[1]-w[1]) + (v[2]-w[2])*(v[2]-w[2]))
 }
 
-// ---- deterministic failure draw (README section 6.3) ----
+// ---- deterministic draws (README sections 6.3 + 10.4) ----
 func fnv1a64(b []byte) uint64 {
 	h := uint64(14695981039346656037)
 	for _, c := range b {
@@ -166,6 +203,11 @@ func splitmix64(z uint64) uint64 {
 }
 func failureU(seed int64, from, to string, depart float64) float64 {
 	key := from + "|" + to + "|" + fmt.Sprintf("%.6f", depart)
+	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
+	return float64(z>>11) * (1.0 / 9007199254740992.0)
+}
+func jitterU(seed int64, colonyID, nodeID string) float64 {
+	key := colonyID + "|" + nodeID
 	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
 	return float64(z>>11) * (1.0 / 9007199254740992.0)
 }
@@ -214,9 +256,9 @@ type effParams struct {
 	accelCap   *float64
 	cruiseCap  *float64
 	transitCap *float64
-	lambdaBase float64 // scenario-level lambda before per-leg context
-	lambdaMult float64 // breakthrough multipliers (scenario level)
-	effCruise  float64 // derived cruise (fraction of c); legacy: unused
+	lambdaBase float64
+	lambdaMult float64
+	effCruise  float64
 	legacyMode bool
 }
 
@@ -234,7 +276,6 @@ func derive(in Input, prof Propulsion, pay Payload, toggles map[string]bool) (ef
 	e.accelCap = cloneCap(pay.AccelCap)
 	e.cruiseCap = cloneCap(pay.CruiseCap)
 	e.transitCap = cloneCap(pay.TransitCap)
-	// maturation derivation (README 6.7 pipeline: base, multipliers, floor)
 	lag := in.Lag
 	switch pay.ID {
 	case "sleeper":
@@ -259,7 +300,6 @@ func derive(in Input, prof Propulsion, pay Payload, toggles map[string]bool) (ef
 		lag = 2
 	}
 	e.lag = lag
-	// breakthrough cap modifications (README section 4 changes text)
 	if toggles["inertial-damping"] && (pay.ID == "generation" || pay.ID == "sleeper" || pay.ID == "cyborg") {
 		setCap(&e.accelCap, 100)
 	}
@@ -282,7 +322,6 @@ func derive(in Input, prof Propulsion, pay Payload, toggles map[string]bool) (ef
 		setCap(&e.accelCap, 100)
 		setCap(&e.transitCap, 1000000)
 	}
-	// lambda: scenario override or payload default, then breakthrough multipliers
 	lam := pay.Lambda
 	if in.Lambda != nil {
 		lam = *in.Lambda
@@ -302,7 +341,6 @@ func derive(in Input, prof Propulsion, pay Payload, toggles map[string]bool) (ef
 	}
 	e.lambdaBase = lam
 	e.lambdaMult = mult
-	// D1 derived cruise
 	if prof.ID == "legacy-ftl" {
 		e.effCruise = in.Speed
 	} else {
@@ -335,11 +373,19 @@ type colony struct {
 	next            float64
 	gen             int
 	expired         bool
+	tech            map[string]bool
+	latent          map[string]bool
+	accrued         float64
+	accrLast        *float64
 }
 type ship struct {
 	from, to       string
 	depart, arrive float64
 	outcome        int // 0 settle, 1 lost, 2 flyby
+}
+type transfer struct {
+	from, to, node string
+	arrive         float64
 }
 
 const (
@@ -349,7 +395,6 @@ const (
 )
 
 func simulate(in Input, profs Profiles) (interface{}, error) {
-	// defaults (schema v2)
 	if in.Propulsion == "" {
 		in.Propulsion = "legacy-ftl"
 	}
@@ -359,7 +404,6 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	if in.TechMode == "" {
 		in.TechMode = "off"
 	}
-	// base factor validation (R18 Go counterpart)
 	if in.Geometry.Schema != "synthetic.stellar-route.v1" || len(in.Geometry.Objects) < 2 || len(in.Geometry.Objects) > 128 ||
 		!valid(in.MaxLeg) || in.MaxLeg < 0 || in.MaxLeg > 1e6 ||
 		!valid(in.Lag) || in.Lag < 0 || !valid(in.Interval) || in.Interval <= 0 ||
@@ -385,11 +429,14 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	if prof.ID == "legacy-ftl" && (!valid(in.Speed) || in.Speed <= 0 || in.Speed > 1e6) {
 		return nil, fmt.Errorf("invalid speed_c for legacy-ftl")
 	}
-	if in.TechMode != "off" {
-		return nil, fmt.Errorf("tech_mode %s: NOT_RUN in slice 1 (design sections 7/10.6: tech arm is a later slice)", in.TechMode)
+	techOn := in.TechMode != "off"
+	if in.TechMode != "off" && in.TechMode != "emergent" && in.TechMode != "scheduled" && in.TechMode != "both" {
+		return nil, fmt.Errorf("unknown tech_mode: %s", in.TechMode)
 	}
+	emergentOn := in.TechMode == "emergent" || in.TechMode == "both"
+	schedOn := in.TechMode == "scheduled" || in.TechMode == "both"
 	if pay.LedgerVariant == "meme" {
-		return nil, fmt.Errorf("payload meme: NOT_RUN in slice 1 (design section 7: meme enters in slice 2, reviewed separately)")
+		return nil, fmt.Errorf("payload meme: NOT_RUN (design section 3.6: meme ledger reviewed separately; section 10 diffusion reuses its transmission semantics only)")
 	}
 	toggles := map[string]bool{}
 	knownToggles := map[string]bool{}
@@ -402,30 +449,43 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		}
 		toggles[t] = true
 	}
-	for _, req := range pay.Viability {
-		if !toggles[req] {
-			return nil, fmt.Errorf("NOT_VIABLE: payload %s requires breakthrough %s", pay.ID, req)
+	// ---- tech-tree validation (README section 10) ----
+	nodeByID := map[string]TechNode{}
+	for _, n := range profs.TechTree.Nodes {
+		nodeByID[n.ID] = n
+	}
+	tiersEnabled := map[string]bool{"T1": true, "T2": true, "T3": true}
+	if in.TechTiers != nil {
+		tiersEnabled = map[string]bool{}
+		for _, tr := range *in.TechTiers {
+			if tr != "T1" && tr != "T2" && tr != "T3" {
+				return nil, fmt.Errorf("unknown tech tier: %s", tr)
+			}
+			tiersEnabled[tr] = true
 		}
 	}
-	if pay.ID == "legacy-unspecified" && in.Ts != nil {
-		return nil, fmt.Errorf("settlement_lifetime_years must be null with legacy-unspecified")
-	}
-	// interaction matrix fail-closed (README 6.1)
-	if !pay.CompatOnly {
-		for _, ix := range profs.Interactions {
-			if ix.Payload == pay.ID && ix.Propulsion == prof.ID && ix.Verdict == "INCOMPATIBLE" {
-				flipped := pay.ID == "cyborg" && prof.ID == "beam-sail" && toggles["mind-uploading"]
-				if !flipped {
-					return nil, fmt.Errorf("INCOMPATIBLE: payload %s x propulsion %s", pay.ID, prof.ID)
-				}
+	if techOn {
+		if len(in.LocalMods) > 0 {
+			return nil, fmt.Errorf("local_cost_modifiers: NOT_RUN (no envelope fields in this geometry)")
+		}
+		if in.ResearchRate != nil && (!valid(*in.ResearchRate) || *in.ResearchRate < 0) {
+			return nil, fmt.Errorf("invalid research_rate")
+		}
+		for _, t := range in.Toggles {
+			if nd, exists := nodeByID[t]; exists && !tiersEnabled[nd.Tier] {
+				return nil, fmt.Errorf("breakthrough %s in disabled tier %s (tech_mode on)", t, nd.Tier)
 			}
 		}
+		for _, pid := range in.Priority {
+			if _, exists := nodeByID[pid]; !exists {
+				return nil, fmt.Errorf("unknown research_priority node: %s", pid)
+			}
+		}
+		if !schedOn && len(in.Scheduled) > 0 {
+			return nil, fmt.Errorf("scheduled_unlocks require tech_mode scheduled or both")
+		}
 	}
-	eff, err := derive(in, prof, pay, toggles)
-	if err != nil {
-		return nil, err
-	}
-	// sites
+	// sites (validated before scheduled-scope checks, which reference them)
 	sites := map[string]Site{}
 	for _, s := range in.Geometry.Objects {
 		if s.ID == "" || len(s.ID) > 64 || !valid(s.RA) || !valid(s.Dec) || !valid(s.Distance) ||
@@ -441,62 +501,239 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	if sites[origin].ID == "" || sites[origin].Distance != 0 {
 		return nil, fmt.Errorf("missing origin")
 	}
-	// simulation state
-	now := in.Start // causal clock: launches never depart before the last processed happening
-	originCol := &colony{sys: origin, parent: "", arrived: in.Start, mature: in.Start, next: in.Start, gen: 1}
+	if techOn && schedOn {
+		for _, se := range in.Scheduled {
+			nd, exists := nodeByID[se.Node]
+			if !exists {
+				return nil, fmt.Errorf("unknown scheduled node: %s", se.Node)
+			}
+			if !tiersEnabled[nd.Tier] {
+				return nil, fmt.Errorf("scheduled node %s in disabled tier %s", se.Node, nd.Tier)
+			}
+			if !valid(se.Year) {
+				return nil, fmt.Errorf("invalid scheduled year for node %s", se.Node)
+			}
+			if se.Scope != "origin" && se.Scope != "all-mature" {
+				if !strings.HasPrefix(se.Scope, "colony:") {
+					return nil, fmt.Errorf("invalid scheduled scope: %s", se.Scope)
+				}
+				id := strings.TrimPrefix(se.Scope, "colony:")
+				if _, exists := sites[id]; !exists {
+					return nil, fmt.Errorf("scheduled scope names nonexistent colony: %s", id)
+				}
+			}
+		}
+	}
+	// ---- scenario-level checks (tech off path preserved from slice 1) ----
+	if !techOn {
+		for _, req := range pay.Viability {
+			if !toggles[req] {
+				return nil, fmt.Errorf("NOT_VIABLE: payload %s requires breakthrough %s", pay.ID, req)
+			}
+		}
+	}
+	if pay.ID == "legacy-unspecified" && in.Ts != nil {
+		return nil, fmt.Errorf("settlement_lifetime_years must be null with legacy-unspecified")
+	}
+	if !pay.CompatOnly && !techOn {
+		for _, ix := range profs.Interactions {
+			if ix.Payload == pay.ID && ix.Propulsion == prof.ID && ix.Verdict == "INCOMPATIBLE" {
+				flipped := pay.ID == "cyborg" && prof.ID == "beam-sail" && toggles["mind-uploading"]
+				if !flipped {
+					return nil, fmt.Errorf("INCOMPATIBLE: payload %s x propulsion %s", pay.ID, prof.ID)
+				}
+			}
+		}
+	}
+	globalEff, err := derive(in, prof, pay, toggles)
+	if err != nil {
+		return nil, err
+	}
+	// per-colony effective parameters (tech on), cached by unlocked set
+	effCache := map[string]effParams{}
+	effFor := func(c *colony) effParams {
+		if !techOn {
+			return globalEff
+		}
+		ids := make([]string, 0, len(c.tech))
+		for id := range c.tech {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		key := strings.Join(ids, ",")
+		if e, hit := effCache[key]; hit {
+			return e
+		}
+		set := map[string]bool{}
+		for _, id := range ids {
+			set[id] = true
+		}
+		e, derr := derive(in, prof, pay, set)
+		if derr != nil {
+			e = globalEff
+		}
+		effCache[key] = e
+		return e
+	}
+	canLaunch := func(c *colony) (effParams, bool) {
+		if !techOn {
+			return globalEff, true
+		}
+		for _, req := range pay.Viability {
+			if !c.tech[req] {
+				return effParams{}, false
+			}
+		}
+		if !pay.CompatOnly {
+			for _, ix := range profs.Interactions {
+				if ix.Payload == pay.ID && ix.Propulsion == prof.ID && ix.Verdict == "INCOMPATIBLE" {
+					flipped := pay.ID == "cyborg" && prof.ID == "beam-sail" && c.tech["mind-uploading"]
+					if !flipped {
+						return effParams{}, false
+					}
+				}
+			}
+		}
+		return effFor(c), true
+	}
+	// ---- simulation state ----
+	now := in.Start
+	originCol := &colony{sys: origin, parent: "", arrived: in.Start, mature: in.Start, next: in.Start, gen: 1,
+		tech: map[string]bool{}, latent: map[string]bool{}}
+	if techOn {
+		for t := range toggles {
+			originCol.tech[t] = true
+		}
+	}
 	colonies := []*colony{originCol}
-	alive := map[string]*colony{origin: originCol} // system -> current unexpired colony
+	alive := map[string]*colony{origin: originCol}
 	everSettled := map[string]bool{}
 	lastGen := map[string]int{origin: 1}
-	reserved := map[string]bool{} // in-flight target
-	var pending []ship            // ships whose outcome releases a reservation (lost/flyby)
+	reserved := map[string]bool{}
+	var pending []ship
+	var transfers []transfer
+	adjacency := map[string]map[string]bool{}
 	var events []Event
 	var events18 []Event18
+	warnings := []string{}
 	emit := func(ev Event) {
 		events = append(events, ev)
-		if eff.legacyMode {
+		if globalEff.legacyMode && !techOn {
 			events18 = append(events18, Event18{From: ev.From, To: ev.To, Depart: *ev.Depart, Arrive: *ev.Arrive, Mature: *ev.Mature})
 		}
 	}
-	type happening struct {
-		time    float64
-		kind    int // 0 ship release, 1 expiry
-		shipIdx int
-		col     *colony
+	colonyOrder := func() []*colony {
+		out := make([]*colony, len(colonies))
+		copy(out, colonies)
+		sort.Slice(out, func(i, j int) bool {
+			if out[i].sys != out[j].sys {
+				return out[i].sys < out[j].sys
+			}
+			return out[i].gen < out[j].gen
+		})
+		return out
 	}
-	nextHappening := func() *happening {
-		var best *happening
-		for i, s := range pending {
-			h := happening{time: s.arrive, kind: 0, shipIdx: i}
-			if best == nil || h.time < best.time || (h.time == best.time && best.kind != 0) ||
-				(h.time == best.time && best.kind == 0 && (s.from < pending[best.shipIdx].from ||
-					(s.from == pending[best.shipIdx].from && s.to < pending[best.shipIdx].to))) {
-				b := h
-				best = &b
+	excluded := func(c *colony, node string) bool {
+		return (node == "longevity" && c.tech["mind-uploading"]) ||
+			(node == "mind-uploading" && c.tech["longevity"])
+	}
+	sendTech := func(c *colony, node string, t float64) {
+		nbs := []string{}
+		for nb := range adjacency[c.sys] {
+			nbs = append(nbs, nb)
+		}
+		sort.Strings(nbs)
+		for _, nb := range nbs {
+			if alive[nb] == nil {
+				continue
+			}
+			emit(Event{Type: "TECH_SEND", From: c.sys, To: nb, Node: node, Depart: fptr(t)})
+			arr := round(t + dist(sites[c.sys], sites[nb]))
+			transfers = append(transfers, transfer{from: c.sys, to: nb, node: node, arrive: arr})
+		}
+	}
+	gainNode := func(c *colony, node, cause string, t float64) bool {
+		if c.tech[node] {
+			return false
+		}
+		c.tech[node] = true
+		delete(c.latent, node)
+		emit(Event{Type: "TECH_UNLOCK", Colony: c.sys, Node: node, Cause: cause, At: fptr(t)})
+		sendTech(c, node, t)
+		return true
+	}
+	effCost := func(c *colony, node string) float64 {
+		cost := nodeByID[node].Cost
+		if in.Jitter {
+			cost *= 0.5 + jitterU(in.Seed, c.sys, node)
+		}
+		return cost
+	}
+	pickTarget := func(c *colony) string {
+		avail := map[string]bool{}
+		for _, nd := range profs.TechTree.Nodes {
+			if !tiersEnabled[nd.Tier] || c.tech[nd.ID] || c.latent[nd.ID] || excluded(c, nd.ID) {
+				continue
+			}
+			okp := true
+			for _, p := range nd.Prereq {
+				if !c.tech[p] {
+					okp = false
+					break
+				}
+			}
+			if okp {
+				avail[nd.ID] = true
 			}
 		}
-		if in.Ts != nil {
-			for _, c := range colonies {
-				if c.expired {
-					continue
-				}
-				t := c.arrived + *in.Ts
-				if t > in.End {
-					continue
-				}
-				h := happening{time: t, kind: 1, col: c}
-				if best == nil || h.time < best.time ||
-					(h.time == best.time && best.kind == 1 && c.sys < best.col.sys) {
-					b := h
-					best = &b
-				}
+		for _, pid := range in.Priority {
+			if avail[pid] {
+				return pid
+			}
+		}
+		best := ""
+		for id := range avail {
+			if best == "" || effCost(c, id) < effCost(c, best) ||
+				(effCost(c, id) == effCost(c, best) && id < best) {
+				best = id
 			}
 		}
 		return best
 	}
+	researchRate := 1.0
+	if in.ResearchRate != nil {
+		researchRate = *in.ResearchRate
+	}
+	payMult := 1.0
+	if m, exists := profs.TechTree.Research.PayloadMultipliers[pay.ID]; exists && m != nil {
+		payMult = *m
+	}
+	accrualRate := researchRate * payMult
+	// scheduled entries, sorted (year, node, scope); applied/voided tracked by index
+	type schedState struct {
+		e    SchedEntry
+		done bool
+	}
+	var scheds []*schedState
+	if techOn && schedOn {
+		for _, se := range in.Scheduled {
+			scheds = append(scheds, &schedState{e: se})
+		}
+		sort.SliceStable(scheds, func(i, j int) bool {
+			if scheds[i].e.Year != scheds[j].e.Year {
+				return scheds[i].e.Year < scheds[j].e.Year
+			}
+			if scheds[i].e.Node != scheds[j].e.Node {
+				return scheds[i].e.Node < scheds[j].e.Node
+			}
+			return scheds[i].e.Scope < scheds[j].e.Scope
+		})
+	}
 	type candidate struct {
 		from, to       string
 		depart, arrive float64
+		src            *colony
+		eff            effParams
 	}
 	bestLaunch := func() *candidate {
 		var best *candidate
@@ -505,6 +742,10 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				continue
 			}
 			if !in.Branching && c.sys != origin {
+				continue
+			}
+			eff, okc := canLaunch(c)
+			if !okc {
 				continue
 			}
 			depart := math.Max(math.Max(c.mature, c.next), now)
@@ -528,7 +769,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				if arrival > in.End {
 					continue
 				}
-				x := candidate{c.sys, id, depart, arrival}
+				x := candidate{c.sys, id, depart, arrival, c, eff}
 				if best == nil || x.depart < best.depart-1e-9 ||
 					math.Abs(x.depart-best.depart) < 1e-9 && (x.arrive < best.arrive-1e-9 ||
 						math.Abs(x.arrive-best.arrive) < 1e-9 && (x.from < best.from || x.from == best.from && x.to < best.to)) {
@@ -539,52 +780,97 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		}
 		return best
 	}
-	for iter := 0; iter < 1000000; iter++ {
-		best := bestLaunch()
-		h := nextHappening()
-		if h != nil && (best == nil || h.time <= best.depart) {
-			if h.time > now {
-				now = h.time
+	voidSched := func(ss *schedState) {
+		warnings = append(warnings, fmt.Sprintf("SCHEDULED_VOID %s year=%.6f scope=%s", ss.e.Node, ss.e.Year, ss.e.Scope))
+		ss.done = true
+	}
+	applySched := func(ss *schedState, t float64) {
+		node := ss.e.Node
+		switch {
+		case ss.e.Scope == "origin":
+			c := alive[origin]
+			if c == nil {
+				voidSched(ss)
+				return
 			}
-			if h.kind == 0 {
-				s := pending[h.shipIdx]
-				pending = append(pending[:h.shipIdx], pending[h.shipIdx+1:]...)
-				delete(reserved, s.to)
-			} else {
-				c := h.col
-				c.expired = true
-				if alive[c.sys] == c {
-					delete(alive, c.sys)
+			if t < c.mature {
+				return // deferred
+			}
+			if c.tech[node] {
+				ss.done = true
+				return
+			}
+			if excluded(c, node) {
+				voidSched(ss)
+				return
+			}
+			gainNode(c, node, "scheduled", t)
+			ss.done = true
+		case ss.e.Scope == "all-mature":
+			for _, c := range colonyOrder() {
+				if c.arrived > ss.e.Year || c.mature > ss.e.Year {
+					continue
 				}
-				et := h.time
-				emit(Event{Type: "EXPIRE", Colony: c.sys, At: &et})
+				if in.Ts != nil && c.arrived+*in.Ts <= ss.e.Year {
+					continue
+				}
+				if c.expired || c.tech[node] || excluded(c, node) {
+					continue
+				}
+				gainNode(c, node, "scheduled", t)
 			}
-			continue
-		}
-		if best == nil {
-			break
-		}
-		// execute launch
-		var src *colony
-		for _, c := range colonies {
-			if c.sys == best.from && alive[c.sys] == c {
-				src = c
-				break
+			ss.done = true
+		default: // colony:<id>
+			id := strings.TrimPrefix(ss.e.Scope, "colony:")
+			c := alive[id]
+			if c != nil {
+				if t < c.mature {
+					return // deferred
+				}
+				if c.tech[node] {
+					ss.done = true
+					return
+				}
+				if excluded(c, node) {
+					voidSched(ss)
+					return
+				}
+				gainNode(c, node, "scheduled", t)
+				ss.done = true
+				return
 			}
+			ever := false
+			for _, cc := range colonies {
+				if cc.sys == id {
+					ever = true
+					break
+				}
+			}
+			if ever {
+				voidSched(ss) // target colony expired
+			} // else not yet settled: deferred
 		}
+	}
+	executeLaunch := func(best *candidate) {
+		src := best.src
+		eff := best.eff
 		src.next = round(best.depart + in.Interval)
 		d := dist(sites[best.from], sites[best.to])
 		ttRaw, crew, hasCrew := travelTime(d, prof, eff.effCruise, in.Speed)
 		tt := round(ttRaw)
+		ctoggles := toggles
+		if techOn {
+			ctoggles = src.tech
+		}
 		outcome := outSettle
-		if prof.DecelMode == "none-flyby" && !beamSailDelivery(pay, toggles) {
+		if prof.DecelMode == "none-flyby" && !beamSailDelivery(pay, ctoggles) {
 			outcome = outFlyby
 		}
 		if eff.lambdaBase > 0 {
 			lam := eff.lambdaBase * eff.lambdaMult
 			if pay.ID == "generation" && prof.ID != "one-g-flip" && prof.ID != "legacy-ftl" &&
-				!toggles["artificial-gravity"] && tt > 10 {
-				lam *= 2 // zero-g cruise context multiplier (README 6.3)
+				!ctoggles["artificial-gravity"] && tt > 10 {
+				lam *= 2
 			}
 			p := math.Exp(-lam * tt)
 			if !(failureU(in.Seed, best.from, best.to, best.depart) < p) {
@@ -605,10 +891,34 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				gen = 1
 			}
 			lastGen[best.to] = gen
-			nc := &colony{sys: best.to, parent: best.from, arrived: best.arrive, mature: mat, next: mat, gen: gen}
+			nc := &colony{sys: best.to, parent: best.from, arrived: best.arrive, mature: mat, next: mat, gen: gen,
+				tech: map[string]bool{}, latent: map[string]bool{}}
+			if techOn {
+				for id := range src.tech {
+					nc.tech[id] = true
+				}
+			}
 			colonies = append(colonies, nc)
 			alive[best.to] = nc
 			everSettled[best.to] = true
+			if adjacency[best.from] == nil {
+				adjacency[best.from] = map[string]bool{}
+			}
+			if adjacency[best.to] == nil {
+				adjacency[best.to] = map[string]bool{}
+			}
+			adjacency[best.from][best.to] = true
+			adjacency[best.to][best.from] = true
+			if techOn {
+				ids := make([]string, 0, len(nc.tech))
+				for id := range nc.tech {
+					ids = append(ids, id)
+				}
+				sort.Strings(ids)
+				for _, id := range ids {
+					emit(Event{Type: "TECH_UNLOCK", Colony: nc.sys, Node: id, Cause: "inheritance", At: fptr(best.arrive)})
+				}
+			}
 		case outLost:
 			emit(Event{Type: "SHIP_LOST", From: best.from, To: best.to, Depart: fptr(best.depart), Arrive: fptr(best.arrive)})
 			reserved[best.to] = true
@@ -619,7 +929,204 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			pending = append(pending, ship{from: best.from, to: best.to, depart: best.depart, arrive: best.arrive, outcome: outcome})
 		}
 	}
-	if eff.legacyMode {
+	// ---- step loop (README section 10.5 processing order) ----
+	for iter := 0; iter < 1000000; iter++ {
+		// next step time: min(next happening, next launch, next future scheduled year)
+		t := math.Inf(1)
+		for _, s := range pending {
+			if s.arrive < t {
+				t = s.arrive
+			}
+		}
+		for _, tr := range transfers {
+			if tr.arrive < t {
+				t = tr.arrive
+			}
+		}
+		if in.Ts != nil {
+			for _, c := range colonies {
+				if c.expired {
+					continue
+				}
+				et := c.arrived + *in.Ts
+				if et <= in.End && et < t {
+					t = et
+				}
+			}
+		}
+		best := bestLaunch()
+		if best != nil && best.depart < t {
+			t = best.depart
+		}
+		for _, ss := range scheds {
+			if !ss.done && ss.e.Year > now && ss.e.Year <= in.End && ss.e.Year < t {
+				t = ss.e.Year
+			}
+		}
+		if math.IsInf(t, 1) {
+			break
+		}
+		if t > now {
+			now = t
+		}
+		// (1) arrivals: ship releases + TECH_RECEIVE, (from, to, node) order
+		type arrival struct {
+			from, to, node string
+			shipIdx        int
+			trIdx          int
+			isShip         bool
+		}
+		var arrs []arrival
+		for i, s := range pending {
+			if s.arrive <= t {
+				arrs = append(arrs, arrival{from: s.from, to: s.to, shipIdx: i, isShip: true})
+			}
+		}
+		for i, tr := range transfers {
+			if tr.arrive <= t {
+				arrs = append(arrs, arrival{from: tr.from, to: tr.to, node: tr.node, trIdx: i})
+			}
+		}
+		sort.Slice(arrs, func(i, j int) bool {
+			if arrs[i].from != arrs[j].from {
+				return arrs[i].from < arrs[j].from
+			}
+			if arrs[i].to != arrs[j].to {
+				return arrs[i].to < arrs[j].to
+			}
+			return arrs[i].node < arrs[j].node
+		})
+		usedShip := map[int]bool{}
+		usedTr := map[int]bool{}
+		for _, a := range arrs {
+			if a.isShip {
+				usedShip[a.shipIdx] = true
+				delete(reserved, a.to)
+			} else {
+				usedTr[a.trIdx] = true
+				tgt := alive[a.to]
+				if tgt == nil {
+					continue
+				}
+				emit(Event{Type: "TECH_RECEIVE", From: a.from, To: a.to, Node: a.node, Arrive: fptr(t)})
+				if !tgt.tech[a.node] {
+					tgt.latent[a.node] = true
+				}
+			}
+		}
+		if len(usedShip) > 0 {
+			var keep []ship
+			for i, s := range pending {
+				if !usedShip[i] {
+					keep = append(keep, s)
+				}
+			}
+			pending = keep
+		}
+		if len(usedTr) > 0 {
+			var keep []transfer
+			for i, tr := range transfers {
+				if !usedTr[i] {
+					keep = append(keep, tr)
+				}
+			}
+			transfers = keep
+		}
+		// (1b) latent re-check
+		if techOn {
+			for changed := true; changed; {
+				changed = false
+				for _, c := range colonyOrder() {
+					if c.expired || t < c.mature {
+						continue
+					}
+					nodes := make([]string, 0, len(c.latent))
+					for id := range c.latent {
+						nodes = append(nodes, id)
+					}
+					sort.Strings(nodes)
+					for _, node := range nodes {
+						if c.tech[node] {
+							delete(c.latent, node)
+							continue
+						}
+						nd := nodeByID[node]
+						if !tiersEnabled[nd.Tier] || excluded(c, node) {
+							continue
+						}
+						okp := true
+						for _, p := range nd.Prereq {
+							if !c.tech[p] {
+								okp = false
+								break
+							}
+						}
+						if !okp {
+							continue
+						}
+						gainNode(c, node, "transfer", t)
+						changed = true
+					}
+				}
+			}
+		}
+		// (2) EXPIRE
+		if in.Ts != nil {
+			for _, c := range colonyOrder() {
+				if c.expired {
+					continue
+				}
+				et := c.arrived + *in.Ts
+				if et <= t && et <= in.End {
+					c.expired = true
+					if alive[c.sys] == c {
+						delete(alive, c.sys)
+					}
+					c.tech = map[string]bool{}
+					c.latent = map[string]bool{}
+					c.accrued = 0
+					c.accrLast = nil
+					emit(Event{Type: "EXPIRE", Colony: c.sys, At: fptr(et)})
+				}
+			}
+		}
+		// (3) accrual + emergent unlocks
+		if techOn && emergentOn {
+			for _, c := range colonyOrder() {
+				if c.expired || t < c.mature {
+					continue
+				}
+				base := c.mature
+				if c.accrLast != nil {
+					base = *c.accrLast
+				}
+				if t > base {
+					c.accrued += accrualRate * (t - base)
+				}
+				lt := t
+				c.accrLast = &lt
+				if tgt := pickTarget(c); tgt != "" && c.accrued >= effCost(c, tgt) {
+					c.accrued = 0
+					gainNode(c, tgt, "emergent", t)
+				}
+			}
+		}
+		// (4) scheduled unlocks due
+		if techOn && schedOn {
+			for _, ss := range scheds {
+				if !ss.done && ss.e.Year <= t {
+					applySched(ss, t)
+				}
+			}
+		}
+		// (5) launch selection
+		best = bestLaunch()
+		if best != nil && best.depart <= t {
+			executeLaunch(best)
+		}
+	}
+	// ---- output ----
+	if globalEff.legacyMode && !techOn {
 		out := Result18{Schema: "public.world-systems.expansion.r18.v1", Branching: in.Branching,
 			Colonies: []Colony18{}, Events: events18}
 		if out.Events == nil {
@@ -638,22 +1145,36 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		return out, nil
 	}
 	out := Result{Schema: "public.world-systems.expansion.r23.v1", Branching: in.Branching,
-		Colonies: []Colony{}, Events: events, Warnings: []string{}}
+		Events: events, Warnings: warnings}
 	if out.Events == nil {
 		out.Events = []Event{}
 	}
-	sort.Slice(colonies, func(i, j int) bool {
-		if colonies[i].sys != colonies[j].sys {
-			return colonies[i].sys < colonies[j].sys
-		}
-		return colonies[i].gen < colonies[j].gen
-	})
+	ordered := colonyOrder()
 	maturedSys := map[string]bool{}
-	for _, c := range colonies {
-		out.Colonies = append(out.Colonies, Colony{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature, Generation: c.gen})
-		if c.sys != origin && c.mature <= in.End {
-			maturedSys[c.sys] = true
+	if techOn {
+		cols := []ColonyTech{}
+		for _, c := range ordered {
+			ids := make([]string, 0, len(c.tech))
+			for id := range c.tech {
+				ids = append(ids, id)
+			}
+			sort.Strings(ids)
+			cols = append(cols, ColonyTech{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
+				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued)})
+			if c.sys != origin && c.mature <= in.End {
+				maturedSys[c.sys] = true
+			}
 		}
+		out.Colonies = cols
+	} else {
+		cols := []Colony{}
+		for _, c := range ordered {
+			cols = append(cols, Colony{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature, Generation: c.gen})
+			if c.sys != origin && c.mature <= in.End {
+				maturedSys[c.sys] = true
+			}
+		}
+		out.Colonies = cols
 	}
 	out.Settled = 0
 	for sys := range everSettled {

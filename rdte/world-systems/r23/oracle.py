@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent R23 oracle: spherical-distance implementation of the R23
-technology-layer spec (README section 6), mirroring cmd/expansion (Go).
-Public-original synthetic only."""
+technology-layer spec (README sections 6 + 10), mirroring cmd/expansion
+(Go). Public-original synthetic only."""
 import json, math, sys
 
 C_MS = 299792458.0
@@ -27,6 +27,11 @@ def splitmix64(z):
 
 def failure_u(seed, frm, to, depart):
     key = (frm + "|" + to + "|" + format(depart, ".6f")).encode("utf-8")
+    z = splitmix64((seed & MASK) ^ fnv1a64(key))
+    return (z >> 11) * (2.0 ** -53)
+
+def jitter_u(seed, colony_id, node_id):
+    key = (colony_id + "|" + node_id).encode("utf-8")
     z = splitmix64((seed & MASK) ^ fnv1a64(key))
     return (z >> 11) * (2.0 ** -53)
 
@@ -136,6 +141,9 @@ def compute(inp, profs):
     inp.setdefault("tech_mode", "off")
     inp.setdefault("breakthroughs", [])
     inp.setdefault("scenario_seed", 0)
+    inp.setdefault("scheduled_unlocks", [])
+    inp.setdefault("research_priority", [])
+    inp.setdefault("tech_jitter", False)
     geom = inp["geometry"]
     sites = geom["objects"]
     f = {k: float(inp[k]) for k in ("max_leg_ly", "maturation_years", "launch_interval_years", "start_year", "end_year")}
@@ -153,77 +161,182 @@ def compute(inp, profs):
         sp = float(inp.get("speed_c", 0))
         if not math.isfinite(sp) or sp <= 0 or sp > 1e6:
             raise ValueError("invalid speed_c for legacy-ftl")
-    if inp["tech_mode"] != "off":
-        raise ValueError("tech_mode %s: NOT_RUN in slice 1 (design sections 7/10.6: tech arm is a later slice)" % inp["tech_mode"])
+    mode = inp["tech_mode"]
+    if mode not in ("off", "emergent", "scheduled", "both"):
+        raise ValueError("unknown tech_mode: " + str(mode))
+    tech_on = mode != "off"
+    emergent_on = mode in ("emergent", "both")
+    sched_on = mode in ("scheduled", "both")
     if pay.get("ledger_variant") == "meme":
-        raise ValueError("payload meme: NOT_RUN in slice 1 (design section 7: meme enters in slice 2, reviewed separately)")
+        raise ValueError("payload meme: NOT_RUN (design section 3.6: meme ledger reviewed separately; section 10 diffusion reuses its transmission semantics only)")
     known_toggles = {b["id"] for b in profs["breakthroughs"]}
     toggles = set()
     for t in inp["breakthroughs"]:
         if t not in known_toggles:
             raise ValueError("unknown breakthrough: " + t)
         toggles.add(t)
-    for req in pay.get("viability_requires", []):
-        if req not in toggles:
-            raise ValueError("NOT_VIABLE: payload %s requires breakthrough %s" % (pay["id"], req))
-    if pay["id"] == "legacy-unspecified" and inp.get("settlement_lifetime_years") is not None:
-        raise ValueError("settlement_lifetime_years must be null with legacy-unspecified")
-    if not pay.get("compat_only"):
-        for ix in profs["interactions"]:
-            if ix["payload"] == pay["id"] and ix["propulsion"] == prof["id"] and ix["verdict"] == "INCOMPATIBLE":
-                flipped = pay["id"] == "cyborg" and prof["id"] == "beam-sail" and "mind-uploading" in toggles
-                if not flipped:
-                    raise ValueError("INCOMPATIBLE: payload %s x propulsion %s" % (pay["id"], prof["id"]))
-    eff = derive(inp, prof, pay, toggles)
+    node_by_id = {n["id"]: n for n in profs["tech_tree"]["nodes"]}
+    if inp.get("tech_tiers_enabled") is None:
+        tiers_enabled = {"T1", "T2", "T3"}
+    else:
+        tiers_enabled = set()
+        for tr in inp["tech_tiers_enabled"]:
+            if tr not in ("T1", "T2", "T3"):
+                raise ValueError("unknown tech tier: " + str(tr))
+            tiers_enabled.add(tr)
+    if tech_on:
+        if inp.get("local_cost_modifiers"):
+            raise ValueError("local_cost_modifiers: NOT_RUN (no envelope fields in this geometry)")
+        rr = inp.get("research_rate")
+        if rr is not None and (not math.isfinite(float(rr)) or float(rr) < 0):
+            raise ValueError("invalid research_rate")
+        for t in inp["breakthroughs"]:
+            nd = node_by_id.get(t)
+            if nd is not None and nd["tier"] not in tiers_enabled:
+                raise ValueError("breakthrough %s in disabled tier %s (tech_mode on)" % (t, nd["tier"]))
+        for pid in inp["research_priority"]:
+            if pid not in node_by_id:
+                raise ValueError("unknown research_priority node: " + pid)
+        if not sched_on and inp["scheduled_unlocks"]:
+            raise ValueError("scheduled_unlocks require tech_mode scheduled or both")
     byid = {}
     for p in sites:
         n, ra, dec, d = p["id"], p["ra_deg"], p["dec_deg"], p["distance_ly"]
-        if not n or n in byid or not all(math.isfinite(x) for x in (ra, dec, d)) or not (0 <= ra < 360 and -90 <= dec <= 90 and 0 <= d <= 1000000):
+        if not n or len(n) > 64 or n in byid or not all(math.isfinite(x) for x in (ra, dec, d)) or not (0 <= ra < 360 and -90 <= dec <= 90 and 0 <= d <= 1000000):
             raise ValueError("invalid or duplicate site")
         byid[n] = p
     origin = geom["origin"]
     if origin not in byid or byid[origin]["distance_ly"] != 0:
         raise ValueError("invalid origin")
+    if tech_on and sched_on:
+        for se in inp["scheduled_unlocks"]:
+            nd = node_by_id.get(se["node"])
+            if nd is None:
+                raise ValueError("unknown scheduled node: " + se["node"])
+            if nd["tier"] not in tiers_enabled:
+                raise ValueError("scheduled node %s in disabled tier %s" % (se["node"], nd["tier"]))
+            if not math.isfinite(float(se["year"])):
+                raise ValueError("invalid scheduled year for node " + se["node"])
+            scope = se["scope"]
+            if scope not in ("origin", "all-mature"):
+                if not scope.startswith("colony:"):
+                    raise ValueError("invalid scheduled scope: " + scope)
+                cid = scope[len("colony:"):]
+                if cid not in byid:
+                    raise ValueError("scheduled scope names nonexistent colony: " + cid)
+    if not tech_on:
+        for req in pay.get("viability_requires", []):
+            if req not in toggles:
+                raise ValueError("NOT_VIABLE: payload %s requires breakthrough %s" % (pay["id"], req))
+    if pay["id"] == "legacy-unspecified" and inp.get("settlement_lifetime_years") is not None:
+        raise ValueError("settlement_lifetime_years must be null with legacy-unspecified")
+    if not pay.get("compat_only") and not tech_on:
+        for ix in profs["interactions"]:
+            if ix["payload"] == pay["id"] and ix["propulsion"] == prof["id"] and ix["verdict"] == "INCOMPATIBLE":
+                flipped = pay["id"] == "cyborg" and prof["id"] == "beam-sail" and "mind-uploading" in toggles
+                if not flipped:
+                    raise ValueError("INCOMPATIBLE: payload %s x propulsion %s" % (pay["id"], prof["id"]))
+    global_eff = derive(inp, prof, pay, toggles)
     def sep(a, b):
         a, b = byid[a], byid[b]
         ra = math.radians(a["ra_deg"] - b["ra_deg"])
         da, db = math.radians(a["dec_deg"]), math.radians(b["dec_deg"])
         ca = max(-1, min(1, math.sin(da) * math.sin(db) + math.cos(da) * math.cos(db) * math.cos(ra)))
         return math.sqrt(max(0, a["distance_ly"] ** 2 + b["distance_ly"] ** 2 - 2 * a["distance_ly"] * b["distance_ly"] * ca))
+    eff_cache = {}
+    def eff_for(col):
+        if not tech_on:
+            return global_eff
+        key = ",".join(sorted(col["tech"]))
+        if key not in eff_cache:
+            eff_cache[key] = derive(inp, prof, pay, set(col["tech"]))
+        return eff_cache[key]
+    def can_launch(col):
+        if not tech_on:
+            return global_eff, True
+        for req in pay.get("viability_requires", []):
+            if req not in col["tech"]:
+                return None, False
+        if not pay.get("compat_only"):
+            for ix in profs["interactions"]:
+                if ix["payload"] == pay["id"] and ix["propulsion"] == prof["id"] and ix["verdict"] == "INCOMPATIBLE":
+                    flipped = pay["id"] == "cyborg" and prof["id"] == "beam-sail" and "mind-uploading" in col["tech"]
+                    if not flipped:
+                        return None, False
+        return eff_for(col), True
     Ts = inp.get("settlement_lifetime_years")
     start, end = f["start_year"], f["end_year"]
-    now = start  # causal clock: launches never depart before the last processed happening
-    origin_col = dict(sys=origin, parent="", arrived=start, mature=start, next=start, gen=1, expired=False)
+    now = start
+    origin_col = dict(sys=origin, parent="", arrived=start, mature=start, next=start, gen=1,
+                      expired=False, tech=set(toggles) if tech_on else set(), latent=set(),
+                      accrued=0.0, accr_last=None)
     colonies = [origin_col]
     alive = {origin: origin_col}
     ever_settled = set()
     last_gen = {origin: 1}
     reserved = set()
     pending = []
+    transfers = []
+    adjacency = {}
     events = []
-    def next_happening():
-        best = None
-        for s in pending:
-            key = (s["arrive"], 0, s["from"], s["to"])
-            if best is None or key < best[0]:
-                best = (key, "ship", s)
-        if Ts is not None:
-            for c in colonies:
-                if c["expired"]:
-                    continue
-                t = c["arrived"] + Ts
-                if t > end:
-                    continue
-                key = (t, 1, c["sys"], "")
-                if best is None or key < best[0]:
-                    best = (key, "expiry", c)
-        return best
+    warnings = []
+    def colony_order():
+        return sorted(colonies, key=lambda c: (c["sys"], c["gen"]))
+    def excluded(col, node):
+        return (node == "longevity" and "mind-uploading" in col["tech"]) or \
+               (node == "mind-uploading" and "longevity" in col["tech"])
+    def send_tech(col, node, t):
+        for nb in sorted(adjacency.get(col["sys"], ())):
+            if alive.get(nb) is None:
+                continue
+            events.append({"type": "TECH_SEND", "from": col["sys"], "to": nb, "node": node, "depart": t})
+            transfers.append({"from": col["sys"], "to": nb, "node": node,
+                              "arrive": rnd(t + sep(col["sys"], nb))})
+    def gain_node(col, node, cause, t):
+        if node in col["tech"]:
+            return False
+        col["tech"].add(node)
+        col["latent"].discard(node)
+        events.append({"type": "TECH_UNLOCK", "colony": col["sys"], "node": node, "cause": cause, "at": t})
+        send_tech(col, node, t)
+        return True
+    def eff_cost(col, node):
+        cost = node_by_id[node]["cost_research_points"]
+        if inp["tech_jitter"]:
+            cost *= 0.5 + jitter_u(int(inp["scenario_seed"]), col["sys"], node)
+        return cost
+    def pick_target(col):
+        avail = set()
+        for nd in profs["tech_tree"]["nodes"]:
+            nid = nd["id"]
+            if nd["tier"] not in tiers_enabled or nid in col["tech"] or nid in col["latent"] or excluded(col, nid):
+                continue
+            if all(p in col["tech"] for p in nd["prerequisites"]):
+                avail.add(nid)
+        for pid in inp["research_priority"]:
+            if pid in avail:
+                return pid
+        if not avail:
+            return None
+        return min(avail, key=lambda nid: (eff_cost(col, nid), nid))
+    rr = inp.get("research_rate")
+    research_rate = 1.0 if rr is None else float(rr)
+    mult = profs["tech_tree"]["research"]["payload_multipliers"].get(pay["id"])
+    accrual_rate = research_rate * (1.0 if mult is None else mult)
+    scheds = []
+    if tech_on and sched_on:
+        for se in inp["scheduled_unlocks"]:
+            scheds.append({"node": se["node"], "year": float(se["year"]), "scope": se["scope"], "done": False})
+        scheds.sort(key=lambda s: (s["year"], s["node"], s["scope"]))
     def best_launch():
         options = []
         for c in colonies:
             if c["expired"]:
                 continue
             if not inp["branching"] and c["sys"] != origin:
+                continue
+            eff, okc = can_launch(c)
+            if not okc:
                 continue
             dep = max(c["mature"], c["next"], now)
             if Ts is not None and not (dep - c["arrived"] < Ts):
@@ -240,40 +353,72 @@ def compute(inp, profs):
                     continue
                 arr = rnd(dep + tt)
                 if arr <= end:
-                    options.append((dep, arr, c["sys"], dst))
-        return min(options) if options else None
-    for _ in range(1000000):
-        best = best_launch()
-        h = next_happening()
-        if h is not None and (best is None or h[0][0] <= best[0]):
-            if h[0][0] > now:
-                now = h[0][0]
-            if h[1] == "ship":
-                s = h[2]
-                pending.remove(s)
-                reserved.discard(s["to"])
-            else:
-                c = h[2]
-                c["expired"] = True
-                if alive.get(c["sys"]) is c:
-                    del alive[c["sys"]]
-                events.append({"type": "EXPIRE", "colony": c["sys"], "at": h[0][0]})
-            continue
-        if best is None:
-            break
-        dep, arr, src, dst = best
-        srccol = alive[src]
+                    options.append((dep, arr, c["sys"], dst, c, eff))
+        if not options:
+            return None
+        dep, arr, src, dst, c, eff = min(options, key=lambda o: (o[0], o[1], o[2], o[3]))
+        return (dep, arr, src, dst, c, eff)
+    def void_sched(ss):
+        warnings.append("SCHEDULED_VOID %s year=%.6f scope=%s" % (ss["node"], ss["year"], ss["scope"]))
+        ss["done"] = True
+    def apply_sched(ss, t):
+        node = ss["node"]
+        if ss["scope"] == "origin":
+            c = alive.get(origin)
+            if c is None:
+                void_sched(ss)
+                return
+            if t < c["mature"]:
+                return
+            if node in c["tech"]:
+                ss["done"] = True
+                return
+            if excluded(c, node):
+                void_sched(ss)
+                return
+            gain_node(c, node, "scheduled", t)
+            ss["done"] = True
+        elif ss["scope"] == "all-mature":
+            for c in colony_order():
+                if c["arrived"] > ss["year"] or c["mature"] > ss["year"]:
+                    continue
+                if Ts is not None and c["arrived"] + Ts <= ss["year"]:
+                    continue
+                if c["expired"] or node in c["tech"] or excluded(c, node):
+                    continue
+                gain_node(c, node, "scheduled", t)
+            ss["done"] = True
+        else:
+            cid = ss["scope"][len("colony:"):]
+            c = alive.get(cid)
+            if c is not None:
+                if t < c["mature"]:
+                    return
+                if node in c["tech"]:
+                    ss["done"] = True
+                    return
+                if excluded(c, node):
+                    void_sched(ss)
+                    return
+                gain_node(c, node, "scheduled", t)
+                ss["done"] = True
+                return
+            if any(cc["sys"] == cid for cc in colonies):
+                void_sched(ss)
+    def execute_launch(best):
+        dep, arr, src, dst, srccol, eff = best
         srccol["next"] = rnd(dep + f["launch_interval_years"])
         d = sep(src, dst)
         tt_raw, crew, has_crew = travel_time(d, prof, eff["eff_cruise"], float(inp.get("speed_c", 0)))
         tt = rnd(tt_raw)
+        ctoggles = srccol["tech"] if tech_on else toggles
         outcome = "SETTLE"
-        if prof["decel_mode"] == "none-flyby" and not beam_sail_delivery(pay, toggles):
+        if prof["decel_mode"] == "none-flyby" and not beam_sail_delivery(pay, ctoggles):
             outcome = "FLYBY"
         if eff["lambda_base"] > 0:
             lam = eff["lambda_base"] * eff["lambda_mult"]
             if pay["id"] == "generation" and prof["id"] not in ("one-g-flip", "legacy-ftl") \
-               and "artificial-gravity" not in toggles and tt > 10:
+               and "artificial-gravity" not in ctoggles and tt > 10:
                 lam *= 2
             p = math.exp(-lam * tt)
             if not (failure_u(int(inp["scenario_seed"]), src, dst, dep) < p):
@@ -286,10 +431,16 @@ def compute(inp, profs):
             events.append(ev)
             gen = 1 if (dst not in ever_settled and dst != origin) else last_gen.get(dst, 0) + 1
             last_gen[dst] = gen
-            nc = dict(sys=dst, parent=src, arrived=arr, mature=mat, next=mat, gen=gen, expired=False)
+            nc = dict(sys=dst, parent=src, arrived=arr, mature=mat, next=mat, gen=gen, expired=False,
+                      tech=set(srccol["tech"]) if tech_on else set(), latent=set(), accrued=0.0, accr_last=None)
             colonies.append(nc)
             alive[dst] = nc
             ever_settled.add(dst)
+            adjacency.setdefault(src, set()).add(dst)
+            adjacency.setdefault(dst, set()).add(src)
+            if tech_on:
+                for nid in sorted(nc["tech"]):
+                    events.append({"type": "TECH_UNLOCK", "colony": dst, "node": nid, "cause": "inheritance", "at": arr})
         elif outcome == "SHIP_LOST":
             events.append({"type": "SHIP_LOST", "from": src, "to": dst, "depart": dep, "arrive": arr})
             reserved.add(dst)
@@ -298,21 +449,127 @@ def compute(inp, profs):
             events.append({"type": "FLYBY", "from": src, "to": dst, "depart": dep, "arrive": arr})
             reserved.add(dst)
             pending.append({"from": src, "to": dst, "depart": dep, "arrive": arr})
+    for _ in range(1000000):
+        t = math.inf
+        for s in pending:
+            t = min(t, s["arrive"])
+        for tr in transfers:
+            t = min(t, tr["arrive"])
+        if Ts is not None:
+            for c in colonies:
+                if c["expired"]:
+                    continue
+                et = c["arrived"] + Ts
+                if et <= end and et < t:
+                    t = et
+        best = best_launch()
+        if best is not None and best[0] < t:
+            t = best[0]
+        for ss in scheds:
+            if not ss["done"] and now < ss["year"] <= end and ss["year"] < t:
+                t = ss["year"]
+        if t == math.inf:
+            break
+        if t > now:
+            now = t
+        # (1) arrivals: ship releases + TECH_RECEIVE, (from, to, node) order
+        arrs = []
+        for s in pending:
+            if s["arrive"] <= t:
+                arrs.append((s["from"], s["to"], "", "ship", s))
+        for tr in transfers:
+            if tr["arrive"] <= t:
+                arrs.append((tr["from"], tr["to"], tr["node"], "transfer", tr))
+        arrs.sort(key=lambda a: (a[0], a[1], a[2]))
+        for frm, to, node, kind, obj in arrs:
+            if kind == "ship":
+                pending.remove(obj)
+                reserved.discard(to)
+            else:
+                transfers.remove(obj)
+                tgt = alive.get(to)
+                if tgt is None:
+                    continue
+                events.append({"type": "TECH_RECEIVE", "from": frm, "to": to, "node": node, "arrive": t})
+                if node not in tgt["tech"]:
+                    tgt["latent"].add(node)
+        # (1b) latent re-check
+        if tech_on:
+            changed = True
+            while changed:
+                changed = False
+                for c in colony_order():
+                    if c["expired"] or t < c["mature"]:
+                        continue
+                    for node in sorted(c["latent"]):
+                        if node in c["tech"]:
+                            c["latent"].discard(node)
+                            continue
+                        nd = node_by_id[node]
+                        if nd["tier"] not in tiers_enabled or excluded(c, node):
+                            continue
+                        if not all(p in c["tech"] for p in nd["prerequisites"]):
+                            continue
+                        gain_node(c, node, "transfer", t)
+                        changed = True
+        # (2) EXPIRE
+        if Ts is not None:
+            for c in colony_order():
+                if c["expired"]:
+                    continue
+                et = c["arrived"] + Ts
+                if et <= t and et <= end:
+                    c["expired"] = True
+                    if alive.get(c["sys"]) is c:
+                        del alive[c["sys"]]
+                    c["tech"] = set()
+                    c["latent"] = set()
+                    c["accrued"] = 0.0
+                    c["accr_last"] = None
+                    events.append({"type": "EXPIRE", "colony": c["sys"], "at": et})
+        # (3) accrual + emergent unlocks
+        if tech_on and emergent_on:
+            for c in colony_order():
+                if c["expired"] or t < c["mature"]:
+                    continue
+                base = c["mature"] if c["accr_last"] is None else c["accr_last"]
+                if t > base:
+                    c["accrued"] += accrual_rate * (t - base)
+                c["accr_last"] = t
+                tgt = pick_target(c)
+                if tgt is not None and c["accrued"] >= eff_cost(c, tgt):
+                    c["accrued"] = 0.0
+                    gain_node(c, tgt, "emergent", t)
+        # (4) scheduled unlocks due
+        if tech_on and sched_on:
+            for ss in scheds:
+                if not ss["done"] and ss["year"] <= t:
+                    apply_sched(ss, t)
+        # (5) launch selection
+        best = best_launch()
+        if best is not None and best[0] <= t:
+            execute_launch(best)
     else:
         raise ValueError("iteration cap exceeded")
-    colonies.sort(key=lambda c: (c["sys"], c["gen"]))
-    if eff["legacy_mode"]:
-        out_col = [{"id": c["sys"], "parent": c["parent"], "arrived": c["arrived"], "mature": c["mature"]} for c in colonies]
+    ordered = colony_order()
+    if global_eff["legacy_mode"] and not tech_on:
+        out_col = [{"id": c["sys"], "parent": c["parent"], "arrived": c["arrived"], "mature": c["mature"]} for c in sorted(colonies, key=lambda c: c["sys"])]
         out_ev = [{"from": e["from"], "to": e["to"], "depart": e["depart"], "arrive": e["arrive"], "mature": e["mature"]} for e in events]
         return {"schema": "public.world-systems.expansion.r18.v1", "branching": inp["branching"],
                 "settled": len(colonies) - 1,
                 "matured": sum(1 for c in colonies if c["sys"] != origin and c["mature"] <= end),
                 "colonies": out_col, "events": out_ev}
-    out_col = [{"id": c["sys"], "parent": c["parent"], "arrived": c["arrived"], "mature": c["mature"], "generation": c["gen"]} for c in colonies]
+    if tech_on:
+        out_col = [{"id": c["sys"], "parent": c["parent"], "arrived": c["arrived"], "mature": c["mature"],
+                    "generation": c["gen"], "tech_unlocked": sorted(c["tech"]),
+                    "research_accrued": rnd(c["accrued"])} for c in ordered]
+    else:
+        out_col = [{"id": c["sys"], "parent": c["parent"], "arrived": c["arrived"], "mature": c["mature"],
+                    "generation": c["gen"]} for c in ordered]
     settled = len({s for s in ever_settled if s != origin})
     matured = len({c["sys"] for c in colonies if c["sys"] != origin and c["mature"] <= end})
     return {"schema": "public.world-systems.expansion.r23.v1", "branching": inp["branching"],
-            "settled": settled, "matured": matured, "colonies": out_col, "events": events, "warnings": []}
+            "settled": settled, "matured": matured, "colonies": out_col, "events": events, "warnings": warnings}
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
