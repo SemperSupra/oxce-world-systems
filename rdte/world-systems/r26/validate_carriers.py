@@ -96,13 +96,27 @@ for p in doc["parameters"]:
         vals = p["value"]
         check(len(vals) == len(set(vals)), "fab_classes not unique")
 
-# 6. draw key templates
+# 6. draw key templates: segment-led, all carrying <time_str>; every
+# segment has a probability source that resolves to a parameter
+param_ids = {p["id"] for p in doc["parameters"]}
 for d in doc["draw_keys"]:
     t = d["template"]
     check(t.startswith(d["segment"] + "|"),
           f"draw template for {d['segment']!r} does not lead with its segment")
-    check("<depart_str>" in t or "<cycle>" in t,
-          f"draw template for {d['segment']!r} lacks a time/cycle component")
+    check("<time_str>" in t,
+          f"draw template for {d['segment']!r} lacks <time_str>")
+    src = doc.get("draw_probability_sources", {}).get(d["segment"])
+    check(src in param_ids,
+          f"draw segment {d['segment']!r} has no probability source parameter")
+
+# 6b. DESIGN_CARRY must record critical_missing[] (README 5.5), and the
+# replication_critical declaration must exist
+for e in doc["events"]:
+    if e["id"] == "DESIGN_CARRY":
+        check(any("critical_missing" in f for f in e.get("fields", [])),
+              "DESIGN_CARRY fields lack critical_missing[]")
+check(any(x["id"] == "replication_critical" for x in doc.get("declarations", [])),
+      "declarations[] lacks replication_critical")
 
 # 7. DOE arithmetic
 doe = doc["doe"]
