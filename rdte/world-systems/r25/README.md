@@ -126,6 +126,11 @@ P(t+Δ) = K / (1 + (K/P − 1) · e^(−r·Δ))        (P < K: growth)
 P(t+Δ) = K + (P − K) · e^(−r·Δ)                (P > K: decline toward K)
 ```
 
+The two branches above are the *no-driver* dynamics. While a decline
+driver is active (§2.6), the logistic is suspended for that colony and
+the decline law of §2.6 governs instead — the two never apply in the
+same step to the same colony.
+
 with growth rate `r` per payload (ASSUMED defaults in `civ.json`:
 generation 0.020/yr, sleeper 0.020, cyborg 0.015, seed 0.010 — seed's
 raising floor (§3.3 of R23) makes its early growth the slowest — robotic
@@ -162,7 +167,12 @@ both evaluated at launch selection (step order, §6):
 2. **Cost gate:** the launch debits `propellant` (per-leg amount from
    `civ.json`, scaled by leg) and the founding debits `industry`
    (colony-kit cost) from the launcher's stocks. Insufficient stock ⇒ no
-   launch this step; no debt, no partial launches.
+   launch this step; no debt, no partial launches. The per-leg scaling
+   rule is stated in `civ.json` at reference-leg precision; the exact
+   per-profile / per-Δv-class coefficient table is an implementation-
+   slice pin, and **byte-parity claims for civ-on runs apply only to
+   the pinned table** — the design does not pretend a precision it has
+   not fixed.
 
 A successful launch **emigrates**: the founding party
 `P0 = min(P0_default, 0.1 × P)` (P0_default ASSUMED per payload in
@@ -176,20 +186,47 @@ Central topology gains a third consideration: a launch *directive* from
 the origin can be refused (§3.4, REFUSE). Branching topology has no
 directives and therefore no launch refusals.
 
-### 2.5 Surplus, deficit, dependency
+### 2.5 Production, stocks, dependency
 
-Per resource, per colony, per year (evaluated at scheduler steps over the
-elapsed Δt, in step order §6):
+Per colony, evaluated at civ steps over the elapsed Δt (step order §6).
+Production and consumption are **rates per year**, defined per resource
+with no free terms:
 
-- `production = local_fraction × consumption_need + surplus_rate` where
-  `consumption_need = P × per_capita_need` (per-capita needs ASSUMED in
-  `civ.json`; `life-support` local_fraction from §2.2; `industry`
-  production is per-capita above the population gate only — a colony at
-  subsistence produces no surplus industry, which is what makes the gate
-  a gate).
-- Stocks accumulate surplus and absorb deficit. Stocks are capped at
-  `stock_cap_years × annual consumption` (ASSUMED 5 years) — no infinite
-  hoarding, so cascades (§2.6) cannot be saved away by an early glut.
+- **`life-support`:** consumption rate `= P × per_capita_need` (1.0 by
+  unit definition). Production rate `= local_fraction × consumption
+  rate`, plus an **export margin**: a colony at full local closure
+  (`local_fraction = 1.0`) produces at `1.2 ×` its consumption rate
+  (ASSUMED margin 0.2) — fully closed colonies are the only life-support
+  exporters, which is what makes closure a strategic fact in R24 terms.
+- **`propellant`:** consumption is event-driven only (launch debits,
+  §2.4); the standing consumption rate is 0. Production rate
+  `= P × propellant_yield × local_fraction_propellant`
+  (`propellant_yield = 0.02` units per population unit per year,
+  ASSUMED; the local fraction already encodes feedstock presence —
+  0.0 at a siteless body, §2.2 overrides).
+- **`industry`:** consumption is event-driven only (founding/ship
+  debits, §2.4). Production rate `= P × 0.05` (ASSUMED, `civ.json`)
+  **only while** `P ≥ launch_fraction × K`; below the gate, production
+  is 0 — a colony at subsistence produces no surplus industry, which is
+  what makes the gate a gate.
+
+Stock update per resource per step:
+`stock ← clamp(stock + (production − consumption) × Δt, 0, cap)`, with
+`cap = stock_cap_years × annual consumption` (ASSUMED 5 years; for
+propellant/industry, whose standing consumption is 0, the cap is
+`stock_cap_years × production rate` at the current P — no infinite
+hoarding either way, so cascades (§2.6) cannot be saved away by an
+early glut).
+
+**Surplus source** (for dependency selection): a colony is a surplus
+source for a resource iff its production rate strictly exceeds its
+consumption rate **and** its stock is positive. Imports are accounted,
+not free: a dependent's deficit is covered at
+`min(deficit rate, supplier surplus rate)`, drawn from the supplier's
+production surplus first and its stock second; multiple dependents of
+one supplier are served in colony-id order, and an uncovered remainder
+stays a deficit. Shipments remain abstract (§2.5's DEPEND paragraph) —
+the *accounting* is exact even though no ship is drawn.
 
 **Dependency.** If a colony's local production of a resource is below its
 consumption and another colony on the settled-route graph holds a surplus
@@ -218,7 +255,26 @@ R23's `EXPIRE{colony, at}` gains a mandatory field under civ:
   crossing of `P_min`. Decline begins (event
   `DECLINE{colony, at, cause}`) at the first step where a decline driver
   is active, and ends (`RECOVER{colony, at}`) if the driver clears before
-  `P < P_min`. The cause recorded at decline onset, by priority:
+  `P < P_min`.
+
+  **Decline dynamics (the population law while a driver is active).**
+  The §2.3 logistic is suspended and, over the step's Δt,
+  `P ← P · e^(−δ·Δt)` with δ set by the active driver (all ASSUMED):
+  `starvation` δ = 0.10/yr; `supplier-loss` δ = 0.10/yr — **only when
+  the lost resource is `life-support`** (loss of a propellant or
+  industry supplier causes no population decline and cannot expire a
+  colony; it blocks launches and foundings, which is consequence
+  enough); `overshoot` δ = 0.10 × (P/K − 1), evaluated at step start,
+  and the overshoot driver is active only while `P > 2 × K` (ASSUMED
+  factor 2 — moderate overshoot self-corrects through §2.3's downward
+  logistic branch; extreme overshoot, the born-too-big founding, is the
+  decline case). Post-step tests, in this fixed order: (1) if
+  `P < P_min`, EXPIRE with the recorded cause; (2) else if the driver
+  has cleared (balance non-negative with stock positive, a replacement
+  supplier found, or `P ≤ 2 × K` for overshoot), RECOVER and the
+  logistic resumes next step. Because consumption falls with P, a
+  starving colony can stabilise and RECOVER — decline is a state with
+  an exit, not a countdown. The cause recorded at decline onset, by priority:
   1. `supplier-loss` — the decline was triggered by a `DEPEND_LOST` with
      cause `supplier-expired` at this step and the colony cannot cover
      the resource locally;
@@ -255,11 +311,16 @@ are ASSUMED throughout.
 
 ### 3.1 Drift state
 
-Each colony carries `drift D ∈ [0, 1]`: cultural/political distance from
-its `drift_reference` (initially its origin; §3.3 changes the reference).
-The origin's drift is 0 against itself. A daughter is founded at
-`D = D_parent + transit increment` (below) — it is born already slightly
-not-home.
+Each colony carries `drift D ∈ [0, 1]`: cultural/political distance
+from the **scenario root origin** (origin 0), on that one common scale,
+for the whole run. The root origin's D is 0. A daughter is founded at
+`D = D_parent + drift_rate × I_route × travel_time_years` (the transit
+increment; `I_route` is §3.1's isolation factor for that leg) — it is
+born already slightly not-home. Drift is **never re-based**: §3.3's
+SCHISM changes a colony's `drift_reference` (its allegiance bloc), not
+the value of D, precisely so that the pairwise difference
+`|D_a − D_b|` used by §3.2, §3.4, and §4 is defined for every pair at
+every time. After every modification, `D ← clamp(D, 0, 1)`.
 
 Accrual per year: `dD/dt = drift_rate × I`, where `drift_rate` is a
 scenario parameter (ASSUMED default 0.002/yr — at full isolation a colony
@@ -272,11 +333,13 @@ I = min(1, (light_lag_years + travel_time_years) / isolation_reference_years)
 
 with `isolation_reference_years = 10` (ASSUMED). One formula, both
 regimes: interstellar legs (lag years + travel decades) saturate at
-I = 1; in-system, the same formula runs on R24's minute-scale lags and
-year-scale transfers — Earth–Moon (lag ~10⁻⁵ yr, travel ~0.01 yr) sits at
-I ≈ 0.001 and barely drifts, Earth–Titan (lag ~10⁻³ yr, transfer ~6 yr)
-at I ≈ 0.6, which is R24 §2's "command latency argues for local
-autonomy" made quantitative with the same constant, not a second one.
+I = 1; in-system, the same formula runs on R24's lags and transfers —
+Earth–Moon (one-way lag ~1.3 s ≈ 4×10⁻⁸ yr, transfer ~3 days ≈
+0.008 yr) sits at I ≈ 0.001 and barely drifts, Earth–Titan (lag
+67–92 min ≈ 1.5×10⁻⁴ yr, transfer ~6 yr) at I ≈ 0.6 — in-system the
+*transfer* term does the work and the lag term is negligible, which is
+the honest version of R24 §2's "command latency argues for local
+autonomy," made quantitative with the same constant, not a second one.
 
 **Contact pull.** Drift is not one-way. Each received transmission from a
 colony of lower drift against the same reference — a `TECH_RECEIVE`
@@ -296,10 +359,15 @@ itself the honest state), a scalar `R(a,b) ∈ [−1, +1]`:
 
 - **Initialisation** at first contact: `+0.8` for shared parentage
   (siblings or parent–child), `+0.4` otherwise (ASSUMED).
-- **Target** the scalar relaxes toward at rate `relations_rate`
-  (ASSUMED 0.05/yr, evaluated at steps):
+- **Target** the scalar relaxes toward, with the relaxation law stated
+  exactly (no free interpretation): at each civ step with elapsed Δt,
+  `R ← R + clamp(R* − R, −relations_rate × Δt, +relations_rate × Δt)`,
+  then `R ← clamp(R, −1, +1)` — a linear approach at
+  `relations_rate` (ASSUMED 0.05/yr) with no overshoot. The target is
   `R* = 0.8 − 1.6 × |D_a − D_b| − competition + kinship + belief_term`,
-  clamped to [−1, +1], where the named drivers are:
+  clamped to [−1, +1] before use. **Every coefficient in this section
+  (0.8, 1.6, 0.3, 0.2, −0.4, the initialisation values) is ASSUMED**;
+  the named drivers are:
   - **drift difference** `|D_a − D_b|` — the −1.6 coefficient makes
     maximal drift difference alone sufficient for hostility (below);
   - **resource competition** `competition ∈ {0, 0.3}` (ASSUMED step): 0.3
@@ -324,13 +392,14 @@ itself the honest state), a scalar `R(a,b) ∈ [−1, +1]`:
 ### 3.3 Threshold events: SCHISM and SECEDE
 
 - **`SCHISM{colony, at, cause, drift}`** — fires once per colony when its
-  drift against its reference crosses `schism_threshold = 0.6` (ASSUMED),
-  or at the belief-triggered lower threshold of §4. Mechanical effect:
-  the colony becomes its own drift reference (`drift_reference = self`,
-  its D re-based to 0 against itself, the pre-schism value preserved in
-  the event's `drift` field). After a schism, drift accrues against the
-  colony's *own* line — mother and daughter now diverge from each other
-  symmetrically, and relations (§3.2) recompute on the new references.
+  drift crosses `schism_threshold = 0.6` (ASSUMED), or at the
+  belief-triggered lower threshold of §4. Mechanical effect: the colony
+  becomes its own drift reference (`drift_reference = self`) — its
+  **allegiance bloc** changes; the value of D does **not** change (§3.1:
+  D lives on the root scale permanently, and the event's `drift` field
+  records D at crossing). After a schism the colony's accrual target
+  and bloc membership are its own line's, while pairwise drift
+  differences stay comparable across the whole map.
   `cause ∈ {drift, belief}`.
 - **`SECEDE{colony, new_origin, at, cause}`** — the political form.
   Fires when drift crosses `secede_threshold = 0.75` (ASSUMED) **or**
@@ -345,13 +414,19 @@ itself the honest state), a scalar `R(a,b) ∈ [−1, +1]`:
   gains its own `origin_id` (carried on its subsequent LAUNCH/SETTLE
   events, `via: secession`), its own research accrual and launch policy,
   and leaves the origin's allegiance bloc (§6, interaction with scheduled
-  unlocks). R24's capability breakaway (maturation + launch-enabling tech
-  set) remains the *voluntary* path to origin status; secession is the
-  *political* path and does not waive capability: a seceded colony
-  without the tech or stocks to launch simply launches nothing — origin
-  status is allegiance and policy, launches are still gated by §2.4 and
-  the R23 matrix. A colony secedes at most once; a schismed colony that
-  has not seceded is still in the bloc.
+  unlocks). **Explicit deviation from R24 §4, stated rather than
+  smoothed over:** R24's breakaway requires (a) maturation and (b) the
+  launch-enabling tech set; R25 secession requires *neither* — it is an
+  additional, political path to origin status that operates alongside
+  R24's capability path, and where the two definitions differ, both
+  stand in their own layer (R24 origin status by capability, R25 origin
+  status by allegiance; a colony holding either carries an origin_id,
+  with `via` recording which path granted it). Secession does not waive
+  capability: a seceded colony without the tech or stocks to launch
+  simply launches nothing — origin status is allegiance and policy,
+  launches are still gated by §2.4 and the R23 matrix. A colony secedes
+  at most once; a schismed colony that has not seceded is still in the
+  bloc.
 
 ### 3.4 REFUSE
 
@@ -374,12 +449,16 @@ in R25 (a fourth needs its own design, §10):
    pair; the node is dropped, not held latent). Estranged-but-not-hostile
    receivers hold transfers latent instead (§6) — refusal is the hostile
    band acting, not mere distance.
-3. **Belief adoption** (`refused: adoption`): a belief `RECEIVE` (§4)
-   whose base admission passed but whose variant is incompatible with
-   the receiver's held variant and `|ΔD| > belief_tolerance` produces
-   REFUSE with reason `belief` alongside §3.6's REJECTED bookkeeping —
-   the package was understood and declined, which is a different ledger
-   fact from never being admissible.
+3. **Belief adoption** (`refused: adoption`), two sub-cases: (a) the
+   receiver already holds a variant of the same package, the incoming
+   variant is incompatible with it, and `|ΔD| > belief_tolerance` →
+   REFUSE with reason `belief`; (b) the receiver holds no variant of
+   the package but its drift difference to the sender exceeds
+   `belief_tolerance` → REFUSE with reason `drift` (this is the case
+   that makes `drift` a live value of the `reason` enum). Both ride
+   alongside §3.6's REJECTED bookkeeping — the package was understood
+   and declined, which is a different ledger fact from never being
+   admissible.
 
 ## 4. Belief via memes — no bespoke religion engine
 
@@ -392,52 +471,62 @@ variant forking, and the relations term. If a future design wants doctrine
 content, it will have to argue for it against this paragraph.
 
 - A **belief package** is a meme (§3.6 of R23) with `kind: belief`, an id
-  (`belief:<name>`), and a **variant** id. Transmission is §3.6 unchanged:
-  TRANSMIT at exactly c under every profile, RECEIVE at depart + distance/c,
-  ADOPT after the adoption lag if admission passes, REJECTED if it does
-  not. R25 extends §3.6 admission with one gate: if the receiver already
-  holds a variant of the same package and `|ΔD| > belief_tolerance = 0.5`
-  (ASSUMED), the incoming variant is not adopted (REFUSE case 3, §3.4);
-  a receiver holding no variant adopts under §3.6's capability admission
-  alone.
+  (`belief:<name>`), and a **variant** id. A variant records its issuing
+  colony and that colony's drift at issue (`issuer_drift`), so every
+  drift difference in this section is `|D_holder − issuer_drift|` on
+  §3.1's root scale. Transmission is §3.6 unchanged: TRANSMIT at exactly
+  c under every profile, RECEIVE at depart + distance/c, ADOPT after the
+  adoption lag if admission passes, REJECTED if it does not. (Status
+  honesty: §3.6's vocabulary is R23 *design*; the meme payload is
+  NOT_RUN in R23 slices 1–2, so §4 specifies belief traffic against that
+  design vocabulary, to be implemented with it, not after it.)
+  R25 extends §3.6 admission with the drift gates of §3.4 case 3.
 - A colony holds **at most one dominant variant per package** (ASSUMED
   simplification, stated so its cost is visible: no syncretism, no
   minorities — both are §10 items if ever wanted).
-- **Retention** is per-package (`retention ∈ [0,1]`, scenario-set,
-  ASSUMED defaults in `civ.json`): at each step, a held variant is lost
-  (colony becomes unheld for that package; no event — loss is visible in
-  colony state and in the *absence* of downstream ADOPTs) with… no draw:
-  retention is implemented as a **holding-time threshold**, not a
-  probability — a variant is retained while the colony's drift against
-  the variant's origin stays below `retention_drift_limit` (ASSUMED
-  0.8); past it, the variant is not lost but **forks** (below). R25
-  deliberately spends no randomness here (§1).
+- **Retention has no probability and spends no draw** (§1). Two
+  thresholds govern a variant's life, and they are different events:
+  - **Forking comes first.** When a holding colony's drift difference
+    to its variant's issuer crosses `belief_schism = 0.4` (ASSUMED),
+    the variant **forks** (BELIEF_FORK, below) — doctrine splits
+    cultures sooner than language does, which is the one substantive
+    claim this section makes, and it is labelled ASSUMED. A forked
+    variant's issuer becomes the forking colony, so the fork resets
+    the difference that triggered it.
+  - **Transplant ceiling.** A variant cannot take root in a colony
+    whose drift difference to the variant's issuer is already at or
+    past `retention_drift_limit = 0.8` (ASSUMED): adoption at such a
+    receiver is REJECTED (with REFUSE, reason `drift`, per §3.4 case
+    3b). Retention is therefore a property of the *gap*, never a dice
+    roll against the holder.
 - **`BELIEF_FORK{colony, package, from_variant, to_variant, at}`** — when
-  a holding colony's drift (against the variant's origin reference)
-  crosses `retention_drift_limit`, its variant forks: the new variant id
-  is `<package>@<colony-id>` (deterministic naming; a second fork from
+  a holding colony's drift difference to its variant's issuer crosses
+  `belief_schism` (0.4), its variant forks: the new variant id is
+  `<package>@<colony-id>` (deterministic naming; a second fork from
   the same colony appends its generation of the fork, `@<colony-id>#2`,
-  counted in colony state). The colony now holds its own variant. This
-  is the heresy event, and it is pure bookkeeping — the *content* of the
-  fork is never represented.
+  counted in colony state), and the new variant's issuer is the forking
+  colony with `issuer_drift` = its current D. The colony now holds its
+  own variant. This is the heresy event, and it is pure bookkeeping —
+  the *content* of the fork is never represented.
 - **Consequences, all through existing machinery:** two colonies holding
   different variants of one package are **incompatible** for §3.2's belief
-  term (−0.4); a fork in a colony whose origin holds the parent variant
-  fires SCHISM with `cause: belief` at the lower threshold
-  `belief_schism_threshold = 0.4` drift (ASSUMED — doctrine splits
-  cultures sooner than language does, which is the one substantive claim
-  this section makes, and it is labelled ASSUMED); a forked colony is a
-  new transmission source for its own variant (branching applies to
-  re-broadcast exactly as §3.6).
+  term (−0.4); a fork in a colony whose origin still holds the parent
+  variant fires SCHISM with `cause: belief` **at the fork** — the fork
+  crossing (0.4) precedes the general schism threshold (0.6) by
+  construction, so the belief path is reachable and the ordering
+  `belief_schism < schism` is load-bearing, not decorative; a forked
+  colony is a new transmission source for its own variant (branching
+  applies to re-broadcast exactly as §3.6).
 
 ## 5. Event vocabulary (complete civ additions)
 
 All events are ledger records in the R23 style; times are ledger years,
 rounded per §1. Fields beyond R23's existing events are new only where
 marked. The sifting note's GAP list is the checklist this section closes:
-its patterns 10–11 (UNLOCK/DIFFUSE, meme chain) were closed by R23
-slice 2 and §3.6's implementation path; the patterns §2.6 and §3 make
-writable are listed after the table.
+its pattern 10 (UNLOCK/DIFFUSE) was closed by R23 slice 2; pattern 11
+(the meme chain) remains open — §3.6 is design-only in R23 — and §4 of
+this design is the specification that would close it; the patterns
+§2.6 and §3 make writable are listed after the table.
 
 | event | fields | emitted when |
 |---|---|---|
@@ -450,7 +539,7 @@ writable are listed after the table.
 | `SECEDE` | `colony, new_origin, at, cause ∈ {drift, relations, belief}` | §3.3 threshold crossing |
 | `REFUSE` | `colony, refused ∈ {launch, transfer, adoption}, from, at, reason ∈ {relations, drift, belief}` | §3.4 cases |
 | `BELIEF_FORK` | `colony, package, from_variant, to_variant, at` | §4 drift crossing |
-| `TRANSMIT/RECEIVE/ADOPT/REJECTED` (reused) | R23 §3.6 fields + `kind: belief`, `variant` on belief traffic | §4 |
+| `TRANSMIT/RECEIVE/ADOPT/REJECTED` (reused) | R23 §3.6 fields + `kind: belief`, `variant` on belief traffic | §4 (vocabulary is R23 §3.6 *design*; meme implementation is NOT_RUN in R23 slices 1–2) |
 
 Colony state additions (§1) make the non-event facts siftable too:
 population/capacity trajectories (a colony's P at horizon is in its
@@ -515,7 +604,7 @@ order of all R23 steps preserved:
    civ-caused EXPIRE, in colony-id order, cascades resolved within this
    step); drift accrual and contact pull; relations relaxation;
    threshold evaluation (BELIEF_FORK, then SCHISM, then SECEDE, then
-   REFUSE flags for step 5 — in that fixed order, per colony, colonies
+   REFUSE flags for step 6 — in that fixed order, per colony, colonies
    in colony-id order).
 4. Research accrual advance and emergent unlocks (R23 §10.5 step 3,
    civ multiplier applied).
