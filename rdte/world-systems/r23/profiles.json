@@ -686,5 +686,232 @@
       "target_G_arrival": 2445.5
     },
     "source": "R18 DOE harness result as carried in the stellar-map viewer data bundle (SemperSupra/oxce-world-systems viewer/, main deb45c78): reference cell settles 6, target G arrival 2445.5. An R23 implementation must reproduce the full R18 ledger for this cell byte-for-byte."
+  },
+  "tech_tree": {
+    "status": "NOVEL extension - design proposal, not published paradigm. The 2026-12-18 research survey found NO published settlement model with endogenous technological change; published models freeze technology (Wright et al. 2014 explicitly). Methodology anchors are borrowed from innovation-diffusion modelling (Bass 1969; Rogers) and from game tech-tree precedents as a genre, not from settlement literature.",
+    "tiers": {
+      "T1": {
+        "breakthrough_class": "NEAR-TERM",
+        "propulsion_class": "REALISTIC"
+      },
+      "T2": {
+        "breakthrough_class": "SPECULATIVE",
+        "propulsion_class": "ADVANCED-SPECULATIVE"
+      },
+      "T3": {
+        "breakthrough_class": "FICTIONAL",
+        "propulsion_class": "HYPOTHETICAL-FICTIONAL"
+      },
+      "scenario_switch": "tech_tiers_enabled[] selects which tiers are in play. A realistic-only scenario is tech_tiers_enabled=[T1]; adding fictional breakthroughs is [T1,T2,T3]. Nodes in disabled tiers cannot unlock, transfer, or be scheduled."
+    },
+    "nodes": [
+      {
+        "id": "inertial-damping",
+        "tier": "T3",
+        "class": "FICTIONAL",
+        "prerequisites": [],
+        "cost_research_points": 5000,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "artificial-gravity",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [],
+        "cost_research_points": 200,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "ectogenesis",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [],
+        "cost_research_points": 300,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "closed-loop-ecosystem",
+        "tier": "T1",
+        "class": "NEAR-TERM",
+        "prerequisites": [],
+        "cost_research_points": 150,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "radiation-hardening",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [
+          "genome-vault-synthesis"
+        ],
+        "cost_research_points": 600,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "longevity",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [
+          "genome-vault-synthesis"
+        ],
+        "cost_research_points": 800,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "hibernation-torpor",
+        "tier": "T1",
+        "class": "NEAR-TERM",
+        "prerequisites": [],
+        "cost_research_points": 100,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "genome-vault-synthesis",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [],
+        "cost_research_points": 500,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "synbio-bootstrap",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [
+          "ectogenesis",
+          "genome-vault-synthesis"
+        ],
+        "cost_research_points": 700,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "self-repairing-materials",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [
+          "synbio-bootstrap"
+        ],
+        "cost_research_points": 900,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "ai-childrearing",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [],
+        "cost_research_points": 400,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "mind-uploading",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [
+          "ai-childrearing",
+          "longevity"
+        ],
+        "cost_research_points": 1500,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      },
+      {
+        "id": "directed-panspermia",
+        "tier": "T2",
+        "class": "SPECULATIVE",
+        "prerequisites": [
+          "genome-vault-synthesis"
+        ],
+        "cost_research_points": 650,
+        "effects": "See breakthroughs[] entry of the same id: its changes text is the unlock effect (constraint relaxations, parameter introductions, matrix flips)."
+      }
+    ],
+    "research": {
+      "unit": "research points (ASSUMED accounting unit)",
+      "base_rate_points_per_year": 1.0,
+      "rate_rule": "A colony accrues research only after maturation, at base_rate x payload multiplier. All values ASSUMED; the mechanism (accrual against a cost, per colony) is the design, the numbers are calibration placeholders with stated magnitudes.",
+      "payload_multipliers": {
+        "generation": 1.0,
+        "sleeper": 1.0,
+        "seed": 0.5,
+        "robotic": 2.0,
+        "cyborg": 1.5,
+        "meme": null
+      },
+      "multiplier_notes": "seed accrues at half rate until its first home-grown generation matures - represented by the flat 0.5 in v1 (a two-phase rate is a refinement, not specified). meme has no colonies and no accrual: it is a diffusion channel, not a discoverer."
+    },
+    "per_colony_state": {
+      "colony_fields": [
+        "tech_unlocked[] (node ids, sorted)",
+        "research_accrued (points, per node-in-progress: the colony's current target node)"
+      ],
+      "research_targeting": "A colony researches one node at a time: the lowest-cost locked node whose prerequisites it has and whose tier is enabled (deterministic order: cost, then node id). Scenario may override with research_priority[] per scenario (not per colony) - v1 has no per-colony authoring.",
+      "inheritance": "A ship carries its launching colony's unlocked set at departure. A new colony's initial tech_unlocked = the carrier set (ledger event TECH_UNLOCK cause=inheritance on arrival).",
+      "diffusion": {
+        "channel": "the settled-route graph (pairs of colonies connected by a completed leg)",
+        "speed": "exactly 1 c, independent of ship speed - knowledge can outrun slow ships and lag fast ones",
+        "events": "TECH_SEND on unlock (to every graph neighbour), TECH_RECEIVE at send + distance/c, mirroring the meme TRANSMIT/RECEIVE semantics of README section 3.6",
+        "admission": "receiver must be mature. If prerequisites are unmet on arrival, the node is held latent and activates when prerequisites complete (no second transfer needed).",
+        "cost_on_transfer": 0
+      },
+      "tech_loss": "On colony EXPIRE (settlement lifetime Ts) the colony's unlocked set dies with it for all future launches from that system. Knowledge survives only where it was transferred or carried by a ship before expiry. Re-settlement of an expired system starts from the new launching colony's set - a system can be re-settled at a lower tech state than it died at.",
+      "divergence": {
+        "mutual_exclusion": [
+          {
+            "pair": [
+              "longevity",
+              "mind-uploading"
+            ],
+            "scope": "per colony",
+            "note": "ASSUMED design choice, scenario-declared: the biological-continuity path and the substrate path are alternative commitments. A colony that unlocks one cannot unlock the other; descendants inherit the commitment. Diffusion cannot transfer an excluded node into a committed colony."
+          }
+        ],
+        "local_adaptation": "Scenario-declared local_cost_modifiers[]: {node, condition (an R20/R21 envelope field test), multiplier}. Mechanism specified here; no default modifiers in the catalog. Example (not a default): radiation-hardening cost x0.5 at high-radiation worlds."
+      }
+    },
+    "regimes": {
+      "emergent": {
+        "name": "EMERGENT",
+        "rule": "Research accrues per colony (see research.rate_rule); a node unlocks at the scheduler step where accrued points for it reach its cost and prerequisites are met. Deterministic given rates and inputs - no draws in the default configuration."
+      },
+      "scheduled": {
+        "name": "SCHEDULED / SCENARIO",
+        "rule": "scheduled_unlocks[] entries {node, year, scope: origin | all-mature | colony:<id>} pin an unlock to a year, ignoring cost and prerequisites (author override, e.g. 'inertial damping arrives in 2450'). Ledger event TECH_UNLOCK cause=scheduled. Tier gating still applies: scheduling a node in a disabled tier fails closed."
+      },
+      "coexistence": "Both regimes may run in one scenario; the ledger cause field distinguishes them.",
+      "stochastic_option": {
+        "name": "discovery jitter (optional, default OFF)",
+        "rule": "If enabled, each colony-node pair gets an effective cost = base cost x (0.5 + u), u from the section 6.3 draw discipline with leg key replaced by colony_id|node_id|scenario_seed. Deterministic across Go/Python by the same integer specification. Off by default because the portfolio's DOE style prefers exact factorial semantics over sampled discovery."
+      }
+    },
+    "engine_hooks": {
+      "input_additions": [
+        "tech_mode: off | emergent | scheduled | both",
+        "tech_tiers_enabled[]",
+        "research_rate (override of base_rate)",
+        "scheduled_unlocks[]",
+        "research_priority[] (optional)"
+      ],
+      "event_types": [
+        "TECH_UNLOCK {colony, node, cause: emergent|scheduled|transfer|inheritance}",
+        "TECH_SEND {from, to, node, depart}",
+        "TECH_RECEIVE {from, to, node, arrive}"
+      ],
+      "processing_order_at_each_scheduler_step": [
+        "1. arrivals (ships, TECH_RECEIVE activations)",
+        "2. EXPIRE (Ts)",
+        "3. accrual advance for mature colonies; emergent unlocks evaluated in (cost, node id) order; TECH_SEND emitted on unlock",
+        "4. scheduled unlocks due at this time",
+        "5. launch selection (R18 greedy scheduler, unchanged)"
+      ],
+      "backward_compatibility": "tech_mode=off emits no TECH_* events and no colony tech fields, and the ledger is byte-identical to the tree-less engine (the section 6.5 acceptance test runs with tech_mode=off). A flat tree (all enabled nodes pre-unlocked at the origin at start_year) is the scenario-level equivalent for authors who want fixed technology with the fields present."
+    },
+    "paired_run_protocol": {
+      "method": "Paired runs: identical scenario (same geometry, factors, scenario_seed) with the tree off vs on, or with a single node/tier subset toggled. Nothing else differs.",
+      "metrics": [
+        "delta settled and delta matured at horizon",
+        "front speed: maximum origin distance among settled systems over time (report the full series in the data bundle; summarise as distance settled by horizon and year the front first reaches 10 / 25 ly)",
+        "milestone deltas: year of first daughter launch, first EXPIRE, and per-target arrival-year deltas for named targets (e.g. R18 target G)"
+      ],
+      "reporting": "One delta table per node (or tier set) in the DOE receipt; a node with no delta on any metric is reported as no-effect, not omitted."
+    }
   }
 }
