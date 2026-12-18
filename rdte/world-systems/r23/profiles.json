@@ -836,7 +836,9 @@
         "cyborg": 1.5,
         "meme": null
       },
-      "multiplier_notes": "seed accrues at half rate until its first home-grown generation matures - represented by the flat 0.5 in v1 (a two-phase rate is a refinement, not specified). meme has no colonies and no accrual: it is a diffusion channel, not a discoverer."
+      "multiplier_notes": "seed accrues at half rate until its first home-grown generation matures - represented by the flat 0.5 in v1 (a two-phase rate is a refinement, not specified). meme has no colonies and no accrual: it is a diffusion channel, not a discoverer.",
+      "accrual_rule": "Event-driven: at step (3) of each scheduler step at time t, a mature unexpired colony's account advances by rate x (t - t_last) in IEEE-754 double; never rounded internally (ledger prints 6dp); unlock test is the raw comparison accrued >= cost. One target node at a time; on unlock, excess points are discarded, so at most one emergent unlock per colony per step.",
+      "targeting": "Lowest-cost available node, ties by node id. research_priority[] is a preference list consulted first (first available entry wins; if none available, the default rule applies; the list never blocks)."
     },
     "per_colony_state": {
       "colony_fields": [
@@ -849,10 +851,11 @@
         "channel": "the settled-route graph (pairs of colonies connected by a completed leg)",
         "speed": "exactly 1 c, independent of ship speed - knowledge can outrun slow ships and lag fast ones",
         "events": "TECH_SEND on unlock (to every graph neighbour), TECH_RECEIVE at send + distance/c, mirroring the meme TRANSMIT/RECEIVE semantics of README section 3.6",
-        "admission": "receiver must be mature. If prerequisites are unmet on arrival, the node is held latent and activates when prerequisites complete (no second transfer needed).",
-        "cost_on_transfer": 0
+        "admission": "Latent if the receiver is immature OR its prerequisites are unmet. Latent nodes are re-checked in step (1) of every scheduler step and activate at the first step where the colony is mature and prerequisites are met (never the same step in which prerequisites completed in steps (3)/(4)). Activation emits TECH_UNLOCK cause=transfer and TECH_SEND under the send rule.",
+        "cost_on_transfer": 0,
+        "send_rule": "TECH_SEND is emitted whenever a colony gains a node it did not have (emergent unlock, scheduled unlock, latent activation), to every settled-route neighbour. Sole exception: inheritance at founding emits no TECH_SEND. Transfer gains cascade one light-speed hop at a time."
       },
-      "tech_loss": "On colony EXPIRE (settlement lifetime Ts) the colony's unlocked set dies with it for all future launches from that system. Knowledge survives only where it was transferred or carried by a ship before expiry. Re-settlement of an expired system starts from the new launching colony's set - a system can be re-settled at a lower tech state than it died at.",
+      "tech_loss": "On colony EXPIRE the unlocked set, in-progress accrual, and latent holdings are lost; accrual stops at expiry. TECH_SENDs already in transit still arrive and process normally. Re-settlement starts from the new launching colony's set.",
       "divergence": {
         "mutual_exclusion": [
           {
@@ -874,17 +877,18 @@
       },
       "scheduled": {
         "name": "SCHEDULED / SCENARIO",
-        "rule": "scheduled_unlocks[] entries {node, year, scope: origin | all-mature | colony:<id>} pin an unlock to a year, ignoring cost and prerequisites (author override, e.g. 'inertial damping arrives in 2450'). Ledger event TECH_UNLOCK cause=scheduled. Tier gating still applies: scheduling a node in a disabled tier fails closed."
+        "rule": "scheduled_unlocks[] entries {node, year, scope: origin | all-mature | colony:<id>} pin an unlock to a year, ignoring cost and prerequisites (author override, e.g. 'inertial damping arrives in 2450'). Ledger event TECH_UNLOCK cause=scheduled. Tier gating still applies: scheduling a node in a disabled tier fails closed.",
+        "edge_cases": "Disabled-tier node in the schedule: validation fails closed. colony:<id> naming a nonexistent colony: validation fails closed. Mutual exclusion is NOT bypassed: a conflicting entry is void. all-mature is a snapshot at the pinned year (no retroactive application). Target immature at the pinned year: deferred to the first step at/after maturation. Target expired, or voided by exclusivity: no ledger event; recorded as SCHEDULED_VOID in the run warnings list. A scheduled gain emits TECH_SEND under the diffusion send rule."
       },
       "coexistence": "Both regimes may run in one scenario; the ledger cause field distinguishes them.",
       "stochastic_option": {
         "name": "discovery jitter (optional, default OFF)",
-        "rule": "If enabled, each colony-node pair gets an effective cost = base cost x (0.5 + u), u from the section 6.3 draw discipline with leg key replaced by colony_id|node_id|scenario_seed. Deterministic across Go/Python by the same integer specification. Off by default because the portfolio's DOE style prefers exact factorial semantics over sampled discovery."
+        "rule": "If enabled, each colony-node pair gets an effective cost = base cost x (0.5 + u), where u follows section 6.3 exactly: key string colony_id + '|' + node_id (UTF-8), FNV-1a-64 over the key, splitmix64 finalizer over uint64(scenario_seed) XOR h, u = (z >> 11) * 2^-53. The seed enters once, via the XOR; it is not part of the key string."
       }
     },
     "engine_hooks": {
       "input_additions": [
-        "tech_mode: off | emergent | scheduled | both",
+        "tech_mode: off | emergent | scheduled | both (default off when omitted)",
         "tech_tiers_enabled[]",
         "research_rate (override of base_rate)",
         "scheduled_unlocks[]",
@@ -896,13 +900,14 @@
         "TECH_RECEIVE {from, to, node, arrive}"
       ],
       "processing_order_at_each_scheduler_step": [
-        "1. arrivals (ships, TECH_RECEIVE activations)",
+        "1. arrivals (ships and TECH_RECEIVE receipts; latent activations re-checked here), in (time, from, to, node) order",
         "2. EXPIRE (Ts)",
-        "3. accrual advance for mature colonies; emergent unlocks evaluated in (cost, node id) order; TECH_SEND emitted on unlock",
-        "4. scheduled unlocks due at this time",
+        "3. accrual advance for mature colonies; emergent unlocks; TECH_SEND emitted on gain",
+        "4. scheduled unlocks due, in (year, node id, scope) order",
         "5. launch selection (R18 greedy scheduler, unchanged)"
       ],
-      "backward_compatibility": "tech_mode=off emits no TECH_* events and no colony tech fields, and the ledger is byte-identical to the tree-less engine (the section 6.5 acceptance test runs with tech_mode=off). A flat tree (all enabled nodes pre-unlocked at the origin at start_year) is the scenario-level equivalent for authors who want fixed technology with the fields present."
+      "backward_compatibility": "tech_mode=off emits no TECH_* events and no colony tech fields, and the ledger is byte-identical to the tree-less engine (the section 6.5 acceptance test runs with tech_mode=off). A flat tree (all enabled nodes pre-unlocked at the origin at start_year) is the scenario-level equivalent for authors who want fixed technology with the fields present.",
+      "ordering_rule": "Within every step, colonies are processed in colony-id order (lexicographic); ledger events are emitted in processing order."
     },
     "paired_run_protocol": {
       "method": "Paired runs: identical scenario (same geometry, factors, scenario_seed) with the tree off vs on, or with a single node/tier subset toggled. Nothing else differs.",
