@@ -49,9 +49,10 @@ event and no law is simulation weight and was cut. What survived:
 - **Political traits** (§4) — parameters on existing laws, each naming
   the event or law it moves. New REFUSE cases (§9): authorization
   (reason `political`) and export control (reason `export-control`).
-- **Economic traits** (§5) — parameter sets on R25 §2 only. No new
-  events; the dependency graph's *shape* changes, and DEPEND edges
-  become polity-attributable.
+- **Economic traits** (§5) — parameter sets on R25 §2, with one
+  disclosed §3.2 exception (§5). No new events; the dependency
+  graph's *shape* changes, and DEPEND edges become
+  polity-attributable.
 - **Emergent polities** (§7) — secession founds a polity, not just an
   origin. New event: `POLITY_FOUNDED`.
 
