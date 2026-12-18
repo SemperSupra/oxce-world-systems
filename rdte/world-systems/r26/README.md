@@ -901,11 +901,11 @@ template (these are also `carriers.json`'s `draw_keys[]`, and
 the two must not diverge):
 
 ```
-gene|    <from>|<to>|<package>|<time_str>
-design|  <from>|<to>|<package>|<time_str>
+gene|<from>|<to>|<package>|<time_str>
+design|<from>|<to>|<package>|<time_str>
 geneflow|<from>|<to>|<package>|<cycle>|<time_str>
-corrupt| <from>|<to>|<package>|<time_str>
-fab|     <colony>|<package>|<time_str>
+corrupt|<from>|<to>|<package>|<time_str>
+fab|<colony>|<package>|<time_str>
 
 <time_str> = the rounded year of the event that takes the draw,
              formatted with exactly 6 fractional digits, as §6.3:
