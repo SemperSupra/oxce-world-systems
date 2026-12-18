@@ -6,25 +6,28 @@ for the R18/R19/R22 expansion lineage; no code in this directory runs a
 simulation. Implementation is a later slice gated on this design (DOE plan in
 §7).
 
-> **Implementation status (slices 1–2, 2026-12-18):** the engine exists —
+> **Implementation status (slices 1–3, 2026-12-18):** the engine exists —
 > Go (`cmd/expansion`) + independent Python oracle (`oracle.py`)
 > implementing §6 (profile-driven travel time, payload maturation
 > semantics and viability gates, D0–D5, Ts, the §6.3 deterministic
-> failure draw, SHIP_LOST/FLYBY/EXPIRE events) and §10 (the tech tree:
+> failure draw, SHIP_LOST/FLYBY/EXPIRE events), §10 (the tech tree:
 > emergent and scheduled regimes, tier gating, per-colony accrual,
 > light-speed diffusion with latent holding, tech loss on EXPIRE, the
-> longevity/mind-uploading exclusivity, default-off seeded jitter).
+> longevity/mind-uploading exclusivity, default-off seeded jitter) and
+> §3.6 (the meme payload: TRANSMIT/RECEIVE/ADOPT/REJECTED at exactly c,
+> the §6.3-style receiver-capability draw, adoption lag =
+> maturation_years) plus ship-borne carriage of a declared meme package
+> (slice 3: a physical payload may carry a package intrinsically on
+> SETTLE and/or spread it by transmission to founded colonies; see
+> RESULTS.md slice 3 for the two-carrier model and the interpretations
+> recorded there).
 > Horizon is a first-class scenario parameter (`end_year`) throughout
 > the DOE harnesses. The §6.5 acceptance test passes (R18 reference
 > cell reproduced exactly), the §7 slice-1 DOE (68 cells) still
 > reproduces its committed `results.json` byte-for-byte with the tree
-> off, and the slice-2 DOE v2 (29 cells, 58 parity executions: long
-> horizons to 500/1000 yr, lifetime/failure overlays where Ts and λ
-> bind, paired tech comparisons, tier comparisons, an
-> uneven-development readout) passes locally and in CI; see
-> `RESULTS.md`, `results.json` and `results-v2.json`. NOT_RUN: the
-> meme payload (§3.6) and its TRANSMIT/RECEIVE/ADOPT/REJECTED ledger
-> (diffusion reuses §3.6's light-speed transmission semantics only),
+> off, the slice-2 DOE v2 (29 cells, 58 parity executions) and the
+> slice-3 meme DOE (11 cells, 22 parity executions; `results-meme.json`)
+> pass locally and in CI; see `RESULTS.md`. NOT_RUN:
 > relativistic-cruise/sleeper/cyborg DOE cells, viewer integration
 > (§8), NASA geometry for the technology layer, and
 > `local_cost_modifiers` (no envelope fields in this geometry) — those

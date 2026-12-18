@@ -134,7 +134,37 @@ func TestFailClosed(t *testing.T) {
 	}{
 		{"incompatible", func(i *Input) { i.Propulsion, i.Payload, i.Speed = "chem-ion", "generation", 0 }, "INCOMPATIBLE"},
 		{"not viable", func(i *Input) { i.Propulsion, i.Payload, i.Speed = "fusion-torch", "seed", 0 }, "NOT_VIABLE"},
-		{"meme not run", func(i *Input) { i.Payload = "meme" }, "NOT_RUN"},
+		{"meme with tech mode", func(i *Input) {
+			i.Payload = "meme"
+			i.TechMode = "emergent"
+			i.Lambda = nil
+		}, "NOT_RUN"},
+		{"meme with breakthroughs", func(i *Input) {
+			i.Payload = "meme"
+			i.Toggles = []string{"longevity"}
+			i.Lambda = nil
+		}, "NOT_RUN"},
+		{"meme with lifetime overlay", func(i *Input) {
+			i.Payload = "meme"
+			i.Ts = fptr(250)
+			i.Lambda = nil
+		}, "NOT_RUN"},
+		{"meme with failure overlay", func(i *Input) {
+			i.Payload = "meme"
+			i.Lambda = fptr(0.001)
+		}, "NOT_RUN"},
+		{"capability out of range", func(i *Input) { i.ReceiverCap = fptr(1.5) }, "outside [0,1]"},
+		{"carriers without package", func(i *Input) { i.MemeCarriers = &[]string{"carriage"} }, "no meme_package in play"},
+		{"package with compat payload", func(i *Input) {
+			s := "meme"
+			i.MemePackage = &s
+		}, "compat-only"},
+		{"unknown carrier", func(i *Input) {
+			s := "meme"
+			i.Payload = "robotic"
+			i.MemePackage = &s
+			i.MemeCarriers = &[]string{"warp"}
+		}, "unknown meme carrier"},
 		{"unknown tech mode", func(i *Input) { i.TechMode = "warp" }, "unknown tech_mode"},
 		{"scheduled needs sched mode", func(i *Input) {
 			i.TechMode = "emergent"
@@ -400,5 +430,136 @@ func TestTechLossOnExpire(t *testing.T) {
 	}
 	if !inherit {
 		t.Fatal("no inheritance unlock for hibernation-torpor")
+	}
+}
+
+func geom2() Geometry {
+	return Geometry{Schema: "synthetic.stellar-route.v1", Origin: "SOL", Objects: []Site{
+		{ID: "SOL", RA: 0, Dec: 0, Distance: 0},
+		{ID: "X", RA: 0, Dec: 0, Distance: 10},
+	}}
+}
+func memeInput() Input {
+	return Input{Geometry: geom2(), Branching: true, MaxLeg: 11, Speed: 2, Lag: 15,
+		Interval: 5, Start: 2400, End: 2500, Propulsion: "legacy-ftl", Payload: "meme"}
+}
+
+func TestCapabilityDrawVector(t *testing.T) {
+	// Cross-checked against oracle.py capability_u (identical integer spec).
+	if u := capabilityU(0, "A"); math.Abs(u-0.5761729794024788) > 1e-15 {
+		t.Errorf("capability draw A = %v", u)
+	}
+	if u := capabilityU(0, "SOL"); math.Abs(u-0.11542785165090286) > 1e-15 {
+		t.Errorf("capability draw SOL = %v", u)
+	}
+	if u := capabilityU(7, "G"); math.Abs(u-0.31662829810122883) > 1e-15 {
+		t.Errorf("capability draw G seed 7 = %v", u)
+	}
+}
+
+func TestMemeChain(t *testing.T) {
+	res, err := simulate(memeInput(), loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(Result)
+	if r.Settled != 1 {
+		t.Fatalf("settled %d want 1", r.Settled)
+	}
+	wantTypes := []string{"TRANSMIT", "RECEIVE", "ADOPT"}
+	if len(r.Events) != 3 {
+		t.Fatalf("events = %v", r.Events)
+	}
+	for i, w := range wantTypes {
+		if r.Events[i].Type != w {
+			t.Fatalf("event %d type %s want %s", i, r.Events[i].Type, w)
+		}
+	}
+	ad := r.Events[2]
+	if *ad.Depart != 2400 || *ad.Arrive != 2410 || *ad.At != 2425 ||
+		ad.Package != "meme" || ad.Variant != "meme@SOL" {
+		t.Fatalf("ADOPT = %+v", ad)
+	}
+	for _, c := range r.Colonies.([]Colony) {
+		if c.ID == "X" {
+			if c.Arrived != 2410 || c.Mature != 2425 || c.Parent != "SOL" ||
+				len(c.Memes) != 1 || c.Memes[0].Issuer != "SOL" || c.Memes[0].Variant != "meme@SOL" {
+				t.Fatalf("colony X = %+v", c)
+			}
+		}
+	}
+}
+
+func TestMemeRejectionTerminal(t *testing.T) {
+	in := memeInput()
+	in.ReceiverCap = fptr(0)
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(Result)
+	if r.Settled != 0 || len(r.Events) != 3 {
+		t.Fatalf("settled %d events %v", r.Settled, r.Events)
+	}
+	rej := r.Events[2]
+	if rej.Type != "REJECTED" || rej.Gate != "receiver-capability" {
+		t.Fatalf("third event = %+v, want terminal REJECTED (no retry)", rej)
+	}
+}
+
+func TestCarriageOnSettle(t *testing.T) {
+	in := memeInput()
+	in.Payload = "robotic"
+	in.Lambda = fptr(0)
+	pkg := "meme"
+	in.MemePackage = &pkg
+	in.MemeCarriers = &[]string{"carriage"}
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(Result)
+	ev := r.Events[0]
+	if ev.Type != "SETTLE" || ev.MemePackage != "meme" || ev.MemeVariant != "meme@SOL" {
+		t.Fatalf("first event = %+v, want SETTLE carrying the meme", ev)
+	}
+	for _, e := range r.Events {
+		if e.Type == "TRANSMIT" {
+			t.Fatal("carriage-only arm emitted a TRANSMIT")
+		}
+	}
+	for _, c := range r.Colonies.([]Colony) {
+		if c.ID == "X" && (len(c.Memes) != 1 || c.Memes[0].Issuer != "SOL") {
+			t.Fatalf("colony X memes = %+v", c.Memes)
+		}
+	}
+}
+
+func TestTransmissionConversion(t *testing.T) {
+	in := memeInput()
+	in.Payload = "robotic"
+	in.Lambda = fptr(0)
+	pkg := "meme"
+	in.MemePackage = &pkg
+	in.MemeCarriers = &[]string{"transmission"}
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(Result)
+	var settle, adopt *Event
+	for i := range r.Events {
+		if r.Events[i].Type == "SETTLE" {
+			settle = &r.Events[i]
+		}
+		if r.Events[i].Type == "ADOPT" {
+			adopt = &r.Events[i]
+		}
+	}
+	if settle == nil || settle.MemePackage != "" {
+		t.Fatalf("SETTLE = %+v, want no carriage fields (carriage off)", settle)
+	}
+	if adopt == nil || adopt.From != "SOL" || adopt.To != "X" || *adopt.At != 2425 {
+		t.Fatalf("ADOPT = %+v", adopt)
 	}
 }

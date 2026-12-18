@@ -42,27 +42,30 @@ type SchedEntry struct {
 	Scope string  `json:"scope"`
 }
 type Input struct {
-	Geometry     Geometry            `json:"geometry"`
-	Branching    bool                `json:"branching"`
-	MaxLeg       float64             `json:"max_leg_ly"`
-	Speed        float64             `json:"speed_c"`
-	Lag          float64             `json:"maturation_years"`
-	Interval     float64             `json:"launch_interval_years"`
-	Start        float64             `json:"start_year"`
-	End          float64             `json:"end_year"`
-	Propulsion   string              `json:"propulsion_profile"`
-	Payload      string              `json:"payload_profile"`
-	Toggles      []string            `json:"breakthroughs"`
-	Ts           *float64            `json:"settlement_lifetime_years"`
-	Lambda       *float64            `json:"failure_rate_per_year"`
-	Seed         int64               `json:"scenario_seed"`
-	TechMode     string              `json:"tech_mode"`
-	TechTiers    *[]string           `json:"tech_tiers_enabled"`
-	ResearchRate *float64            `json:"research_rate"`
-	Scheduled    []SchedEntry        `json:"scheduled_unlocks"`
-	Priority     []string            `json:"research_priority"`
-	Jitter       bool                `json:"tech_jitter"`
-	LocalMods    []json.RawMessage   `json:"local_cost_modifiers"`
+	Geometry     Geometry          `json:"geometry"`
+	Branching    bool              `json:"branching"`
+	MaxLeg       float64           `json:"max_leg_ly"`
+	Speed        float64           `json:"speed_c"`
+	Lag          float64           `json:"maturation_years"`
+	Interval     float64           `json:"launch_interval_years"`
+	Start        float64           `json:"start_year"`
+	End          float64           `json:"end_year"`
+	Propulsion   string            `json:"propulsion_profile"`
+	Payload      string            `json:"payload_profile"`
+	Toggles      []string          `json:"breakthroughs"`
+	Ts           *float64          `json:"settlement_lifetime_years"`
+	Lambda       *float64          `json:"failure_rate_per_year"`
+	Seed         int64             `json:"scenario_seed"`
+	TechMode     string            `json:"tech_mode"`
+	TechTiers    *[]string         `json:"tech_tiers_enabled"`
+	ResearchRate *float64          `json:"research_rate"`
+	Scheduled    []SchedEntry      `json:"scheduled_unlocks"`
+	Priority     []string          `json:"research_priority"`
+	Jitter       bool              `json:"tech_jitter"`
+	LocalMods    []json.RawMessage `json:"local_cost_modifiers"`
+	MemePackage  *string           `json:"meme_package"`
+	MemeCarriers *[]string         `json:"meme_carriers"`
+	ReceiverCap  *float64          `json:"receiver_capability"`
 }
 
 // ---- profiles.json subset ----
@@ -134,34 +137,46 @@ type Result18 struct {
 	Colonies  []Colony18 `json:"colonies"`
 	Events    []Event18  `json:"events"`
 }
+type MemeHolding struct {
+	Package string `json:"package"`
+	Variant string `json:"variant"`
+	Issuer  string `json:"issuer"`
+}
 type Colony struct {
-	ID         string  `json:"id"`
-	Parent     string  `json:"parent"`
-	Arrived    float64 `json:"arrived"`
-	Mature     float64 `json:"mature"`
-	Generation int     `json:"generation"`
+	ID         string        `json:"id"`
+	Parent     string        `json:"parent"`
+	Arrived    float64       `json:"arrived"`
+	Mature     float64       `json:"mature"`
+	Generation int           `json:"generation"`
+	Memes      []MemeHolding `json:"memes,omitempty"`
 }
 type ColonyTech struct {
-	ID              string   `json:"id"`
-	Parent          string   `json:"parent"`
-	Arrived         float64  `json:"arrived"`
-	Mature          float64  `json:"mature"`
-	Generation      int      `json:"generation"`
-	TechUnlocked    []string `json:"tech_unlocked"`
-	ResearchAccrued float64  `json:"research_accrued"`
+	ID              string        `json:"id"`
+	Parent          string        `json:"parent"`
+	Arrived         float64       `json:"arrived"`
+	Mature          float64       `json:"mature"`
+	Generation      int           `json:"generation"`
+	TechUnlocked    []string      `json:"tech_unlocked"`
+	ResearchAccrued float64       `json:"research_accrued"`
+	Memes           []MemeHolding `json:"memes,omitempty"`
 }
 type Event struct {
-	Type     string   `json:"type"`
-	From     string   `json:"from,omitempty"`
-	To       string   `json:"to,omitempty"`
-	Colony   string   `json:"colony,omitempty"`
-	Node     string   `json:"node,omitempty"`
-	Cause    string   `json:"cause,omitempty"`
-	Depart   *float64 `json:"depart,omitempty"`
-	Arrive   *float64 `json:"arrive,omitempty"`
-	Mature   *float64 `json:"mature,omitempty"`
-	At       *float64 `json:"at,omitempty"`
-	CrewTime *float64 `json:"crew_time_years,omitempty"`
+	Type        string   `json:"type"`
+	From        string   `json:"from,omitempty"`
+	To          string   `json:"to,omitempty"`
+	Colony      string   `json:"colony,omitempty"`
+	Node        string   `json:"node,omitempty"`
+	Cause       string   `json:"cause,omitempty"`
+	Package     string   `json:"package,omitempty"`
+	Variant     string   `json:"variant,omitempty"`
+	Gate        string   `json:"gate,omitempty"`
+	MemePackage string   `json:"meme_package,omitempty"`
+	MemeVariant string   `json:"meme_variant,omitempty"`
+	Depart      *float64 `json:"depart,omitempty"`
+	Arrive      *float64 `json:"arrive,omitempty"`
+	Mature      *float64 `json:"mature,omitempty"`
+	At          *float64 `json:"at,omitempty"`
+	CrewTime    *float64 `json:"crew_time_years,omitempty"`
 }
 type Result struct {
 	Schema    string      `json:"schema"`
@@ -208,6 +223,15 @@ func failureU(seed int64, from, to string, depart float64) float64 {
 }
 func jitterU(seed int64, colonyID, nodeID string) float64 {
 	key := colonyID + "|" + nodeID
+	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
+	return float64(z>>11) * (1.0 / 9007199254740992.0)
+}
+
+// Receiver-capability draw (section 3.6 admission): the section 6.3 /
+// 10.4 construction keyed on the target system. Capability is a stable
+// per-system property (Landis P / Carroll-Nellenback f read in reverse).
+func capabilityU(seed int64, to string) float64 {
+	key := to + "|receiver"
 	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
 	return float64(z>>11) * (1.0 / 9007199254740992.0)
 }
@@ -377,6 +401,8 @@ type colony struct {
 	latent          map[string]bool
 	accrued         float64
 	accrLast        *float64
+	meme            *MemeHolding
+	memeNext        float64
 }
 type ship struct {
 	from, to       string
@@ -386,6 +412,12 @@ type ship struct {
 type transfer struct {
 	from, to, node string
 	arrive         float64
+}
+type signal struct {
+	from, to           string
+	depart, arrive     float64
+	packageID, variant string
+	issuer             string
 }
 
 const (
@@ -435,8 +467,64 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	}
 	emergentOn := in.TechMode == "emergent" || in.TechMode == "both"
 	schedOn := in.TechMode == "scheduled" || in.TechMode == "both"
-	if pay.LedgerVariant == "meme" {
-		return nil, fmt.Errorf("payload meme: NOT_RUN (design section 3.6: meme ledger reviewed separately; section 10 diffusion reuses its transmission semantics only)")
+	// ---- meme layer (README section 3.6 + ship-borne carriage) ----
+	memePayload := pay.LedgerVariant == "meme"
+	memePackage := ""
+	if in.MemePackage != nil {
+		if *in.MemePackage == "" {
+			return nil, fmt.Errorf("invalid meme_package")
+		}
+		memePackage = *in.MemePackage
+	}
+	if memePayload && in.MemePackage == nil {
+		memePackage = "meme"
+	}
+	memeInPlay := memePackage != ""
+	if memeInPlay && len(memePackage) > 64 {
+		return nil, fmt.Errorf("invalid meme_package")
+	}
+	if memeInPlay && pay.CompatOnly {
+		return nil, fmt.Errorf("meme_package with compat-only payload legacy-unspecified: not a scenario combination")
+	}
+	carriers := map[string]bool{}
+	if in.MemeCarriers == nil {
+		if memePayload {
+			carriers["transmission"] = true
+		} else if memeInPlay {
+			carriers["transmission"] = true
+			carriers["carriage"] = true
+		}
+	} else {
+		if !memeInPlay {
+			return nil, fmt.Errorf("meme_carriers declared but no meme_package in play")
+		}
+		for _, cname := range *in.MemeCarriers {
+			if cname != "transmission" && cname != "carriage" {
+				return nil, fmt.Errorf("unknown meme carrier: %s", cname)
+			}
+			carriers[cname] = true
+		}
+		if len(carriers) == 0 {
+			return nil, fmt.Errorf("meme_carriers must be a non-empty subset of [transmission, carriage]")
+		}
+	}
+	receiverCapability := 1.0
+	if in.ReceiverCap != nil {
+		if !valid(*in.ReceiverCap) || *in.ReceiverCap < 0 || *in.ReceiverCap > 1 {
+			return nil, fmt.Errorf("receiver_capability outside [0,1]")
+		}
+		receiverCapability = *in.ReceiverCap
+	}
+	if memePayload {
+		if techOn {
+			return nil, fmt.Errorf("payload meme with tech_mode %s: NOT_RUN (section 10.3: meme does not discover; tech tree over meme colonies unspecified)", in.TechMode)
+		}
+		if len(in.Toggles) > 0 {
+			return nil, fmt.Errorf("payload meme with breakthroughs: NOT_RUN (no catalogued mechanical effect on meme transmission)")
+		}
+		if in.Ts != nil || in.Lambda != nil {
+			return nil, fmt.Errorf("payload meme with settlement_lifetime_years/failure_rate_per_year overlays: NOT_RUN (section 3.6: failure lives entirely in admission; expiry of meme-founded colonies is unspecified)")
+		}
 	}
 	toggles := map[string]bool{}
 	knownToggles := map[string]bool{}
@@ -601,8 +689,15 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	}
 	// ---- simulation state ----
 	now := in.Start
+	rootVariant := ""
+	if memeInPlay {
+		rootVariant = memePackage + "@" + origin
+	}
 	originCol := &colony{sys: origin, parent: "", arrived: in.Start, mature: in.Start, next: in.Start, gen: 1,
-		tech: map[string]bool{}, latent: map[string]bool{}}
+		tech: map[string]bool{}, latent: map[string]bool{}, memeNext: in.Start}
+	if memeInPlay {
+		originCol.meme = &MemeHolding{Package: memePackage, Variant: rootVariant, Issuer: origin}
+	}
 	if techOn {
 		for t := range toggles {
 			originCol.tech[t] = true
@@ -615,6 +710,8 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	reserved := map[string]bool{}
 	var pending []ship
 	var transfers []transfer
+	var signals []signal
+	rejectedPairs := map[[2]string]bool{}
 	adjacency := map[string]map[string]bool{}
 	var events []Event
 	var events18 []Event18
@@ -739,6 +836,9 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		eff            effParams
 	}
 	bestLaunch := func() *candidate {
+		if memePayload {
+			return nil // section 3.6: there is no ship
+		}
 		var best *candidate
 		for _, c := range colonies {
 			if c.expired {
@@ -888,6 +988,17 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			if hasCrew {
 				ev.CrewTime = fptr(round(crew))
 			}
+			// Ship-borne meme carriage: founders are the carriers (no
+			// receiver-capability gate, no ADOPT/REJECTED). Carriage is
+			// recorded in the SETTLE event's fields and the daughter's
+			// colony record; cargo/data carriage is the same mechanism.
+			var carried *MemeHolding
+			if carriers["carriage"] && src.meme != nil {
+				h := *src.meme
+				carried = &h
+				ev.MemePackage = h.Package
+				ev.MemeVariant = h.Variant
+			}
 			emit(ev)
 			gen := lastGen[best.to] + 1
 			if !everSettled[best.to] && best.to != origin {
@@ -895,7 +1006,10 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			}
 			lastGen[best.to] = gen
 			nc := &colony{sys: best.to, parent: best.from, arrived: best.arrive, mature: mat, next: mat, gen: gen,
-				tech: map[string]bool{}, latent: map[string]bool{}}
+				tech: map[string]bool{}, latent: map[string]bool{}, meme: carried}
+			if carried != nil {
+				nc.memeNext = mat
+			}
 			if techOn {
 				for id := range src.tech {
 					nc.tech[id] = true
@@ -932,6 +1046,130 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			pending = append(pending, ship{from: best.from, to: best.to, depart: best.depart, arrive: best.arrive, outcome: outcome})
 		}
 	}
+	type txCandidate struct {
+		from, to       string
+		depart, arrive float64
+		src            *colony
+	}
+	bestTransmit := func() *txCandidate {
+		if !memeInPlay || !carriers["transmission"] {
+			return nil
+		}
+		var best *txCandidate
+		for _, c := range colonies {
+			if c.expired || c.meme == nil {
+				continue
+			}
+			if !in.Branching && c.sys != origin {
+				continue
+			}
+			depart := math.Max(c.memeNext, now)
+			if in.Ts != nil && !(depart-c.arrived < *in.Ts) {
+				continue
+			}
+			var targets []string
+			if memePayload {
+				for id := range sites {
+					if alive[id] == nil && !reserved[id] {
+						targets = append(targets, id)
+					}
+				}
+			} else {
+				// Overlay: transmissions target existing non-holding
+				// colonies only; an uncolonised system has no receiver.
+				for _, cc := range colonies {
+					if alive[cc.sys] == cc && cc.meme == nil {
+						targets = append(targets, cc.sys)
+					}
+				}
+			}
+			sort.Strings(targets)
+			for _, dst := range targets {
+				if dst == c.sys || rejectedPairs[[2]string{c.sys, dst}] {
+					continue
+				}
+				d := dist(sites[c.sys], sites[dst])
+				if d > in.MaxLeg+1e-9 || d < 1e-9 {
+					continue
+				}
+				arrival := round(depart + round(d))
+				if arrival > in.End {
+					continue
+				}
+				x := txCandidate{c.sys, dst, depart, arrival, c}
+				if best == nil || x.depart < best.depart-1e-9 ||
+					math.Abs(x.depart-best.depart) < 1e-9 && (x.arrive < best.arrive-1e-9 ||
+						math.Abs(x.arrive-best.arrive) < 1e-9 && (x.from < best.from || x.from == best.from && x.to < best.to)) {
+					b := x
+					best = &b
+				}
+			}
+		}
+		return best
+	}
+	executeTransmit := func(best *txCandidate) {
+		src := best.src
+		src.memeNext = round(best.depart + in.Interval)
+		holding := *src.meme
+		emit(Event{Type: "TRANSMIT", From: best.from, To: best.to, Depart: fptr(best.depart),
+			Package: holding.Package, Variant: holding.Variant})
+		if memePayload {
+			reserved[best.to] = true
+		}
+		signals = append(signals, signal{from: best.from, to: best.to, depart: best.depart,
+			arrive: best.arrive, packageID: holding.Package, variant: holding.Variant, issuer: holding.Issuer})
+	}
+	processReceive := func(sg signal) {
+		rejected := func(gate string) {
+			emit(Event{Type: "REJECTED", From: sg.from, To: sg.to, Depart: fptr(sg.depart),
+				Arrive: fptr(sg.arrive), Gate: gate, Package: sg.packageID, Variant: sg.variant})
+			rejectedPairs[[2]string{sg.from, sg.to}] = true
+		}
+		if !memePayload {
+			tgt := alive[sg.to]
+			if tgt == nil {
+				rejected("no-receiver")
+				return
+			}
+			if tgt.meme != nil {
+				return // already holds the package: RECEIVE only
+			}
+		}
+		if capabilityU(in.Seed, sg.to) >= receiverCapability {
+			rejected("receiver-capability")
+			return
+		}
+		adopt := round(sg.arrive + in.Lag)
+		emit(Event{Type: "ADOPT", From: sg.from, To: sg.to, Depart: fptr(sg.depart),
+			Arrive: fptr(sg.arrive), At: fptr(adopt), Package: sg.packageID, Variant: sg.variant})
+		holding := MemeHolding{Package: sg.packageID, Variant: sg.variant, Issuer: sg.issuer}
+		if memePayload {
+			gen := lastGen[sg.to] + 1
+			if !everSettled[sg.to] && sg.to != origin {
+				gen = 1
+			}
+			lastGen[sg.to] = gen
+			h := holding
+			nc := &colony{sys: sg.to, parent: sg.from, arrived: sg.arrive, mature: adopt, next: adopt, gen: gen,
+				tech: map[string]bool{}, latent: map[string]bool{}, meme: &h, memeNext: adopt}
+			colonies = append(colonies, nc)
+			alive[sg.to] = nc
+			everSettled[sg.to] = true
+			if adjacency[sg.from] == nil {
+				adjacency[sg.from] = map[string]bool{}
+			}
+			if adjacency[sg.to] == nil {
+				adjacency[sg.to] = map[string]bool{}
+			}
+			adjacency[sg.from][sg.to] = true
+			adjacency[sg.to][sg.from] = true
+		} else {
+			tgt := alive[sg.to]
+			h := holding
+			tgt.meme = &h
+			tgt.memeNext = adopt
+		}
+	}
 	// ---- step loop (README section 10.5 processing order) ----
 	for iter := 0; iter < 1000000; iter++ {
 		// next step time: min(next happening, next launch, next future scheduled year)
@@ -944,6 +1182,11 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		for _, tr := range transfers {
 			if tr.arrive < t {
 				t = tr.arrive
+			}
+		}
+		for _, sg := range signals {
+			if sg.arrive < t {
+				t = sg.arrive
 			}
 		}
 		if in.Ts != nil {
@@ -961,6 +1204,9 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		if best != nil && best.depart < t {
 			t = best.depart
 		}
+		if bt := bestTransmit(); bt != nil && bt.depart < t {
+			t = bt.depart
+		}
 		for _, ss := range scheds {
 			if !ss.done && ss.e.Year > now && ss.e.Year <= in.End && ss.e.Year < t {
 				t = ss.e.Year
@@ -972,22 +1218,31 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		if t > now {
 			now = t
 		}
-		// (1) arrivals: ship releases + TECH_RECEIVE, (from, to, node) order
+		// (1) arrivals: ship releases + meme RECEIVE + TECH_RECEIVE,
+		// (from, to, node, kind-rank) order
 		type arrival struct {
 			from, to, node string
+			rank           int
 			shipIdx        int
 			trIdx          int
+			sigIdx         int
 			isShip         bool
+			isSignal       bool
 		}
 		var arrs []arrival
 		for i, s := range pending {
 			if s.arrive <= t {
-				arrs = append(arrs, arrival{from: s.from, to: s.to, shipIdx: i, isShip: true})
+				arrs = append(arrs, arrival{from: s.from, to: s.to, rank: 0, shipIdx: i, isShip: true})
+			}
+		}
+		for i, sg := range signals {
+			if sg.arrive <= t {
+				arrs = append(arrs, arrival{from: sg.from, to: sg.to, rank: 1, sigIdx: i, isSignal: true})
 			}
 		}
 		for i, tr := range transfers {
 			if tr.arrive <= t {
-				arrs = append(arrs, arrival{from: tr.from, to: tr.to, node: tr.node, trIdx: i})
+				arrs = append(arrs, arrival{from: tr.from, to: tr.to, node: tr.node, rank: 2, trIdx: i})
 			}
 		}
 		sort.Slice(arrs, func(i, j int) bool {
@@ -997,14 +1252,27 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			if arrs[i].to != arrs[j].to {
 				return arrs[i].to < arrs[j].to
 			}
-			return arrs[i].node < arrs[j].node
+			if arrs[i].node != arrs[j].node {
+				return arrs[i].node < arrs[j].node
+			}
+			return arrs[i].rank < arrs[j].rank
 		})
 		usedShip := map[int]bool{}
 		usedTr := map[int]bool{}
+		usedSig := map[int]bool{}
 		for _, a := range arrs {
 			if a.isShip {
 				usedShip[a.shipIdx] = true
 				delete(reserved, a.to)
+			} else if a.isSignal {
+				usedSig[a.sigIdx] = true
+				sg := signals[a.sigIdx]
+				if memePayload {
+					delete(reserved, a.to)
+				}
+				emit(Event{Type: "RECEIVE", From: sg.from, To: sg.to, Depart: fptr(sg.depart),
+					Arrive: fptr(sg.arrive), Package: sg.packageID, Variant: sg.variant})
+				processReceive(sg)
 			} else {
 				usedTr[a.trIdx] = true
 				tgt := alive[a.to]
@@ -1025,6 +1293,15 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				}
 			}
 			pending = keep
+		}
+		if len(usedSig) > 0 {
+			var keep []signal
+			for i, sg := range signals {
+				if !usedSig[i] {
+					keep = append(keep, sg)
+				}
+			}
+			signals = keep
 		}
 		if len(usedTr) > 0 {
 			var keep []transfer
@@ -1089,6 +1366,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 					c.latent = map[string]bool{}
 					c.accrued = 0
 					c.accrLast = nil
+					c.meme = nil
 					emit(Event{Type: "EXPIRE", Colony: c.sys, At: fptr(et)})
 				}
 			}
@@ -1122,9 +1400,24 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				}
 			}
 		}
-		// (5) launch selection
+		// (5) launch selection: ships and transmissions share the greedy
+		// order (depart, arrive, from, to); a ship wins an exact tie.
 		best = bestLaunch()
-		if best != nil && best.depart <= t {
+		bt := bestTransmit()
+		shipWins := true
+		if bt != nil && bt.depart <= t {
+			if best == nil {
+				shipWins = false
+			} else if bt.depart < best.depart-1e-9 ||
+				math.Abs(bt.depart-best.depart) < 1e-9 && (bt.arrive < best.arrive-1e-9 ||
+					math.Abs(bt.arrive-best.arrive) < 1e-9 && (bt.from < best.from ||
+						bt.from == best.from && bt.to < best.to)) {
+				shipWins = false
+			}
+		}
+		if bt != nil && bt.depart <= t && !shipWins {
+			executeTransmit(bt)
+		} else if best != nil && best.depart <= t {
 			executeLaunch(best)
 		}
 	}
@@ -1154,6 +1447,12 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	}
 	ordered := colonyOrder()
 	maturedSys := map[string]bool{}
+	memesOf := func(c *colony) []MemeHolding {
+		if memeInPlay && c.meme != nil {
+			return []MemeHolding{*c.meme}
+		}
+		return nil
+	}
 	if techOn {
 		cols := []ColonyTech{}
 		for _, c := range ordered {
@@ -1163,7 +1462,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			}
 			sort.Strings(ids)
 			cols = append(cols, ColonyTech{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
-				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued)})
+				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued), Memes: memesOf(c)})
 			if c.sys != origin && c.mature <= in.End {
 				maturedSys[c.sys] = true
 			}
@@ -1172,7 +1471,8 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	} else {
 		cols := []Colony{}
 		for _, c := range ordered {
-			cols = append(cols, Colony{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature, Generation: c.gen})
+			cols = append(cols, Colony{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
+				Generation: c.gen, Memes: memesOf(c)})
 			if c.sys != origin && c.mature <= in.End {
 				maturedSys[c.sys] = true
 			}

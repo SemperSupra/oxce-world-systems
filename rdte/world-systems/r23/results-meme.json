@@ -1,0 +1,596 @@
+{
+  "cells": 11,
+  "chain_ledger": [
+    {
+      "depart": 2400,
+      "from": "SOL",
+      "package": "meme",
+      "to": "A",
+      "type": "TRANSMIT",
+      "variant": "meme@SOL"
+    },
+    {
+      "depart": 2405,
+      "from": "SOL",
+      "package": "meme",
+      "to": "C",
+      "type": "TRANSMIT",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2410,
+      "depart": 2400,
+      "from": "SOL",
+      "package": "meme",
+      "to": "A",
+      "type": "RECEIVE",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2410,
+      "at": 2425,
+      "depart": 2400,
+      "from": "SOL",
+      "package": "meme",
+      "to": "A",
+      "type": "ADOPT",
+      "variant": "meme@SOL"
+    },
+    {
+      "depart": 2410,
+      "from": "SOL",
+      "package": "meme",
+      "to": "D",
+      "type": "TRANSMIT",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2415,
+      "depart": 2405,
+      "from": "SOL",
+      "package": "meme",
+      "to": "C",
+      "type": "RECEIVE",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2415,
+      "at": 2430,
+      "depart": 2405,
+      "from": "SOL",
+      "package": "meme",
+      "to": "C",
+      "type": "ADOPT",
+      "variant": "meme@SOL"
+    },
+    {
+      "depart": 2415,
+      "from": "SOL",
+      "package": "meme",
+      "to": "B",
+      "type": "TRANSMIT",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2420,
+      "depart": 2410,
+      "from": "SOL",
+      "package": "meme",
+      "to": "D",
+      "type": "RECEIVE",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2420,
+      "at": 2435,
+      "depart": 2410,
+      "from": "SOL",
+      "package": "meme",
+      "to": "D",
+      "type": "ADOPT",
+      "variant": "meme@SOL"
+    },
+    {
+      "depart": 2420,
+      "from": "SOL",
+      "package": "meme",
+      "to": "E",
+      "type": "TRANSMIT",
+      "variant": "meme@SOL"
+    },
+    {
+      "depart": 2425,
+      "from": "A",
+      "package": "meme",
+      "to": "G",
+      "type": "TRANSMIT",
+      "variant": "meme@SOL"
+    },
+    {
+      "depart": 2425,
+      "from": "SOL",
+      "package": "meme",
+      "to": "F",
+      "type": "TRANSMIT",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2435,
+      "depart": 2415,
+      "from": "SOL",
+      "package": "meme",
+      "to": "B",
+      "type": "RECEIVE",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2435,
+      "at": 2450,
+      "depart": 2415,
+      "from": "SOL",
+      "package": "meme",
+      "to": "B",
+      "type": "ADOPT",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2440,
+      "depart": 2420,
+      "from": "SOL",
+      "package": "meme",
+      "to": "E",
+      "type": "RECEIVE",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2440,
+      "at": 2455,
+      "depart": 2420,
+      "from": "SOL",
+      "package": "meme",
+      "to": "E",
+      "type": "ADOPT",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2446,
+      "depart": 2425,
+      "from": "A",
+      "package": "meme",
+      "to": "G",
+      "type": "RECEIVE",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2446,
+      "at": 2461,
+      "depart": 2425,
+      "from": "A",
+      "package": "meme",
+      "to": "G",
+      "type": "ADOPT",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2446,
+      "depart": 2425,
+      "from": "SOL",
+      "package": "meme",
+      "to": "F",
+      "type": "RECEIVE",
+      "variant": "meme@SOL"
+    },
+    {
+      "arrive": 2446,
+      "at": 2461,
+      "depart": 2425,
+      "from": "SOL",
+      "package": "meme",
+      "to": "F",
+      "type": "ADOPT",
+      "variant": "meme@SOL"
+    }
+  ],
+  "comparisons": {
+    "carriers": {
+      "carrier-both": {
+        "adopt_events": 0,
+        "carriage_foundings": 7,
+        "holding_count": 8,
+        "time_to_full_spread": 2428,
+        "transmit_events": 0
+      },
+      "carrier-carriage-only": {
+        "adopt_events": 0,
+        "carriage_foundings": 7,
+        "holding_count": 8,
+        "time_to_full_spread": 2428,
+        "transmit_events": 0
+      },
+      "carrier-transmission-only": {
+        "adopt_events": 7,
+        "carriage_foundings": 0,
+        "holding_count": 8,
+        "time_to_full_spread": 2471,
+        "transmit_events": 26
+      }
+    },
+    "meme_vs_physical_e2900": {
+      "meme_settled": 7,
+      "meme_target_G_arrival": 2446,
+      "meme_target_G_ready": 2461,
+      "meme_time_to_full_spread": 2461,
+      "physical_settled": 7,
+      "physical_target_G_arrival": 2428,
+      "physical_target_G_ready": 2435.5,
+      "physical_time_to_full_settlement": 2428
+    }
+  },
+  "parity_executions": 22,
+  "rows": [
+    {
+      "branching": true,
+      "cell": "meme-r11-e2470-fdefault",
+      "end_year": 2470,
+      "events": {
+        "ADOPT": 6,
+        "RECEIVE": 6,
+        "TRANSMIT": 6
+      },
+      "holding_count": 7,
+      "holding_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "ledger_sha256": "53b696fea50012a68eca1cb895e49ba1024ca23ed29a50d762c3443c60ac5c34",
+      "matured": 5,
+      "max_leg_ly": 11,
+      "meme_carriers": "default",
+      "payload": "meme",
+      "receiver_capability": "default(1.0)",
+      "settled": 6,
+      "settled_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "time_to_full_spread": 2476
+    },
+    {
+      "branching": true,
+      "cell": "meme-r25-e2470-f1",
+      "end_year": 2470,
+      "events": {
+        "ADOPT": 7,
+        "RECEIVE": 7,
+        "TRANSMIT": 7
+      },
+      "holding_count": 8,
+      "holding_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "ledger_sha256": "fe6179a483f1fac1b5d65aa65f769ee9344c4d04f6ad0cd2fda0b58f1f7861f9",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "meme_carriers": "default",
+      "payload": "meme",
+      "receiver_capability": 1,
+      "settled": 7,
+      "settled_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "time_to_full_spread": 2461
+    },
+    {
+      "branching": true,
+      "cell": "meme-r25-e2900-f1",
+      "end_year": 2900,
+      "events": {
+        "ADOPT": 7,
+        "RECEIVE": 7,
+        "TRANSMIT": 7
+      },
+      "holding_count": 8,
+      "holding_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "ledger_sha256": "fe6179a483f1fac1b5d65aa65f769ee9344c4d04f6ad0cd2fda0b58f1f7861f9",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "meme_carriers": "default",
+      "payload": "meme",
+      "receiver_capability": 1,
+      "settled": 7,
+      "settled_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "time_to_full_spread": 2461
+    },
+    {
+      "branching": true,
+      "cell": "meme-r25-e2900-f0",
+      "end_year": 2900,
+      "events": {
+        "RECEIVE": 6,
+        "REJECTED": 6,
+        "TRANSMIT": 6
+      },
+      "holding_count": 1,
+      "holding_systems": [
+        "SOL"
+      ],
+      "ledger_sha256": "02b68882bcdff50e2ebf3232f557f39acc34b8be44c8c35b42fb6c6354d9797f",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "meme_carriers": "default",
+      "payload": "meme",
+      "receiver_capability": 0,
+      "settled": 0,
+      "settled_systems": [
+        "SOL"
+      ],
+      "time_to_full_spread": null
+    },
+    {
+      "branching": true,
+      "cell": "meme-r25-e2900-f05",
+      "end_year": 2900,
+      "events": {
+        "ADOPT": 4,
+        "RECEIVE": 14,
+        "REJECTED": 10,
+        "TRANSMIT": 14
+      },
+      "holding_count": 5,
+      "holding_systems": [
+        "B",
+        "C",
+        "E",
+        "F",
+        "SOL"
+      ],
+      "ledger_sha256": "959c2db52e6363f63a06b3996746c22ed1043f31d56c6d90a2ea13c4711b3ca6",
+      "matured": 4,
+      "max_leg_ly": 25,
+      "meme_carriers": "default",
+      "payload": "meme",
+      "receiver_capability": 0.5,
+      "settled": 4,
+      "settled_systems": [
+        "B",
+        "C",
+        "E",
+        "F",
+        "SOL"
+      ],
+      "time_to_full_spread": 2461
+    },
+    {
+      "branching": false,
+      "cell": "meme-r25-e2900-central-f1",
+      "end_year": 2900,
+      "events": {
+        "ADOPT": 6,
+        "RECEIVE": 6,
+        "TRANSMIT": 6
+      },
+      "holding_count": 7,
+      "holding_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "SOL"
+      ],
+      "ledger_sha256": "a985c4151768132c62d3116359a0528c78a98aa8dcede47bdd9e4f9c8208859a",
+      "matured": 6,
+      "max_leg_ly": 25,
+      "meme_carriers": "default",
+      "payload": "meme",
+      "receiver_capability": 1,
+      "settled": 6,
+      "settled_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "SOL"
+      ],
+      "time_to_full_spread": 2461
+    },
+    {
+      "branching": true,
+      "cell": "phys-legacy-robotic-r25-e2470",
+      "end_year": 2470,
+      "events": {
+        "SETTLE": 7
+      },
+      "ledger_sha256": "ef2d4264f13743ee0cc57124565e67443cba6a9a629588225d78870a9f2d5cdb",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "meme_carriers": "default",
+      "payload": "robotic",
+      "receiver_capability": "default(1.0)",
+      "settled": 7
+    },
+    {
+      "branching": true,
+      "cell": "phys-legacy-robotic-r25-e2900",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 7
+      },
+      "ledger_sha256": "ef2d4264f13743ee0cc57124565e67443cba6a9a629588225d78870a9f2d5cdb",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "meme_carriers": "default",
+      "payload": "robotic",
+      "receiver_capability": "default(1.0)",
+      "settled": 7
+    },
+    {
+      "branching": true,
+      "cell": "carrier-carriage-only",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 7
+      },
+      "holding_count": 8,
+      "holding_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "ledger_sha256": "8306c659b58155899aaaa3092e7a662a60d94d763b90fe9823c29d0981073d03",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "meme_carriers": [
+        "carriage"
+      ],
+      "payload": "robotic",
+      "receiver_capability": "default(1.0)",
+      "settled": 7,
+      "settled_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "time_to_full_spread": 2428
+    },
+    {
+      "branching": true,
+      "cell": "carrier-transmission-only",
+      "end_year": 2900,
+      "events": {
+        "ADOPT": 7,
+        "RECEIVE": 26,
+        "SETTLE": 7,
+        "TRANSMIT": 26
+      },
+      "holding_count": 8,
+      "holding_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "ledger_sha256": "b66c0b74e5206f0a4904de2b784b8dcba06cf2a6868267d12d5e8cfe8ecbb464",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "meme_carriers": [
+        "transmission"
+      ],
+      "payload": "robotic",
+      "receiver_capability": "default(1.0)",
+      "settled": 7,
+      "settled_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "time_to_full_spread": 2471
+    },
+    {
+      "branching": true,
+      "cell": "carrier-both",
+      "end_year": 2900,
+      "events": {
+        "SETTLE": 7
+      },
+      "holding_count": 8,
+      "holding_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "ledger_sha256": "8306c659b58155899aaaa3092e7a662a60d94d763b90fe9823c29d0981073d03",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "meme_carriers": [
+        "transmission",
+        "carriage"
+      ],
+      "payload": "robotic",
+      "receiver_capability": "default(1.0)",
+      "settled": 7,
+      "settled_systems": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "SOL"
+      ],
+      "time_to_full_spread": 2428
+    }
+  ],
+  "schema": "public.world-systems.r23-doe.v3",
+  "status": "R23_DOE_V3_PASS"
+}

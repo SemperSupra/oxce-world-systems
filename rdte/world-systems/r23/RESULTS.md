@@ -220,10 +220,221 @@ SOL unlocks it emergently at 2604.75, C receives it by transfer at
 
 - Meme payload (§3.6) and its TRANSMIT/RECEIVE/ADOPT/REJECTED ledger —
   still fails closed. §10 diffusion reuses only its light-speed
-  transmission semantics for TECH_SEND/TECH_RECEIVE.
+  transmission semantics for TECH_SEND/TECH_RECEIVE. **Superseded by
+  slice 3 below.**
 - Viewer integration (§8) and data bundle v2.
 - NASA geometry for the technology layer (R17/R19 lineage).
 - `local_cost_modifiers` — fails closed (the R18 fixture geometry
   carries no R20/R21 envelope fields to key conditions on).
 - Relativistic-cruise, sleeper and cyborg DOE cells (profiles and
   tech interactions implemented and unit-tested; no DOE cells yet).
+
+---
+
+# Slice 3 — the meme payload (§3.6) and ship-borne carriage (2026-12-18)
+
+Implements §3.6 in both engines (Go + Python oracle, byte-identical
+ledgers) plus a second carrier directed by the owner mid-slice
+("Won't memes also arrive with the ships/cargo/people?"). DOE:
+`doe3.py`, 11 cells / 22 parity executions, committed as
+`results-meme.json` (schema `public.world-systems.r23-doe.v3`,
+status R23_DOE_V3_PASS).
+
+## The two-carrier model (stated explicitly)
+
+- **Transmission** = light-speed (exactly c), capability-gated,
+  rejection possible: a colony broadcasts a package to a target; the
+  signal arrives after distance/c years; the receiver adopts iff the
+  deterministic receiver-capability draw passes
+  (`capability_u(seed, receiver) < receiver_capability`), else the
+  pair is REJECTED with the gate named and never retried by that
+  transmitter. Adoption completes `maturation_years` after arrival —
+  the design's adoption lag; in meme-as-payload mode the ADOPT *is*
+  the founding (the colony record is created at adoption, arrived =
+  receive year, mature = adopt year, parent = transmitter).
+- **Carriage** = ship-speed, intrinsic adoption, drift-stamped at
+  founding: on every physical SETTLE, the daughter colony inherits
+  the launching colony's currently held meme set — no capability
+  gate, no ADOPT/REJECTED; the founders ARE the carriers. Carriage
+  is recorded in the SETTLE event's fields (`meme_package`,
+  `meme_variant`) and in the colony's `memes[]` holding, whose
+  variant id and issuer stamp follow R25 §4's model (root variant
+  `<package>@<origin-system-id>`; the issuer stamp names the colony
+  that issued the *variant* — the origin system for the root variant —
+  and carriage preserves the variant, and with it the issuer stamp,
+  rather than re-stamping at each founding) so the R25 belief arm can
+  consume it without rework.
+  Data/genome-vault-style physical carriage is the same mechanism —
+  carriage is carriage, whether the carrier is people or media — and
+  has no separate mechanics.
+
+New scenario inputs (all optional; absent = machinery fully inert):
+`meme_package` (package id; defaults to `"meme"` for the meme
+payload; declaring it beside a physical payload activates the
+overlay), `meme_carriers` (subset of `transmission`/`carriage`;
+defaults: transmission only for the meme payload, both for the
+overlay), `receiver_capability` (float in [0,1], default 1.0).
+
+## Hard gates (all PASS, re-run at this head)
+
+- §6.5 acceptance cell byte-exact; slice-1 `results.json` and
+  slice-2 `results-v2.json` regenerate byte-for-byte with the meme
+  machinery unused (carriage with no package declared emits no new
+  fields — the acceptance cell's SETTLE events are unchanged).
+- R25 gate: nothing under `r25/` changed. R25 carries its own engine
+  copy; its harness (`r25/doe.py`, run at this head) still reproduces
+  `r23/results-v2.json` through its civ-off path byte-for-byte and
+  its own `r25/results.json` byte-for-byte (R25_DOE_PASS).
+
+## DOE cells and findings
+
+Meme-only cells (branching, maturation 15, interval 5, start 2400):
+
+| cell | settled | ADOPT | REJECTED | full spread |
+|---|---|---|---|---|
+| meme-r11-e2470-fdefault | 6 | 6 | 0 | 2476 |
+| meme-r25-e2470-f1 | 7 | 7 | 0 | 2461 |
+| meme-r25-e2900-f1 | 7 | 7 | 0 | 2461 |
+| meme-r25-e2900-f0 | 0 | 0 | 6 | — |
+| meme-r25-e2900-f05 | 4 | 4 | 10 | 2461 |
+| meme-r25-e2900-central-f1 | 6 | 6 | 0 | 2461 |
+
+1. **Paired speed comparison (same fixture, range 25, end 2900).**
+   Meme (f = 1) and robotic × legacy-ftl 2c both settle all 7
+   systems. The broadcast finishes *later*: meme full spread 2461 vs
+   physical full settlement 2428; at G, meme RECEIVE 2446 / ready
+   2461 vs ship arrival 2428 / ready 2435.5. At the paired cell's
+   fictional 2c each meme hop pays distance/c + a 15 yr adoption lag
+   while the ship pays distance/2c + 7.5 yr — transmission's edge is
+   not raw speed under FTL ships; it is that no ship, no failure
+   draw and no physical maturation at the destination are needed,
+   and in meme mode the adoption itself founds the colony.
+2. **The capability gate is a property of the receiver.** The draw is
+   keyed by receiver system (seeded per §6.3/§10.4 construction), so
+   a system that rejects one transmitter rejects all — re-transmission
+   never re-rolls the gate. Measured: f = 0 settles 0 from 6
+   transmissions, 6 REJECTED, zero retries (a rejected pair is
+   terminal for that transmitter). At f = 0.5, seed 0: B, C, E, F
+   adopt; A, D, G never settle despite 14 transmissions (10
+   REJECTED) — a measured zero, not a sampling gap.
+3. **Topology binds the broadcast exactly as it binds ships.** At
+   range 11 the default-capability cell settles 6: E is unreachable
+   (nearest settled neighbour 22.36 ly away). Central-only
+   (branching off) at range 25 settles 6 vs branching's 7 — G, 31 ly
+   from the origin, needs a relay colony.
+4. **Re-transmission chains exist and are required for the frontier.**
+   The branching f = 1 ledger contains second-generation adoptions
+   (transmitter ≠ origin), e.g. A→G ADOPT at 2461 (A itself adopted
+   at 2425): the full event list is committed in `results-meme.json`
+   as `chain_ledger`.
+5. **Adoption can complete after the horizon.** The ADOPT is emitted
+   at the RECEIVE step with its completion year; in the range-11 /
+   end-2470 cell, G's adoption completes at 2476 — the same
+   convention as physical SETTLE (founding recorded at departure,
+   maturation may exceed `end_year`; the colony counts settled,
+   matured only when its mature year ≤ end).
+
+Two-carrier arms (robotic × legacy-ftl 2c, range 25, end 2900,
+package `meme`; all arms settle the identical 7 systems as the
+physical comparison cell):
+
+| arm | holding | full spread | TRANSMIT | carriage foundings |
+|---|---|---|---|---|
+| carriage-only | 8/8 | 2428 | 0 | 7 |
+| transmission-only | 8/8 | 2471 | 26 | 0 |
+| both | 8/8 | 2428 | 0 | 7 |
+
+6. **Carriage outruns transmission on this fixture** (2428 = the
+   last ship arrival; adoption is intrinsic), while transmission-only
+   still completes full spread (2471) — G converts last, via A's
+   re-broadcast (A transmits to G five times from 2435 before the
+   first signal arrives at 2456; adoption at 2471). Repeat broadcasts
+   to a not-yet-holding colony are the transmission carrier's normal
+   state (26 TRANSMITs for 7 adoptions).
+7. **With both carriers on, transmission is structurally idle**
+   (0 TRANSMITs): every founder already carries the package, so no
+   transmission target ever exists. A measured zero with a cause,
+   not an assumption — the second carrier only does work when
+   carriage is off or a colony is founded by a non-holder.
+
+## Chronicle unblocking check (story-sifting pattern 11)
+
+The story-sifting note marked "the-message-that-founded-a-colony"
+GAP because no TRANSMIT/RECEIVE/ADOPT/REJECTED events existed. On
+the committed `chain_ledger` (cell meme-r25-e2900-f1) the pattern's
+prerequisites now all exist; worked match for colony A — founded by
+a message, with no SETTLE or ship event anywhere in its history:
+
+```json
+{"type":"TRANSMIT","from":"SOL","to":"A","depart":2400,"package":"meme","variant":"meme@SOL"}
+{"type":"RECEIVE","from":"SOL","to":"A","depart":2400,"arrive":2410,"package":"meme","variant":"meme@SOL"}
+{"type":"ADOPT","from":"SOL","to":"A","depart":2400,"arrive":2410,"at":2425,"package":"meme","variant":"meme@SOL"}
+```
+
+and the REJECTED prerequisite is witnessed in cell
+meme-r25-e2900-f0 (6 REJECTED events, gate `receiver-capability`).
+No sifter is implemented in this slice — only the event vocabulary
+the patterns consume.
+
+## Interpretations recorded (design left these open; chosen, named)
+
+1. **Capability draw keying:** one draw per receiver system,
+   `capability_u(seed, receiver)` — capability is a property of the
+   receiving culture/system, matching §3.6's "receiver capability";
+   a consequence is finding 2 (rejection is unanimous across
+   transmitters). Draw construction reuses the §6.3/§10.4
+   FNV-1a-64 + splitmix64 family with key suffix `|receiver`.
+2. **Rejection finality:** a (transmitter, target) pair that draws
+   REJECTED is never retried by that transmitter (mirrors §3.6's
+   per-pair reading); other transmitters may still try.
+3. **ADOPT emission:** the ADOPT event is emitted in the RECEIVE
+   step carrying its future completion year (`at`); the colony is
+   created at adoption with arrived = receive year (mirrors SETTLE's
+   depart-step emission with a future mature year).
+4. **Target reservation:** a system with a transmission in flight is
+   reserved against other transmitters until the signal resolves
+   (mirrors ship reservation); the target set excludes systems
+   already holding or already founded (meme mode).
+5. **Variant model:** exactly one variant per package in this slice,
+   the root `<package>@<origin-system-id>`; holdings record
+   `{package, variant, issuer}` per R25 §4. BELIEF_FORK (drift-keyed
+   variant creation) is R25 §4's, not implemented here.
+6. **Carriage visibility:** carriage rides in the SETTLE event's
+   fields rather than a dedicated event type (the founding IS the
+   carriage act; a separate event would double-count foundings for
+   the sifter patterns).
+7. **Transmission targeting (overlay):** only existing, living,
+   non-holding colonies are targeted — a signal cannot found a
+   colony at an uncolonised system in overlay mode (that is the meme
+   payload's own mode). Arrival at a since-expired target is
+   REJECTED with gate `no-receiver`; arrival at an already-holding
+   target is a bare RECEIVE.
+8. **Shared clock (overlay):** a colony's ship launches and meme
+   transmissions share the step-(5) greedy candidate order
+   (depart, arrive, from, to; ship wins an exact tie) — one
+   candidate executes per colony per step iteration, so a
+   transmission can delay a ship by one scheduler iteration, never
+   reorder settled outcomes (carrier arms settle identically to the
+   physical control cell — gated in doe3).
+9. **Fail-closed set (named, not improvised):** meme payload ×
+   tech tree (any `tech_mode` ≠ off, or any `breakthroughs[]` —
+   incl. the mind-uploading toggle: the §4 "person transmission"
+   merge is a scenario the design leaves unspecified) → NOT_RUN;
+   meme payload × Ts / λ overlays → NOT_RUN; `meme_package` beside
+   the compat-only `legacy-unspecified` payload → error;
+   `meme_carriers` with no package in play → error;
+   `receiver_capability` outside [0,1] → error. The tech-off legacy
+   path with the meme machinery unused is untouched.
+
+## NOT_RUN / not implemented after slice 3
+
+- R25 §4 belief arm (drift-stamped variants in anger, BELIEF_FORK,
+  transplant ceiling) — **unblocked by this slice, not implemented**;
+  it is the next slice.
+- Meme × technology-tree composition and meme overlays (Ts, λ) —
+  fail closed NOT_RUN per interpretation 9.
+- Viewer integration (§8), chronicle/sifter implementation (the
+  event prerequisites exist; the sifter itself is separate work).
+- Relativistic-cruise, sleeper and cyborg DOE cells; NASA geometry
+  for the technology layer; `local_cost_modifiers` — unchanged from
+  slice 2.
