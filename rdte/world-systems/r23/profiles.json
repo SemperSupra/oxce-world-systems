@@ -1,0 +1,667 @@
+{
+  "schema": "public.world-systems.r23.profiles.v1",
+  "title": "R23 technology layer - propulsion x payload profiles and breakthrough toggles",
+  "authority": "SemperSupra/oxce-mods-private #39 (design); companion prose: README.md in this directory",
+  "constants": {
+    "c_km_s": 299792.458,
+    "g_m_s2": 9.80665,
+    "ly_m": 9460700000000000.0,
+    "note": "Ledger time is coordinate-frame years. Travel times are computed by the piecewise profile function in README section 2; worked examples below are generated from these parameters and cross-checked by the validation script."
+  },
+  "propulsion_profiles": [
+    {
+      "id": "chem-ion",
+      "name": "Chemical / Ion Near-Term",
+      "class": "REALISTIC",
+      "accel_g": 0.001,
+      "accel_treatment": "negligible-duration; modelled as instant accel to cruise cap (accel phase <0.1% of any leg >=1 ly at this cruise cap)",
+      "cruise_cap_c": 0.0001,
+      "decel_mode": "propulsive-budgeted",
+      "relativistic": false,
+      "delta_v_note": "ASSUMED total budget 60 km/s (30 km/s accel + 30 km/s decel/rendezvous), the same order as the GTOC X settler budget (<=400 km/s total, <=175 km/s per impulse). Cruise cap 1e-4 c = 30 km/s consumes the whole budget; no margin for plane change.",
+      "energy_note": "Chemical/ion energies are not the binding constraint at this scale; propellant mass fraction is. No energy model in v1 (see NOT_COVERED).",
+      "anchor": "Published settlement models start at 1e-5 c (Carroll-Nellenback et al. 2019, AJ 158:117, ~30 km/s case); Voyager-class ~17 km/s is the flown reference. Class REALISTIC."
+    },
+    {
+      "id": "fusion-torch",
+      "name": "Fusion Torch (Daedalus-class)",
+      "class": "ADVANCED-SPECULATIVE",
+      "accel_g": 0.0102,
+      "accel_ms2": 0.1,
+      "accel_treatment": "constant 0.1 m/s^2 Newtonian burn to cruise cap; symmetric deceleration burn (deceleration propellant carried)",
+      "cruise_cap_c": 0.05,
+      "decel_mode": "propulsive-symmetric",
+      "relativistic": false,
+      "delta_v_note": "Total delta-v = 2 x cruise = 0.1 c equivalent, supplied by fusion propellant; mass ratio not modelled in v1.",
+      "energy_note": "gamma(0.05c)=1.00125; kinetic energy 0.00125 mc^2 per unit payload mass. Relativistic clock correction <0.13% and excluded by design decision in v1.",
+      "anchor": "Prantzos (2020) calls 0.1 c optimistic; the Project Daedalus study design targeted ~0.12 c. Cruise cap set to half the optimistic ceiling (ASSUMED)."
+    },
+    {
+      "id": "beam-sail",
+      "name": "Beamed Sail (Starshot-class)",
+      "class": "ADVANCED-SPECULATIVE",
+      "accel_g": 10000,
+      "accel_treatment": "ASSUMED 10,000 g for ~0.002 yr from an external beamer; accel distance negligible at leg scale. Valid only for micro-payloads (see interaction matrix).",
+      "cruise_cap_c": 0.2,
+      "decel_mode": "none-flyby",
+      "relativistic": false,
+      "delta_v_note": "No onboard delta-v. Deceleration is the unsolved problem: flyby only unless a payload-side delivery mode (directed panspermia) or an ASSUMED magnetic-sail variant applies.",
+      "energy_note": "Energy is supplied by the departure infrastructure, not carried. Infrastructure costing is NOT_COVERED in v1.",
+      "anchor": "Breakthrough Starshot concept (gram-scale probes at ~0.2 c under ~10^4-10^5 g). Scaling to colony payloads is ASSUMED and constrained per-payload in the interaction matrix."
+    },
+    {
+      "id": "one-g-flip",
+      "name": "1g Continuous Acceleration, Cruise-Capped (flip-and-burn)",
+      "class": "ADVANCED-SPECULATIVE",
+      "accel_g": 1.0,
+      "accel_treatment": "constant 1 g proper acceleration to cruise cap, cruise, then flip and 1 g deceleration. Relativistic rocket equations (coordinate frame) as specified in README section 2.",
+      "cruise_cap_c": 0.5,
+      "decel_mode": "propulsive-symmetric",
+      "relativistic": true,
+      "delta_v_note": "Propellant/energy supply for sustained 1 g over years is the known impossibility driver for chemical/fusion rockets; the profile assumes a torch drive with unspecified energy source. Recorded as an energy note only; no mass-ratio model in v1.",
+      "energy_note": "gamma(0.5c)=1.1547. Ledger time is coordinate time; crew proper time is a derived field (see worked example B).",
+      "anchor": "The 1 g brachistochrone is the standard reference trajectory in the relativistic-rocket literature; 1 g also doubles as artificial gravity for crewed payloads, which is why this profile pairs natively with generation/sleeper payloads."
+    },
+    {
+      "id": "relativistic-cruise",
+      "name": "Relativistic High-Cruise (0.3 g to 0.8 c)",
+      "class": "ADVANCED-SPECULATIVE",
+      "accel_g": 0.3,
+      "accel_treatment": "constant 0.3 g proper acceleration (ASSUMED) to 0.8 c cruise, symmetric deceleration. Relativistic rocket equations (coordinate frame).",
+      "cruise_cap_c": 0.8,
+      "decel_mode": "propulsive-symmetric",
+      "relativistic": true,
+      "delta_v_note": "No propellant model; energy note only.",
+      "energy_note": "gamma(0.8c)=1.6667; kinetic energy 0.667 mc^2 per unit payload mass. Crew proper time diverges materially from ledger time (worked example C).",
+      "anchor": "Research survey section 5: relativistic corrections are required above ~0.3 c (time dilation, (gamma-1)mc^2 energy, observability light-lag). Grabby-aliens regime (Hanson et al. 2021, ApJ 922:182) fits front speeds ~0.5 c. Cruise 0.8 c is ASSUMED as the profile design point."
+    },
+    {
+      "id": "legacy-ftl",
+      "name": "Legacy Instant-Accel FTL (R18/R19/R22 behaviour)",
+      "class": "HYPOTHETICAL-FICTIONAL",
+      "accel_g": null,
+      "accel_treatment": "instantaneous acceleration and deceleration; travel time = distance / speed exactly, as in the R18/R19/R22 engines",
+      "cruise_cap_c": null,
+      "cruise_cap_note": "cruise speed is the scenario speed_c knob (1-2 c in R18, 10-50 c in R19/R22); no profile cap",
+      "decel_mode": "instant",
+      "relativistic": false,
+      "delta_v_note": "Not applicable; fictional drive.",
+      "energy_note": "Not applicable; fictional drive.",
+      "anchor": "FICTIONAL. The research survey (section 5) found no published basis for superluminal settlement models; every peer-reviewed model is subluminal. This profile exists to preserve backward compatibility and to keep fictional scenarios explicitly labelled, never mixed with subluminal calibrations."
+    }
+  ],
+  "payload_profiles": [
+    {
+      "id": "generation",
+      "name": "Crewed Generation Ship",
+      "carried": "Adult crew plus descendants born en route; closed habitat; full industrial seed stock.",
+      "maturation_semantics": "The maturation knob is population + industry growth time from arrival to a self-sustaining society able to build and launch a daughter ship (the launch-threshold reading of Jones 1978 / Newman & Sagan 1981). Effective lag = scenario maturation_years, unmodified.",
+      "accel_cap_g_sustained": 1.0,
+      "cruise_cap_c": 0.1,
+      "max_transit_years": 500,
+      "failure_rate_per_year": 0.002,
+      "failure_modes": [
+        "social / knowledge-transfer collapse",
+        "life-support closure failure",
+        "genetic drift in a small founder population",
+        "zero-g health degradation on non-1g cruise phases (see artificial-gravity)"
+      ],
+      "lifetime_implication": "Colony lifetime Ts is a scenario parameter; suggested default 1000 yr (ASSUMED). Ship is the colony: no separate vehicle lifetime after arrival.",
+      "anchor": "Hein et al. 2012 (JBIS 65:119) and 2020 (Acta Futura 12:75) world-ship feasibility and sociology, incl. population size for knowledge transfer; Hart (1975) pause/lag. Failure rate value is ASSUMED (mechanism published, rate invented - research survey section 5)."
+    },
+    {
+      "id": "sleeper",
+      "name": "Sleeper / Cryo Ship",
+      "carried": "Adult colonists in hibernation or cryostasis; automated ship; industrial seed stock.",
+      "maturation_semantics": "Colonists arrive adult, so the population-growth component halves and a fixed revival + build-out component is added: effective lag = 10 yr (ASSUMED fixed) + 0.5 x maturation_years.",
+      "accel_cap_g_sustained": 1.0,
+      "cruise_cap_c": 0.2,
+      "max_transit_years": 500,
+      "failure_rate_per_year": 0.003,
+      "failure_modes": [
+        "revival failure fraction on arrival",
+        "automation failure over long unattended transits",
+        "cryo storage degradation"
+      ],
+      "lifetime_implication": "Ts scenario parameter; suggested default 1000 yr (ASSUMED). Vehicle storage lifetime caps transit at 500 yr.",
+      "viability_requires": [
+        "hibernation-torpor"
+      ],
+      "anchor": "Sleeper ships are a standard concept in the colonisation literature; no fitted published parameter set exists - all numeric values here are ASSUMED and labelled as such. Torpor anchor under breakthrough hibernation-torpor."
+    },
+    {
+      "id": "seed",
+      "name": "Embryo / Seed Ship (biopunk)",
+      "carried": "Embryo, gamete and genome vault; ecosystem seed bank; robotic gestation, raising and industrial bootstrap package. No awake humans in transit.",
+      "maturation_semantics": "Effective lag = maturation_years + 20 yr raising floor (ASSUMED: gestation + first generation raised to adulthood by robotic carers). The R19/R22 maturation values (15/30/50 yr) read naturally as bootstrap + first-generation growth under this payload.",
+      "accel_cap_g_sustained": 50.0,
+      "cruise_cap_c": 0.99,
+      "max_transit_years": 100000,
+      "failure_rate_per_year": 0.001,
+      "failure_modes": [
+        "genome vault corruption over storage time",
+        "robotic raising / education failure",
+        "ecosystem bootstrap failure with no fallback population"
+      ],
+      "lifetime_implication": "Ts scenario parameter; suggested default 2000 yr (ASSUMED). Vault storage lifetime caps transit at 100,000 yr unless genome-vault-synthesis is on.",
+      "viability_requires": [
+        "ai-childrearing"
+      ],
+      "anchor": "Embryo space colonisation concept literature (seed ships with robotic raising); directed panspermia (Crick & Orgel 1973) is the adjacent delivery mode, catalogued as a breakthrough. Numeric values ASSUMED."
+    },
+    {
+      "id": "robotic",
+      "name": "Robotic Self-Replicating",
+      "carried": "Industrial seed factory, robotic workforce, controlling AI. No biological payload.",
+      "maturation_semantics": "The maturation knob is industrial replication time to build a daughter ship/probe. Effective lag = 0.5 x maturation_years (ASSUMED: replication faster than biological maturation), floor 2 yr.",
+      "accel_cap_g_sustained": 100.0,
+      "cruise_cap_c": 0.99,
+      "max_transit_years": 1000000,
+      "failure_rate_per_year": 0.0005,
+      "failure_modes": [
+        "replication error accumulation / mutation across generations (the Sagan & Newman counterweight)",
+        "resource assay failure at destination",
+        "control software degradation"
+      ],
+      "lifetime_implication": "No biological lifetime. Ts defaults to infinity UNLESS a replication-error cap is set; with error accumulation enabled, effective Ts is finite and scenario-set (ASSUMED).",
+      "anchor": "Tipler (1980) von Neumann probes; rebuttal and replication-limit argument in Sagan & Newman (1983) and Chyba & Hand - the error term is the published counterweight and is why failure is first-class for this payload."
+    },
+    {
+      "id": "cyborg",
+      "name": "Cyborg / Posthuman Crew",
+      "carried": "Substrate-maintained posthuman crew (biological-machine hybrids), awake and functional; industrial seed stock.",
+      "maturation_semantics": "Crew is functional on arrival; the lag is industrial build-out only. Effective lag = 0.75 x maturation_years (ASSUMED).",
+      "accel_cap_g_sustained": 5.0,
+      "cruise_cap_c": 0.5,
+      "max_transit_years": 5000,
+      "failure_rate_per_year": 0.001,
+      "failure_modes": [
+        "substrate degradation",
+        "life-support / maintenance closure failure (reduced vs generation)",
+        "identity-continuity risks are NOT modelled (see NOT_COVERED)"
+      ],
+      "lifetime_implication": "Ts scenario parameter; suggested default 5000 yr (ASSUMED, extended crew lifetime).",
+      "anchor": "SPECULATIVE. Posthuman spaceflight is discussed in the futures literature but has no fitted published parameter set; all values ASSUMED. Mind-uploading (breakthrough) converts this payload to machine-grade tolerances."
+    },
+    {
+      "id": "meme",
+      "name": "Information / Meme-Only (no ship)",
+      "carried": "Nothing physical. A technical + cultural package transmitted by tight-beam or broadcast: designs, genomes-as-data (without synthesis guarantee), language, and instructions.",
+      "maturation_semantics": "The maturation knob is adoption lag: time for a receiving civilisation to industrialise the package to the point of re-transmission. Effective lag = maturation_years, gated by admission (receiver capability), not by arrival.",
+      "accel_cap_g_sustained": null,
+      "cruise_cap_c": 1.0,
+      "max_transit_years": null,
+      "failure_rate_per_year": 0.0,
+      "failure_modes": [
+        "no receiver within the beam / listening window",
+        "undecodable or rejected package (admission failure)",
+        "receiver industrialisation stalls (adoption never completes)"
+      ],
+      "lifetime_implication": "No vehicle or colony body to die; the analogue of Ts is cultural persistence of the adopted package, suggested default 5000 yr (ASSUMED).",
+      "ledger_variant": "meme",
+      "anchor": "SPECULATIVE / FICTIONAL elements. Adoption probability is the Landis (1998) motivation P and Carroll-Nellenback settleable-fraction f read as receiver capability; the hostile-contact variant is the Dark Forest / chain-of-suspicion scenario (fiction, Liu Cixin 2008 - scenario generator only, per research survey section 4). No published fitted meme-expansion model exists."
+    }
+  ],
+  "breakthroughs": [
+    {
+      "id": "inertial-damping",
+      "name": "Inertial Damping",
+      "class": "FICTIONAL",
+      "changes": "Raises the sustained-accel cap of biological payloads (generation, sleeper) from 1 g to 100 g (ASSUMED x100) and of cyborg from 5 g to 100 g. Removes accel as the binding constraint for every current profile EXCEPT beam-sail (10,000 g still exceeds the raised cap, and beam-sail's decel/mass limits are untouched). No verdict in the current matrix flips on this toggle alone; it is the enabling toggle for future high-accel profiles.",
+      "anchor": "FICTIONAL - genre anchor only (ubiquitous in screen SF). No published engineering basis."
+    },
+    {
+      "id": "artificial-gravity",
+      "name": "Artificial Gravity (rotational or equivalent)",
+      "class": "SPECULATIVE",
+      "changes": "Removes the zero-g cruise penalty for generation payloads: without it, generation x fusion-torch carries a x2 failure-rate multiplier on transits >10 yr (ASSUMED) because cruise is ~0 g; with it, generation x fusion-torch flips CONSTRAINED -> OK. Also removes the implicit requirement that crewed profiles provide gravity by thrust (one-g-flip no longer uniquely privileged).",
+      "anchor": "Rotating habitats are published engineering (O'Neill colonies; Hein et al. world-ship architectures assume rotation). Field-generation gravity would be FICTIONAL; this toggle means the rotational/equivalent engineering version."
+    },
+    {
+      "id": "ectogenesis",
+      "name": "Ectogenesis / Artificial Wombs",
+      "class": "SPECULATIVE",
+      "changes": "Seed payload: removes the gestation failure mode (vault embryos no longer depend on surrogate biology at destination) and removes gestation from the critical path; the 20 yr raising floor is unchanged (raising, not gestation, dominates). Generation payload: population growth decouples from crew biology, maturation x0.75 (ASSUMED).",
+      "anchor": "Partial ectogenesis is an active research area (artificial-womb animal trials); full ectogenesis is speculative. Class SPECULATIVE."
+    },
+    {
+      "id": "closed-loop-ecosystem",
+      "name": "Engineered Closed-Loop Ecosystems",
+      "class": "NEAR-TERM",
+      "changes": "Generation payload failure rate x0.5 (ASSUMED) and suggested Ts default x2: closure reliability is the dominant life-support failure driver on long transits and in young colonies. No matrix verdict flips (time, not closure, binds the chem-ion cells).",
+      "anchor": "ESA MELiSSA programme and ISS life-support trajectory; Biosphere 2 as the cautionary closure-failure case. Class NEAR-TERM as an engineering trajectory, not a solved capability."
+    },
+    {
+      "id": "radiation-hardening",
+      "name": "Radiation-Hardened / Engineered Biology",
+      "class": "SPECULATIVE",
+      "changes": "Raises biological cruise caps: generation 0.1 c -> 0.5 c, sleeper 0.2 c -> 0.8 c. Flips generation x relativistic-cruise from derived-cap 0.1 c to derived-cap 0.5 c, and sleeper x relativistic-cruise CONSTRAINED -> OK (runs at the profile's full 0.8 c).",
+      "anchor": "Radioresistance research on D. radiodurans and tardigrade Dsup protein; engineered human radioresistance is speculative."
+    },
+    {
+      "id": "longevity",
+      "name": "Longevity / Anti-Aging",
+      "class": "SPECULATIVE",
+      "changes": "Generation payload: max transit 500 -> 5000 yr (ASSUMED; the same individuals can arrive), suggested Ts default x2, and knowledge-loss failure mode reduced (failure rate x0.75, ASSUMED). Does NOT flip generation x chem-ion (110,000 yr still exceeds the raised cap).",
+      "anchor": "Longevity research is real but no validated human life-extension therapy exists; all values ASSUMED. Class SPECULATIVE."
+    },
+    {
+      "id": "hibernation-torpor",
+      "name": "Hibernation / Torpor",
+      "class": "NEAR-TERM",
+      "changes": "Viability gate for the sleeper payload (without it, sleeper is NOT_VIABLE in scenario validation). Sleeper failure rate x0.5 (ASSUMED) when on: consumables and life-support load during transit collapse.",
+      "anchor": "SpaceWorks torpor habitat studies under NASA NIAC; therapeutic hypothermia in clinical use. Class NEAR-TERM for induced torpor over weeks-months; century-scale cryo remains SPECULATIVE and is carried by the sleeper failure rate, not hidden."
+    },
+    {
+      "id": "genome-vault-synthesis",
+      "name": "Genome Vaults + On-Demand Genome Synthesis",
+      "class": "SPECULATIVE",
+      "changes": "Seed payload: payload is carried as data, not living embryos; max transit 100,000 yr -> unbounded (data integrity replaces embryo viability as the binding constraint; failure mode swaps to data corruption, same rate in v1). Flips seed x chem-ion CONSTRAINED -> OK.",
+      "anchor": "Synthetic genomics trajectory: JCVI minimal synthetic cell (syn3.0), DNA data storage. Whole-ecosystem genome synthesis on arrival is speculative."
+    },
+    {
+      "id": "synbio-bootstrap",
+      "name": "Synthetic-Biology Industrial Bootstrapping",
+      "class": "SPECULATIVE",
+      "changes": "Seed maturation x0.6 (ASSUMED) and robotic maturation x0.75 (ASSUMED): biological manufacturing replaces part of the machine-shop bootstrap stage. Introduces no new parameter; scales the maturation derivation for those two payloads.",
+      "anchor": "Synthetic biology / biomanufacturing research trajectory; no published fitted bootstrap-time model. Values ASSUMED."
+    },
+    {
+      "id": "self-repairing-materials",
+      "name": "Self-Repairing Biological Hulls / Materials",
+      "class": "SPECULATIVE",
+      "changes": "All physical payloads: failure rate x0.5 (ASSUMED); vehicle lifetime x2, applied as max transit x2 for sleeper (500 -> 1000 yr) and cyborg (5000 -> 10,000 yr). No verdict flips in the current matrix; binds in failure-overlay DOE cells.",
+      "anchor": "Self-healing polymers and mycelium-composite materials research. Class SPECULATIVE at ship scale."
+    },
+    {
+      "id": "ai-childrearing",
+      "name": "AI / Robotic Child-Rearing and Education",
+      "class": "SPECULATIVE",
+      "changes": "Viability gate for the seed payload: without it, seed maturation is undefined (no pathway from embryos to a launching society) and scenario validation marks seed NOT_VIABLE. With it, the 20 yr raising floor in the seed maturation derivation applies.",
+      "anchor": "Assumed by the embryo-colonisation concept literature, which requires robotic gestation and raising; no published fitted model of robotic child-rearing outcomes exists. Values ASSUMED."
+    },
+    {
+      "id": "mind-uploading",
+      "name": "Mind Uploading / Substrate-Independent Crews",
+      "class": "SPECULATIVE",
+      "changes": "Converts cyborg payload to machine-grade tolerances: accel cap 5 g -> 100 g, max transit 5000 yr -> 1,000,000 yr (robotic values). Flips cyborg x beam-sail INCOMPATIBLE -> CONSTRAINED (substrate micro-payload; still needs a deceleration/delivery solution). Also merges with meme payload: uploaded persons become transmissible data - modelled in v1 only as this tolerance change; person-transmission scenarios are NOT_COVERED.",
+      "anchor": "Whole-brain emulation roadmap: Sandberg & Bostrom (2008) technical report. Class SPECULATIVE with strong caveats; no demonstrated capability."
+    },
+    {
+      "id": "directed-panspermia",
+      "name": "Directed Panspermia Delivery Mode",
+      "class": "SPECULATIVE",
+      "changes": "Payload-delivery mode for seed: micro-payloads delivered without deceleration (atmospheric capture / impact delivery, ASSUMED). Flips seed x beam-sail CONSTRAINED -> OK. Changes admission semantics for affected cells: admission = biosphere compatibility (R20/R21 envelope pass) instead of industrial maturity, and maturation is flagged ecological-timescale (ledger horizon warning; the run's end_year almost certainly precedes maturation).",
+      "anchor": "Directed panspermia: Crick & Orgel (1973), Icarus 19:341. Delivery physics and ecological outcomes are speculative."
+    }
+  ],
+  "interactions": [
+    {
+      "payload": "generation",
+      "propulsion": "chem-ion",
+      "verdict": "INCOMPATIBLE",
+      "note": "Transit 110,000 yr (11 ly) / 250,000 yr (25 ly) exceeds the 500 yr generation-ship transit cap by >200x. No breakthrough in the catalog closes a time gap of this size.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "verdict": "CONSTRAINED",
+      "note": "Feasible on time (224.75 yr at 11 ly, within the 500 yr cap), but cruise is ~0 g: x2 failure-rate multiplier on transits >10 yr unless artificial-gravity is on.",
+      "relaxed_by": [
+        "artificial-gravity"
+      ]
+    },
+    {
+      "payload": "generation",
+      "propulsion": "beam-sail",
+      "verdict": "INCOMPATIBLE",
+      "note": "10,000 g accel exceeds the 1 g biological cap and there is no deceleration: a generation ship cannot be delivered by a flyby sail. Inertial damping does not fix decel or sail mass scaling.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "verdict": "OK",
+      "note": "Native pairing: 1 g thrust doubles as gravity; no penalty. Ledger 22.519 yr / crew 19.598 yr at 11 ly.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "generation",
+      "propulsion": "relativistic-cruise",
+      "verdict": "CONSTRAINED",
+      "note": "Payload cruise cap 0.1 c binds: the profile runs derived at 0.1 c cruise (0.3 g accel phases), not its 0.8 c design point. Radiation-hardening raises the derived cap to 0.5 c.",
+      "relaxed_by": [
+        "radiation-hardening"
+      ]
+    },
+    {
+      "payload": "generation",
+      "propulsion": "legacy-ftl",
+      "verdict": "OK",
+      "note": "Fictional stack: legacy profile semantics; payload caps waived by the profile's fictional label (see README section 4.4).",
+      "relaxed_by": []
+    },
+    {
+      "payload": "sleeper",
+      "propulsion": "chem-ion",
+      "verdict": "INCOMPATIBLE",
+      "note": "110,000 yr transit exceeds the 500 yr cryo/storage transit cap.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "sleeper",
+      "propulsion": "fusion-torch",
+      "verdict": "OK",
+      "note": "224.75 yr at 11 ly within storage cap; unattended-automation failure carried in the payload failure rate.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "sleeper",
+      "propulsion": "beam-sail",
+      "verdict": "INCOMPATIBLE",
+      "note": "Accel and no-decel delivery both bind, as for generation.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "sleeper",
+      "propulsion": "one-g-flip",
+      "verdict": "OK",
+      "note": "1 g sustained is at the sleeper cap; torpor bodies tolerate the profile as designed.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "sleeper",
+      "propulsion": "relativistic-cruise",
+      "verdict": "CONSTRAINED",
+      "note": "Payload cruise cap 0.2 c binds (derived cruise 0.2 c). Radiation-hardening raises the cap to the profile's full 0.8 c and flips this cell to OK.",
+      "relaxed_by": [
+        "radiation-hardening"
+      ]
+    },
+    {
+      "payload": "sleeper",
+      "propulsion": "legacy-ftl",
+      "verdict": "OK",
+      "note": "Fictional stack; see generation x legacy-ftl note.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "seed",
+      "propulsion": "chem-ion",
+      "verdict": "CONSTRAINED",
+      "note": "Leg-by-leg feasibility: the 100,000 yr vault cap admits legs up to 10 ly at 1e-4 c; the 11 ly reference leg (110,000 yr) is infeasible, shorter legs are not. Genome-vault-synthesis removes the cap and flips this cell to OK.",
+      "relaxed_by": [
+        "genome-vault-synthesis"
+      ]
+    },
+    {
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "verdict": "OK",
+      "note": "Slow and gentle suits vault storage; 224.75 yr is nothing against a 100,000 yr cap.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "seed",
+      "propulsion": "beam-sail",
+      "verdict": "CONSTRAINED",
+      "note": "The natural micro-payload pairing on accel/mass, but the sail cannot decelerate: delivery requires the directed-panspermia mode, which flips this cell to OK and changes admission/maturation semantics.",
+      "relaxed_by": [
+        "directed-panspermia"
+      ]
+    },
+    {
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "verdict": "OK",
+      "note": "Accel far below the 50 g vault tolerance; fast arrival shortens storage exposure.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "seed",
+      "propulsion": "relativistic-cruise",
+      "verdict": "OK",
+      "note": "Within vault accel and cruise tolerances; short coordinate transit minimises vault corruption exposure.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "seed",
+      "propulsion": "legacy-ftl",
+      "verdict": "OK",
+      "note": "Fictional stack; see generation x legacy-ftl note.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "robotic",
+      "propulsion": "chem-ion",
+      "verdict": "OK",
+      "note": "110,000 yr is within the 1,000,000 yr vehicle horizon; the front simply moves at geological pace. Included deliberately: slow robotic expansion is the regime where stellar motion (NOT_COVERED in v1) would dominate.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "robotic",
+      "propulsion": "fusion-torch",
+      "verdict": "OK",
+      "note": "No constraint binds.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "robotic",
+      "propulsion": "beam-sail",
+      "verdict": "CONSTRAINED",
+      "note": "Only a hardened micro-variant of the seed factory is sail-deliverable (ASSUMED); the full factory payload exceeds sail mass scaling, and decel is absent. No catalog breakthrough flips this cell in v1.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "robotic",
+      "propulsion": "one-g-flip",
+      "verdict": "OK",
+      "note": "No constraint binds.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "robotic",
+      "propulsion": "relativistic-cruise",
+      "verdict": "OK",
+      "note": "The Tipler-probe regime: machine tolerances accept the full profile.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "robotic",
+      "propulsion": "legacy-ftl",
+      "verdict": "OK",
+      "note": "Fictional stack; see generation x legacy-ftl note.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "cyborg",
+      "propulsion": "chem-ion",
+      "verdict": "INCOMPATIBLE",
+      "note": "110,000 yr exceeds the 5000 yr substrate transit cap.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "cyborg",
+      "propulsion": "fusion-torch",
+      "verdict": "OK",
+      "note": "No constraint binds.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "cyborg",
+      "propulsion": "beam-sail",
+      "verdict": "INCOMPATIBLE",
+      "note": "5 g substrate cap and no-decel delivery both bind. Mind-uploading converts the payload to machine tolerances and flips this cell to CONSTRAINED.",
+      "relaxed_by": [
+        "mind-uploading"
+      ]
+    },
+    {
+      "payload": "cyborg",
+      "propulsion": "one-g-flip",
+      "verdict": "OK",
+      "note": "No constraint binds.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "cyborg",
+      "propulsion": "relativistic-cruise",
+      "verdict": "CONSTRAINED",
+      "note": "Payload cruise cap 0.5 c binds (derived cruise 0.5 c, not 0.8 c). No catalog breakthrough raises the cyborg cruise cap in v1 (radiation-hardening is scoped to biological payloads).",
+      "relaxed_by": []
+    },
+    {
+      "payload": "cyborg",
+      "propulsion": "legacy-ftl",
+      "verdict": "OK",
+      "note": "Fictional stack; see generation x legacy-ftl note.",
+      "relaxed_by": []
+    },
+    {
+      "payload": "meme",
+      "propulsion": "chem-ion",
+      "verdict": "NOT_APPLICABLE",
+      "note": "Meme payload ignores propulsion entirely: transmission propagates at exactly 1 c under every profile, including legacy-ftl (FTL communication would be a separate fictional toggle; see NOT_COVERED). Ledger uses the meme event variant (README section 3.6).",
+      "relaxed_by": []
+    },
+    {
+      "payload": "meme",
+      "propulsion": "fusion-torch",
+      "verdict": "NOT_APPLICABLE",
+      "note": "Meme payload ignores propulsion entirely: transmission propagates at exactly 1 c under every profile, including legacy-ftl (FTL communication would be a separate fictional toggle; see NOT_COVERED). Ledger uses the meme event variant (README section 3.6).",
+      "relaxed_by": []
+    },
+    {
+      "payload": "meme",
+      "propulsion": "beam-sail",
+      "verdict": "NOT_APPLICABLE",
+      "note": "Meme payload ignores propulsion entirely: transmission propagates at exactly 1 c under every profile, including legacy-ftl (FTL communication would be a separate fictional toggle; see NOT_COVERED). Ledger uses the meme event variant (README section 3.6).",
+      "relaxed_by": []
+    },
+    {
+      "payload": "meme",
+      "propulsion": "one-g-flip",
+      "verdict": "NOT_APPLICABLE",
+      "note": "Meme payload ignores propulsion entirely: transmission propagates at exactly 1 c under every profile, including legacy-ftl (FTL communication would be a separate fictional toggle; see NOT_COVERED). Ledger uses the meme event variant (README section 3.6).",
+      "relaxed_by": []
+    },
+    {
+      "payload": "meme",
+      "propulsion": "relativistic-cruise",
+      "verdict": "NOT_APPLICABLE",
+      "note": "Meme payload ignores propulsion entirely: transmission propagates at exactly 1 c under every profile, including legacy-ftl (FTL communication would be a separate fictional toggle; see NOT_COVERED). Ledger uses the meme event variant (README section 3.6).",
+      "relaxed_by": []
+    },
+    {
+      "payload": "meme",
+      "propulsion": "legacy-ftl",
+      "verdict": "NOT_APPLICABLE",
+      "note": "Meme payload ignores propulsion entirely: transmission propagates at exactly 1 c under every profile, including legacy-ftl (FTL communication would be a separate fictional toggle; see NOT_COVERED). Ledger uses the meme event variant (README section 3.6).",
+      "relaxed_by": []
+    }
+  ],
+  "global_parameters": {
+    "settlement_lifetime_years": {
+      "symbol": "Ts",
+      "default": null,
+      "meaning": "A colony may launch only while colony_age < Ts, age measured from its arrival. null = infinity = legacy behaviour. On expiry the destination reservation is released and re-settlement is permitted (colony record gains a generation counter). First-class because Carroll-Nellenback et al. (2019) show finite Ts is what converts full settlement into a steady state 0 < X < 1.",
+      "suggested_defaults_by_payload": {
+        "generation": 1000,
+        "sleeper": 1000,
+        "seed": 2000,
+        "robotic": null,
+        "cyborg": 5000,
+        "meme": 5000
+      }
+    },
+    "ship_failure_rate_per_year": {
+      "symbol": "lambda",
+      "default": 0.0,
+      "meaning": "Per-year in-transit failure hazard. Per-leg survival probability = exp(-lambda x transit_years), drawn deterministically (README section 5.3). 0 = legacy behaviour (every ship succeeds, as R18 assumes). Rates are per-payload in payload_profiles; the mechanism is published, the rate values are ASSUMED/invented (research survey section 5)."
+    },
+    "scenario_seed": {
+      "default": 0,
+      "meaning": "Seeds the deterministic failure draws (splitmix64 over the canonical leg key, README section 5.3). Same seed + same inputs = identical ledger in Go and Python."
+    }
+  },
+  "worked_examples": [
+    {
+      "id": "A",
+      "leg_ly": 11,
+      "propulsion": "fusion-torch",
+      "payload": "generation",
+      "instant_model_years": 220.0,
+      "profile_years": 224.75,
+      "accel_years_each": 4.75,
+      "accel_distance_ly_each": 0.1187,
+      "cruise_years": 215.25,
+      "note": "Accel/decel phases add 4.75 yr (+2.2%) over the instant model at the same 0.05 c cruise."
+    },
+    {
+      "id": "B",
+      "leg_ly": 25,
+      "propulsion": "one-g-flip",
+      "payload": "sleeper",
+      "instant_model_years": 50.0,
+      "profile_years": 50.519,
+      "crew_proper_years": 43.846,
+      "accel_years_each": 0.559,
+      "accel_distance_ly_each": 0.1499,
+      "cruise_years": 49.401,
+      "note": "Ledger records coordinate time 50.519 yr; crew proper time 43.846 yr is a derived event field. Accel phases add only 0.519 yr because 1 g reaches 0.5 c quickly - the profile's cost is energy, not time."
+    },
+    {
+      "id": "C",
+      "leg_ly": 11,
+      "propulsion": "relativistic-cruise",
+      "payload": "robotic",
+      "instant_model_years": 13.75,
+      "profile_years": 16.979,
+      "crew_proper_years": 12.116,
+      "accel_years_each": 4.305,
+      "accel_distance_ly_each": 2.1527,
+      "cruise_years": 8.368,
+      "note": "At 0.3 g the accel/decel phases span 4.305 ly of the 11 ly leg and add 3.229 yr (+23.5%) over the instant model - the opposite regime from example B."
+    },
+    {
+      "id": "D",
+      "leg_ly": 11,
+      "propulsion": "legacy-ftl",
+      "payload": "legacy-unspecified",
+      "instant_model_years": 5.5,
+      "profile_years": 5.5,
+      "note": "Legacy profile at the R18 reference speed 2 c: travel time = distance/speed exactly. This identity is the backward-compatibility mechanism."
+    },
+    {
+      "id": "E",
+      "leg_ly": 11,
+      "propulsion": "chem-ion",
+      "payload": "generation",
+      "instant_model_years": 110000.0,
+      "profile_years": 110000.0,
+      "note": "Instant treatment is honest here (accel phase negligible), and the leg is INCOMPATIBLE with the generation payload's 500 yr transit cap: the realistic profile empties the R18 fixture, which is the finding, not a bug."
+    }
+  ],
+  "backward_compatibility": {
+    "reference_cell": {
+      "geometry": "R18 fictional fixture (synthetic.stellar-route.v1)",
+      "branching": true,
+      "max_leg_ly": 11,
+      "propulsion": "legacy-ftl",
+      "speed_c": 2,
+      "payload": "legacy-unspecified",
+      "maturation_years": 15,
+      "launch_interval_years": 5,
+      "start_year": 2400,
+      "end_year": 2470,
+      "lambda": 0.0,
+      "Ts": null
+    },
+    "expected": {
+      "settled": 6,
+      "target_G_arrival": 2445.5
+    },
+    "source": "R18 DOE harness result as carried in the stellar-map viewer data bundle (SemperSupra/oxce-world-systems viewer/, main deb45c78): reference cell settles 6, target G arrival 2445.5. An R23 implementation must reproduce the full R18 ledger for this cell byte-for-byte."
+  }
+}
