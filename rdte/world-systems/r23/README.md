@@ -549,27 +549,52 @@ posture.
 Technology is **per-colony state in the ledger**, not a scenario global.
 Each colony record gains `tech_unlocked[]` and a research accrual account.
 
-- **Accrual.** A colony accrues research only after maturation, at
-  `base_rate (1.0 pt/yr, ASSUMED) × payload multiplier` (generation 1.0,
-  sleeper 1.0, seed 0.5, robotic 2.0, cyborg 1.5 — ASSUMED; meme has no
-  colonies and does not discover). A colony researches one node at a time:
-  the lowest-cost available node (ties by node id). Because colonies mature
-  at different times and accrue at different rates, **they unlock at
-  different times by construction** — uneven distribution needs no special
-  mechanism; uniformity would.
+- **Accrual.** A colony accrues research only after maturation, and only
+  while unexpired, at `base_rate (1.0 pt/yr, ASSUMED) × payload multiplier`
+  (generation 1.0, sleeper 1.0, seed 0.5, robotic 2.0, cyborg 1.5 —
+  ASSUMED; meme has no colonies and does not discover). The scheduler is
+  event-driven, so accrual is evaluated in step (3) of each scheduler step
+  (§10.5): the colony's account advances by `rate × (t − t_last)` in
+  IEEE-754 double, where `t_last` is the previous step's time (or the
+  colony's maturation time for its first step). Accrued points are never
+  rounded internally; the ledger prints them rounded to 6dp, and the
+  unlock test is the raw double comparison `accrued ≥ cost`. A colony
+  researches one node at a time — the lowest-cost available node (ties by
+  node id; `research_priority[]`, if given, is a preference list consulted
+  first: the first available entry wins, and if none is available the
+  default rule applies — the list never blocks research). On unlock,
+  excess points are **discarded** and accrual toward the next target
+  starts from zero; consequently a colony has at most one emergent unlock
+  per scheduler step. Because colonies mature at different times and
+  accrue at different rates, **they unlock at different times by
+  construction** — uneven distribution needs no special mechanism;
+  uniformity would.
 - **Inheritance.** A ship carries its launching colony's unlocked set at
   departure; the daughter colony starts with it (`TECH_UNLOCK`,
   cause=inheritance). The frontier's tech state is the union of its
   parents' histories, not the origin's present.
-- **Diffusion.** On unlock, a colony sends the node to every neighbour on
-  the settled-route graph (`TECH_SEND`); it arrives at send + distance / c
-  (`TECH_RECEIVE`) — knowledge travels at exactly light speed whatever the
-  ships do, reusing the meme payload's transmission semantics (§3.6). The
-  receiver must be mature; if its prerequisites are unmet, the node is held
-  **latent** and activates when they complete. Transfer costs the receiver
-  nothing: diffusion is how a rich core lifts a poor frontier, at light-lag.
+- **Diffusion.** `TECH_SEND` is emitted whenever a colony **gains** a node
+  it did not have — by emergent unlock, scheduled unlock, or latent
+  activation — to every neighbour on the settled-route graph; the single
+  exception is inheritance at founding (the set arrived by ship and is not
+  re-broadcast). Transfer gains therefore cascade: each activation sends
+  onward, one light-speed hop at a time. A send arrives at
+  send + distance / c (`TECH_RECEIVE`) — knowledge travels at exactly
+  light speed whatever the ships do, reusing the meme payload's
+  transmission semantics (§3.6). If the receiving colony is immature, or
+  its prerequisites for the node are unmet, the node is held **latent**
+  (either cause). Latent nodes are re-checked in step (1) of every
+  scheduler step (§10.5): a latent node activates at the first step where
+  the colony is mature and prerequisites are met — which, for
+  prerequisites completed in steps (3)/(4) of a step, is the *next* step,
+  never the same one. Activation emits `TECH_UNLOCK` (cause=transfer) and
+  `TECH_SEND` per the gain rule. Transfer costs the receiver nothing:
+  diffusion is how a rich core lifts a poor frontier, at light-lag.
 - **Tech loss.** On colony `EXPIRE` (finite Ts, §6.4) its unlocked set dies
-  with it. Knowledge survives only where it was already transferred or
+  with it, and so do its in-progress research accrual and its latent
+  holdings; accrual stops at expiry. `TECH_SEND`s already in transit still
+  arrive and process normally — knowledge in flight survives its sender.
+  Knowledge otherwise survives only where it was already transferred or
   carried. A system re-settled later starts from its new launcher's set —
   it can be re-settled *behind* where it died. Tech loss is what makes Ts
   bite twice.
@@ -590,27 +615,45 @@ Each colony record gains `tech_unlocked[]` and a research accrual account.
   a scope (`origin`, `all-mature`, or one colony), ignoring cost and
   prerequisites — the author's "what if inertial damping arrives in 2450?"
   lever. Ledger `TECH_UNLOCK` carries `cause=scheduled`, so a receipt
-  always shows which regime produced an unlock. Tier gating still applies:
-  scheduling a disabled-tier node fails closed.
+  always shows which regime produced an unlock. Edge cases, decided:
+  tier gating still applies (a disabled-tier node in the schedule fails
+  validation, closed); a `colony:<id>` scope naming a nonexistent colony
+  fails validation, closed; mutual exclusion is **not** bypassed (an entry
+  conflicting with the colony's committed exclusive counterpart is void);
+  `all-mature` is a snapshot at the pinned year (colonies maturing later
+  do not receive the node retroactively); an entry whose target colony is
+  immature at the pinned year is deferred and applies at the first step
+  at/after its maturation; an entry whose target colony has expired by
+  application time, or that is voided by exclusivity, produces no ledger
+  event and is recorded as a `SCHEDULED_VOID` entry in the run's warnings
+  list. A scheduled gain emits `TECH_SEND` under §10.3's gain rule.
 - **Stochastic option (default OFF):** discovery jitter scales each
-  colony-node cost by `(0.5 + u)`, with `u` from §6.3's draw discipline
-  (key = `colony|node|scenario_seed`). Deterministic across Go/Python by
-  the same integer specification — seeded draws, exactly as R22's parameter
-  draws are seeded. Off by default: this portfolio's DOE style prefers
-  exact factorial semantics.
+  colony-node effective cost by `(0.5 + u)`, with `u` produced by exactly
+  §6.3's construction: key string `colony_id + "|" + node_id` (UTF-8),
+  FNV-1a-64 over the key, splitmix64 finalizer over
+  `uint64(scenario_seed) XOR h`, `u = (z >> 11) * 2^-53`. The seed enters
+  once, through the XOR — it is not part of the key string. Deterministic
+  across Go/Python by the same integer specification — seeded draws,
+  exactly as R22's parameter draws are seeded. Off by default: this
+  portfolio's DOE style prefers exact factorial semantics.
 
 ### 10.5 Engine hooks and backward compatibility
-Input schema v2 gains `tech_mode` (`off | emergent | scheduled | both`),
+Input schema v2 gains `tech_mode` (`off | emergent | scheduled | both`;
+**default `off` when omitted**, so legacy inputs are unaffected),
 `tech_tiers_enabled[]`, `research_rate`, `scheduled_unlocks[]`, optional
 `research_priority[]`. New ledger events: `TECH_UNLOCK` (cause ∈ emergent,
 scheduled, transfer, inheritance), `TECH_SEND`, `TECH_RECEIVE`. Processing
-order at each scheduler step is fixed: (1) arrivals, including TECH_RECEIVE
-activations; (2) EXPIRE; (3) accrual advance and emergent unlocks in
-(cost, node id) order, emitting TECH_SEND; (4) scheduled unlocks due;
-(5) R18 launch selection, unchanged. A launch therefore uses the tech state
-as of its departure step — an unlock at step *t* affects ships departing at
-*t*, never ships already in flight (their carried set was fixed at their
-departure).
+order at each scheduler step is fixed: (1) arrivals — ship arrivals and
+TECH_RECEIVE receipts, with latent activations re-checked here (§10.3) —
+processed in (time, from, to, node) order; (2) EXPIRE; (3) accrual advance
+and emergent unlocks; (4) scheduled unlocks due, in (year, node id, scope)
+order; (5) R18 launch selection, unchanged. **Within every step, colonies
+are processed in colony-id order** (lexicographic, as R18 sorts colony
+records), and ledger events are emitted in processing order — together
+with §6.6 this leaves no ordering freedom between implementations. A
+launch therefore uses the tech state as of its departure step — an unlock
+at step *t* affects ships departing at *t*, never ships already in flight
+(their carried set was fixed at their departure).
 
 **Backward compatibility holds:** with `tech_mode = off` the engine emits
 no TECH_* events and no colony tech fields, and the §6.5 acceptance test is
