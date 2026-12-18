@@ -36,7 +36,8 @@ window is 70 years, so subluminal profiles mostly cannot arrive at all:
 receipts show why, cell by cell: Ts = 300 yr cannot bind inside a 70 yr
 horizon (no colony reaches age 300), and in the only λ-live cells
 (one-g-flip × seed, λ = 0.001, transits 20–43 yr) all six deterministic
-draws survive (worst case u = 0.962 vs p = 0.980). The mechanisms are
+draws survive (worst case u = 0.962 vs p = 0.980; draws recomputed
+from `oracle.py` for that cell's ledger). The mechanisms are
 proven separately by unit tests (EXPIRE + re-settlement to generation 3
 at Ts = 25; SHIP_LOST with reservation release and retry at λ = 1.0;
 the zero-g context multiplier flipping a discriminating draw). Zero
@@ -46,7 +47,8 @@ delta here is a measured outcome, not an untested path.
 
 - seed × beam-sail: without `directed-panspermia` every delivery is a
   FLYBY (settled 0; one ship additionally lost to the λ draw). With it,
-  settled **3** at both ranges — the named matrix flip, observed.
+  settled **2** at both ranges (3 delivery attempts: 2 settled, 1 lost) —
+  the named matrix flip, observed (paired delta +2 in `results.json`).
 - generation × fusion-torch ± `artificial-gravity`: delta 0, but
   **unobservable in this fixture** — both cells are empty because no
   fusion leg arrives within the horizon, so the zero-g λ multiplier
