@@ -35,6 +35,14 @@ def jitter_u(seed, colony_id, node_id):
     z = splitmix64((seed & MASK) ^ fnv1a64(key))
     return (z >> 11) * (2.0 ** -53)
 
+def capability_u(seed, to):
+    # Receiver-capability draw (R23 section 3.6 admission, reused by R25
+    # section 4 belief admission): the section 6.3 / 10.4 construction
+    # keyed on the target system. Identical integer spec to r23/oracle.py.
+    key = (to + "|receiver").encode("utf-8")
+    z = splitmix64((seed & MASK) ^ fnv1a64(key))
+    return (z >> 11) * (2.0 ** -53)
+
 def travel_time(d, prof, eff_cruise, speed_c):
     pid = prof["id"]
     if pid == "legacy-ftl":
@@ -180,7 +188,9 @@ DEFAULT_CIV = {
     "thresholds": {"schism": 0.6, "secede": 0.75, "secede_relations": -0.25,
                    "refuse_launch_relations": -0.25,
                    "refuse_transfer_relations": -0.5,
-                   "diffusion_tolerance": 0.7},
+                   "diffusion_tolerance": 0.7,
+                   "belief_schism": 0.4, "belief_tolerance": 0.5,
+                   "retention_drift_limit": 0.8},
 }
 
 def compute(inp, profs, civ=None):
@@ -258,6 +268,18 @@ def compute(inp, profs, civ=None):
             drift_rate = float(civ_inp["drift_rate"])
         if civ_inp.get("stock_cap_years") is not None:
             stock_cap_override = float(civ_inp["stock_cap_years"])
+    # Belief inputs (design section 4): declared under the civ object and
+    # validated in the civ validation block below. The civ object is
+    # ignored entirely when civ_mode is off, so belief is in play only
+    # under civ_mode full with at least one declared package.
+    belief_schism_thr = float(civ_thresholds["belief_schism"])
+    belief_tolerance = float(civ_thresholds["belief_tolerance"])
+    retention_limit = float(civ_thresholds["retention_drift_limit"])
+    belief_packages = []
+    belief_carriers = {"transmission", "carriage"}
+    belief_on = False
+    rc_inp = inp.get("receiver_capability")
+    receiver_capability = 1.0
     tech_on = mode != "off"
     emergent_on = mode in ("emergent", "both")
     sched_on = mode in ("scheduled", "both")
@@ -335,6 +357,36 @@ def compute(inp, profs, civ=None):
             lt = sentry.get("lifetime_years")
             if lt is not None and (not math.isfinite(float(lt)) or float(lt) <= 0):
                 raise ValueError("invalid civ lifetime_years for site " + str(sid))
+        # Belief declaration validation (design section 4).
+        bp_raw = civ_inp.get("belief_packages")
+        if bp_raw is not None:
+            if not civ_full:
+                raise ValueError("belief_packages require civ_mode full (design section 4)")
+            if not isinstance(bp_raw, list):
+                raise ValueError("invalid belief_packages")
+            seen_pkgs = set()
+            for pkg in bp_raw:
+                if not isinstance(pkg, str) or not pkg.startswith("belief:") or \
+                        len(pkg) <= len("belief:") or len(pkg) > 64 or pkg in seen_pkgs:
+                    raise ValueError("invalid belief package id: " + str(pkg))
+                seen_pkgs.add(pkg)
+            belief_packages = list(bp_raw)
+        bc_raw = civ_inp.get("belief_carriers")
+        if bc_raw is not None:
+            if not belief_packages:
+                raise ValueError("belief_carriers declared but no belief_packages in play")
+            if not isinstance(bc_raw, list) or not bc_raw:
+                raise ValueError("belief_carriers must be a non-empty subset of [transmission, carriage]")
+            belief_carriers = set()
+            for cname in bc_raw:
+                if cname not in ("transmission", "carriage"):
+                    raise ValueError("unknown belief carrier: " + str(cname))
+                belief_carriers.add(cname)
+        belief_on = civ_full and len(belief_packages) > 0
+        if belief_on and rc_inp is not None:
+            if not math.isfinite(float(rc_inp)) or float(rc_inp) < 0 or float(rc_inp) > 1:
+                raise ValueError("receiver_capability outside [0,1]")
+            receiver_capability = float(rc_inp)
     if tech_on and sched_on:
         for se in inp["scheduled_unlocks"]:
             nd = node_by_id.get(se["node"])
@@ -447,7 +499,13 @@ def compute(inp, profs, civ=None):
         col["civ_D"] = drift
         col["drift_ref"] = origin
         col["schismed"] = False
+        col["schism_cause"] = ""
+        col["schism_at"] = None
         col["seceded"] = False
+        if belief_on:
+            col["belief"] = {}
+            col["belief_next"] = {}
+            col["belief_forks"] = {}
         if launcher is None:
             col["origin_id"] = col["sys"]
             col["origin_via"] = ""
@@ -514,6 +572,15 @@ def compute(inp, profs, civ=None):
         # Origin founding init (PINS section 4): pop = K, full LS stock cap.
         init_civ_fields(origin_col, None if pop_free else site_K(origin), 0.0, None)
         origin_col["drift_ref"] = origin
+        if belief_on:
+            # The origin holds each declared package's root variant from
+            # the start (design section 4; root variant naming per the
+            # R23 meme slice's recorded alignment).
+            for pkg in belief_packages:
+                origin_col["belief"][pkg] = {"variant": pkg + "@" + origin,
+                                             "issuer": origin, "issuer_drift": 0.0}
+                origin_col["belief_next"][pkg] = start
+                origin_col["belief_forks"][pkg] = 0
     colonies = [origin_col]
     relations = {}
     loop_state = {"changed": False}
@@ -542,6 +609,9 @@ def compute(inp, profs, civ=None):
         col["accr_last"] = None
         if civ_on:
             col["civ_edges"] = {}
+        if belief_on:
+            col["belief"] = {}
+            col["belief_next"] = {}
         ev = {"type": "EXPIRE", "colony": col["sys"], "at": event_at}
         if civ_on:
             ev["cause"] = cause
@@ -553,6 +623,8 @@ def compute(inp, profs, civ=None):
     reserved = set()
     pending = []
     transfers = []
+    belief_signals = []
+    belief_rejected = set()
     adjacency = {}
     events = []
     warnings = []
@@ -762,6 +834,13 @@ def compute(inp, profs, civ=None):
                 ev["origin"] = srccol["origin_id"]
                 if srccol.get("origin_via") == "secession":
                     ev["via"] = "secession"
+            if belief_on and "carriage" in belief_carriers and srccol["belief"]:
+                # Ship-borne belief carriage (design section 4 via R23
+                # section 3.6): founders are the carriers; the daughter
+                # inherits the launcher's variants with issuer and
+                # issuer_drift preserved. No admission gate applies.
+                ev["belief"] = {pkg: srccol["belief"][pkg]["variant"]
+                                for pkg in sorted(srccol["belief"])}
             events.append(ev)
             gen = 1 if (dst not in ever_settled and dst != origin) else last_gen.get(dst, 0) + 1
             last_gen[dst] = gen
@@ -773,6 +852,11 @@ def compute(inp, profs, civ=None):
                 i_leg = min(1.0, (d + tt) / iso_ref_years)
                 d_drift = max(0.0, min(1.0, rnd(srccol["civ_D"] + drift_rate * i_leg * tt)))
                 init_civ_fields(nc, None if pop_free else eff_p0, d_drift, srccol)
+                if belief_on and "carriage" in belief_carriers:
+                    for pkg in sorted(srccol["belief"]):
+                        nc["belief"][pkg] = dict(srccol["belief"][pkg])
+                        nc["belief_next"][pkg] = mat
+                        nc["belief_forks"][pkg] = 0
             colonies.append(nc)
             alive[dst] = nc
             ever_settled.add(dst)
@@ -790,6 +874,121 @@ def compute(inp, profs, civ=None):
             events.append({"type": "FLYBY", "from": src, "to": dst, "depart": dep, "arrive": arr})
             reserved.add(dst)
             pending.append({"from": src, "to": dst, "depart": dep, "arrive": arr})
+    # --- belief transmission machinery (design section 4, over the R23
+    # section 3.6 semantics): TRANSMIT at exactly c, RECEIVE at arrival,
+    # ADOPT after the adoption lag if admission passes, REJECTED if not.
+    # R25 extends section 3.6 admission with the drift gates of section
+    # 3.4 case 3 and the section 4 transplant ceiling. A rejected or
+    # refused (package, transmitter, receiver) pair is terminal for that
+    # transmitter (section 3.6's recorded pair rule, per package).
+    def best_belief_transmit():
+        if not belief_on or "transmission" not in belief_carriers:
+            return None
+        options = []
+        for c in colonies:
+            if c["expired"] or not c["belief"]:
+                continue
+            if not inp["branching"] and c["sys"] != origin:
+                continue
+            for pkg in sorted(c["belief"]):
+                dep = max(c["belief_next"].get(pkg, now), now)
+                for dst_sys in sorted(alive):
+                    if dst_sys == c["sys"]:
+                        continue
+                    if (pkg, c["sys"], dst_sys) in belief_rejected:
+                        continue
+                    held = alive[dst_sys]["belief"].get(pkg)
+                    if held is not None and held["variant"] == c["belief"][pkg]["variant"]:
+                        continue
+                    d = sep(c["sys"], dst_sys)
+                    if d < 1e-9 or d > f["max_leg_ly"] + 1e-9:
+                        continue
+                    arr = rnd(dep + rnd(d))
+                    if arr <= end:
+                        options.append((dep, arr, c["sys"], dst_sys, pkg, c))
+        if not options:
+            return None
+        return min(options, key=lambda o: (o[0], o[1], o[2], o[3], o[4]))
+    def execute_belief_transmit(best):
+        dep, arr, src, dst, pkg, srccol = best
+        srccol["belief_next"][pkg] = rnd(dep + f["launch_interval_years"])
+        holding = srccol["belief"][pkg]
+        events.append({"type": "TRANSMIT", "from": src, "to": dst, "depart": dep,
+                       "package": pkg, "variant": holding["variant"], "kind": "belief"})
+        belief_signals.append({"from": src, "to": dst, "depart": dep, "arrive": arr,
+                               "package": pkg, "variant": holding["variant"],
+                               "issuer": holding["issuer"],
+                               "issuer_drift": holding["issuer_drift"],
+                               "sender_col": srccol})
+        register_contact(src, dst, dep)
+        loop_state["changed"] = True
+    def process_belief_receive(sg, t):
+        frm, to, pkg = sg["from"], sg["to"], sg["package"]
+        arr = sg["arrive"]
+        events.append({"type": "RECEIVE", "from": frm, "to": to, "depart": sg["depart"],
+                       "arrive": arr, "package": pkg, "variant": sg["variant"],
+                       "kind": "belief"})
+        loop_state["changed"] = True
+        register_contact(to, frm, t)
+        tgt = alive.get(to)
+        sender_col = sg["sender_col"]
+        # Contact pull (section 3.1): a belief RECEIVE from a colony of
+        # lower drift reduces the receiver's D, floor 0.
+        if tgt is not None and sender_col["civ_D"] < tgt["civ_D"]:
+            tgt["civ_D"] = rnd(max(0.0, tgt["civ_D"] - contact_pull))
+        def rejected(gate):
+            events.append({"type": "REJECTED", "from": frm, "to": to,
+                           "depart": sg["depart"], "arrive": arr, "gate": gate,
+                           "package": pkg, "variant": sg["variant"], "kind": "belief"})
+            belief_rejected.add((pkg, frm, to))
+            loop_state["changed"] = True
+        def refused(reason, gate):
+            # REFUSE is the colony's act (section 3.4 case 3), emitted
+            # once per (package, sender, receiver) pair — the refusal
+            # stands, as with case 2's once-per-pair rule; REJECTED is
+            # the section 3.6 bookkeeping it rides alongside, recorded
+            # per signal (signals already in flight are not recalled).
+            if (pkg, frm, to) not in belief_rejected:
+                emit_civ({"type": "REFUSE", "colony": to, "refused": "adoption",
+                          "from": frm, "at": t, "reason": reason})
+            rejected(gate)
+        if tgt is None:
+            rejected("no-receiver")
+            return
+        held = tgt["belief"].get(pkg)
+        if held is not None:
+            if held["variant"] == sg["variant"]:
+                return  # already holds this variant: RECEIVE only
+            # Section 3.4 case 3a: an incompatible variant is held. A
+            # held variant is never displaced by broadcast (the section
+            # 3.6 holding rule: adoption is for colonies holding no
+            # variant of the package); past belief_tolerance the colony
+            # actively refuses (REFUSE + REJECTED), below it the
+            # broadcast is received and not adopted.
+            if abs(tgt["civ_D"] - sender_col["civ_D"]) > belief_tolerance:
+                refused("belief", "belief-incompatible")
+            return
+        else:
+            # Section 4 transplant ceiling (gap to the variant's
+            # issuer), then section 3.4 case 3b (gap to the sender).
+            if abs(tgt["civ_D"] - sg["issuer_drift"]) >= retention_limit:
+                refused("drift", "retention-ceiling")
+                return
+            if abs(tgt["civ_D"] - sender_col["civ_D"]) > belief_tolerance:
+                refused("drift", "belief-tolerance")
+                return
+        if capability_u(int(inp["scenario_seed"]), to) >= receiver_capability:
+            rejected("receiver-capability")
+            return
+        adopt = rnd(arr + f["maturation_years"])
+        events.append({"type": "ADOPT", "from": frm, "to": to, "depart": sg["depart"],
+                       "arrive": arr, "at": adopt, "package": pkg,
+                       "variant": sg["variant"], "kind": "belief"})
+        tgt["belief"][pkg] = {"variant": sg["variant"], "issuer": sg["issuer"],
+                              "issuer_drift": sg["issuer_drift"]}
+        tgt["belief_next"][pkg] = adopt
+        if pkg not in tgt["belief_forks"]:
+            tgt["belief_forks"][pkg] = 0
     # --- civ step machinery (PINS sections 5 and 6) ---
     civ_state = {"processed": set()}
     def emit_civ(ev):
@@ -819,7 +1018,18 @@ def compute(inp, profs, civ=None):
         kin = 0.0
         if abs(ca["civ_D"] - cb["civ_D"]) <= 0.5 and shared_parentage(ca, cb):
             kin = 0.2
-        return max(-1.0, min(1.0, 0.8 - 1.6 * abs(ca["civ_D"] - cb["civ_D"]) - comp + kin))
+        belief_term = 0.0
+        if belief_on:
+            # Section 3.2 belief term, per package: +0.2 for the same
+            # variant, -0.4 for incompatible variants of one package,
+            # 0 when either colony does not hold the package. Summed
+            # over packages (single-package scenarios are unaffected).
+            for pkg in sorted(set(ca["belief"]) | set(cb["belief"])):
+                ha = ca["belief"].get(pkg)
+                hb = cb["belief"].get(pkg)
+                if ha is not None and hb is not None:
+                    belief_term += 0.2 if ha["variant"] == hb["variant"] else -0.4
+        return max(-1.0, min(1.0, 0.8 - 1.6 * abs(ca["civ_D"] - cb["civ_D"]) - comp + kin + belief_term))
     def pair_key(a_sys, b_sys):
         return (a_sys, b_sys) if a_sys < b_sys else (b_sys, a_sys)
     def best_supplier(col, res):
@@ -1022,23 +1232,68 @@ def compute(inp, profs, civ=None):
                 pair["value"] = max(-1.0, min(1.0, rnd(r + max(-relations_rate * dt,
                                                               min(relations_rate * dt, rstar - r)))))
                 pair["lastT"] = t
-        # (3g) thresholds (full only)
+        # (3g) thresholds (full only): BELIEF_FORK, then SCHISM, then
+        # SECEDE, then REFUSE-flag clearing (design section 6 order).
         if civ_full:
             for c in colony_order():
                 if c["expired"] or c["arrived"] > t:
                     continue
+                if belief_on:
+                    for pkg in sorted(c["belief"]):
+                        h = c["belief"][pkg]
+                        if abs(c["civ_D"] - h["issuer_drift"]) < belief_schism_thr:
+                            continue
+                        from_variant = h["variant"]
+                        issuer_sys = h["issuer"]
+                        n = c["belief_forks"].get(pkg, 0) + 1
+                        c["belief_forks"][pkg] = n
+                        to_variant = pkg + "@" + c["sys"] if n == 1 else \
+                            pkg + "@" + c["sys"] + "#" + str(n)
+                        c["belief"][pkg] = {"variant": to_variant, "issuer": c["sys"],
+                                            "issuer_drift": c["civ_D"]}
+                        emit_civ({"type": "BELIEF_FORK", "colony": c["sys"],
+                                  "package": pkg, "from_variant": from_variant,
+                                  "to_variant": to_variant, "at": t})
+                        # A fork in a colony whose variant's issuing
+                        # colony still holds the parent variant fires
+                        # SCHISM with cause belief at the fork (section
+                        # 4); SCHISM fires once per colony (section 3.3).
+                        if not c["schismed"]:
+                            iss = alive.get(issuer_sys)
+                            if iss is not None and \
+                                    iss["belief"].get(pkg, {}).get("variant") == from_variant:
+                                c["schismed"] = True
+                                c["schism_cause"] = "belief"
+                                c["schism_at"] = t
+                                c["drift_ref"] = c["sys"]
+                                emit_civ({"type": "SCHISM", "colony": c["sys"], "at": t,
+                                          "cause": "belief", "drift": c["civ_D"]})
                 if not c["schismed"] and c["civ_D"] >= float(civ_thresholds["schism"]):
                     c["schismed"] = True
+                    c["schism_cause"] = "drift"
+                    c["schism_at"] = t
                     c["drift_ref"] = c["sys"]
                     emit_civ({"type": "SCHISM", "colony": c["sys"], "at": t,
                               "cause": "drift", "drift": c["civ_D"]})
                 if not c["seceded"]:
-                    secede_cause = None
-                    if c["civ_D"] >= float(civ_thresholds["secede"]):
-                        secede_cause = "drift"
-                    elif c["sys"] != origin and alive.get(origin) is not None:
+                    drift_ok = c["civ_D"] >= float(civ_thresholds["secede"])
+                    rel_ok = False
+                    if c["sys"] != origin and alive.get(origin) is not None:
                         pair = relations.get(pair_key(c["sys"], origin))
                         if pair is not None and pair["value"] <= float(civ_thresholds["secede_relations"]):
+                            rel_ok = True
+                    secede_cause = None
+                    if drift_ok or rel_ok:
+                        # Section 3.3 precedence: a belief schism crossed
+                        # strictly earlier takes the cause (the secession
+                        # is its escalation); same-step ties break in
+                        # the order drift, relations, belief.
+                        if c["schism_cause"] == "belief" and c["schism_at"] is not None \
+                                and c["schism_at"] < t:
+                            secede_cause = "belief"
+                        elif drift_ok:
+                            secede_cause = "drift"
+                        elif rel_ok:
                             secede_cause = "relations"
                     if secede_cause is not None:
                         c["seceded"] = True
@@ -1129,6 +1384,15 @@ def compute(inp, profs, civ=None):
                         cand.append(cl + (float(civ_thresholds["secede"]) - c["civ_D"]) / a)
                     if cand:
                         add(min(cand))
+                # W7 belief fork crossings (design section 4): the next
+                # time a held variant's issuer gap reaches belief_schism.
+                if belief_on:
+                    for pkg in sorted(c["belief"]):
+                        h = c["belief"][pkg]
+                        if abs(c["civ_D"] - h["issuer_drift"]) >= belief_schism_thr:
+                            add(cl + 0.0)
+                        elif a > 0 and c["civ_D"] < h["issuer_drift"] + belief_schism_thr:
+                            add(cl + (h["issuer_drift"] + belief_schism_thr - c["civ_D"]) / a)
                 # W6 relations secession
                 if not c["seceded"] and c["sys"] != origin and alive.get(origin) is not None:
                     pair = relations.get(pair_key(c["sys"], origin))
@@ -1176,6 +1440,12 @@ def compute(inp, profs, civ=None):
                 consider(best0[0])
             for w in civ_wakes():
                 consider(w)
+            if belief_on:
+                for sg in belief_signals:
+                    consider(sg["arrive"])
+                bt0 = best_belief_transmit()
+                if bt0 is not None:
+                    consider(bt0[0])
         else:
             best0 = best_launch()
             if best0 is not None:
@@ -1190,11 +1460,16 @@ def compute(inp, profs, civ=None):
         if now_advanced:
             now = t
             force_advance = False
-        # (1) arrivals: ship releases + TECH_RECEIVE, (from, to, node) order
+        # (1) arrivals: ship releases + belief RECEIVE + TECH_RECEIVE,
+        # (from, to, node) order with ship < signal < transfer on ties
+        # (stable sort over append order), as R23 section 10.5 step (1).
         arrs = []
         for s in pending:
             if s["arrive"] <= t:
                 arrs.append((s["from"], s["to"], "", "ship", s))
+        for sg in belief_signals:
+            if sg["arrive"] <= t:
+                arrs.append((sg["from"], sg["to"], "", "signal", sg))
         for tr in transfers:
             if tr["arrive"] <= t:
                 arrs.append((tr["from"], tr["to"], tr["node"], "transfer", tr))
@@ -1205,6 +1480,9 @@ def compute(inp, profs, civ=None):
             if kind == "ship":
                 pending.remove(obj)
                 reserved.discard(to)
+            elif kind == "signal":
+                belief_signals.remove(obj)
+                process_belief_receive(obj, t)
             else:
                 transfers.remove(obj)
                 tgt = alive.get(to)
@@ -1321,6 +1599,13 @@ def compute(inp, profs, civ=None):
                     continue
                 execute_launch(cand, (eff_p0, lcost))
                 break
+            # Belief transmissions execute at the end of launch
+            # selection, one per step (design section 4 via R23
+            # section 3.6 cadence).
+            if belief_on:
+                bt = best_belief_transmit()
+                if bt is not None and bt[0] <= t:
+                    execute_belief_transmit(bt)
         else:
             best = best_launch()
             if best is not None and best[0] <= t:
@@ -1350,6 +1635,10 @@ def compute(inp, profs, civ=None):
                 oc["drift"] = c["civ_D"]
                 oc["drift_reference"] = c["drift_ref"]
                 oc["origin_id"] = c["origin_id"]
+            if belief_on:
+                oc["belief"] = {pkg: {"variant": h["variant"], "issuer": h["issuer"],
+                                      "issuer_drift": h["issuer_drift"]}
+                                for pkg, h in sorted(c["belief"].items())}
             out_col.append(oc)
         settled = len({s for s in ever_settled if s != origin})
         matured = len({c["sys"] for c in colonies if c["sys"] != origin and c["mature"] <= end})

@@ -6,6 +6,13 @@ Implemented: design §2 (resources + population) and §3 (drift + relations).
 NOT_RUN by design of this slice: §4 belief arm (waits on the R23
 meme-payload implementation) and its 4 DOE cells; warfare (§10 seam only).
 
+Belief-arm extension (landed after the R23 meme-payload slice): design
+§4 implemented in both engines; **R25_DOE_BELIEF_PASS** — Arm D's 4
+cells / 8 parity executions in `results-belief.json` (a separate file;
+the 18-cell `results.json` above is unchanged and is reproduced
+byte-for-byte by the extension's harness as its hard gate). See the
+belief-arm section at the end of this file.
+
 ## Hard gate — backward compatibility (PASS)
 
 With `civ_mode` off the engines in this directory reproduce R23 slice-2
@@ -162,10 +169,15 @@ slice; both engines now implement the same rule):
 
 ## NOT_RUN
 
-- §4 belief arm entire (meme packages as belief systems, BELIEF_FORK,
-  issuer-drift variants) and Arm D's 4 DOE cells — blocked on the R23
-  meme-payload implementation, itself NOT_RUN.
-- Meme payload and its TRANSMIT/RECEIVE/ADOPT/REJECTED ledger.
+- ~~§4 belief arm and Arm D's 4 DOE cells~~ — landed as the extension
+  below (it waited on the R23 meme-payload implementation, PR #13).
+- R26 §6 normative-package mechanics (codification / enforcement /
+  adherence states, REFUSE cause `normative`): R26 added those by
+  design reference only; implementing them changes civ.json and is a
+  separate slice.
+- Meme payload in this engine: §4 uses §3.6 transmission semantics for
+  belief packages; the meme *payload* (payload_profile "meme") still
+  fails closed here as in R23.
 - Warfare (design §10): seam only — the relations hostile band exists
   in the output data; no combat mechanics, events, or DOE.
 - In-system application: civ is implemented on the interstellar fixture
@@ -173,3 +185,143 @@ slice; both engines now implement the same rule):
 - Viewer / chronicle (story-sifting) integration.
 - `local_cost_modifiers` and the propellant feedstock-minimum override
   (see interpretations).
+
+## Belief arm (§4) — extension results
+
+Status: **R25_DOE_BELIEF_PASS** — 4 cells / 8 parity executions, Go ==
+Python on every cell, `results-belief.json` byte-reproducible across
+repeated runs. Implemented: design §4 entire — belief systems as meme
+packages over the R23 §3.6 carrier semantics as landed in the meme
+slice (PR #13): issuer-drift-stamped variants, per-colony holdings,
+transmission + carriage spread, BELIEF_FORK at belief_schism (0.4)
+carrying SCHISM cause `belief`, the §3.4 case 3 adoption gates, and
+the §4 transplant ceiling at retention_drift_limit (0.8). All
+thresholds come from civ.json; none were invented. No `r23/` files
+were touched (this workcell carries its own engine copy), so the R23
+meme results are unaffected by construction.
+
+### Hard gates (PASS)
+
+- Gate (a)+(b): `doe_belief.py` first re-runs the whole `doe.py`
+  harness — which itself re-runs the R23 slice-2 byte-for-byte
+  regeneration gate with civ off — and requires its output to equal
+  the committed 18-cell `results.json` **byte-for-byte** with the
+  belief machinery in place. Belief-off behavior is unchanged.
+- Cross-check: the belief-off drift-on Arm D cell is scenario-identical
+  to Arm B's B-r1-e3400; its ledger digest equals the committed one.
+- The §6.5 acceptance cell and both controls are inside the doe.py
+  gate above and still pass.
+
+### DOE design (design §8 Arm D)
+
+4 cells on the Arm A/B base (generation × fusion-torch, branching,
+25 ly, emergent [T1,T2], civ full, 2400–3400): belief {off, on} ×
+drift {drift_rate 0, drift_rate 0.002}. The on-cells declare one
+package, `belief:aurora`, with retention defaults and both carriers.
+
+### Findings
+
+- **Drift is the fork switch.** Belief on + drift off: the package
+  reaches all 4 settled systems by carriage and then nothing happens
+  — BELIEF_FORK 0, SCHISM (belief) 0, REFUSE (adoption) 0, and
+  TRANSMIT 0 (measured zero: carriage founds every colony already
+  holding the root variant, so no transmission target ever exists).
+  Issuer gaps stay 0 forever; the belief layer is exactly as quiet as
+  the design predicts when cultures do not diverge.
+- **Drift on: forks, schisms, secessions.** BELIEF_FORK 5: A, C and D
+  each fork the root variant when their issuer gap reaches ≈0.4095;
+  C and D fork a second time (`#2`) as the gap re-crosses 0.4 against
+  the new stamp. SCHISM cause `belief` 3 — one per first fork, each
+  fired at the fork because the issuer (SOL) still held the parent
+  variant; the origin itself never forks (its root holding's gap is
+  identically 0). SECEDE cause `belief` 2 (C, D): the belief schism
+  crossed strictly earlier, then a secession condition fired — the
+  §3.3 escalation path, exercised end to end.
+- **Refusals.** REFUSE (adoption) reason `belief` 3 (§3.4 case 3a:
+  colonies refusing each other's forked variants once sender gaps pass
+  belief_tolerance 0.5), with 7 REJECTED gate `belief-incompatible`
+  (the excess over 3 is in-flight signals, which are not recalled).
+  Broadcast traffic is heavy — 413 TRANSMIT/RECEIVE pairs: holders of
+  incompatible variants keep broadcasting on the §3.6 cadence until a
+  pair refuses or the horizon ends. That volume is the cadence rule,
+  not churn: no colony ever changes variant by broadcast (see
+  interpretation 2).
+- **Transplant ceiling: measured zero in Arm D.** No REFUSE reason
+  `drift` from adoption and no REJECTED gate `retention-ceiling` in
+  any cell. With carriage on, every colony is founded already holding
+  a variant, so the ceiling's precondition (a non-holder receiving)
+  never arises in this fixture. The ceiling path is exercised
+  directly by the constructed probe in
+  `test_oracle.py::test_transplant_ceiling` (transmission-only, fast
+  drift: REFUSE reason `drift` once per pair, then REJECTED gate
+  `retention-ceiling` for the in-flight remainder; the probe was
+  parity-checked Go == Python during development).
+- **Belief feeds back into tech and politics.** Settlement is
+  unchanged (3 in both drift-on cells), but the drift-on belief-on
+  ledger is not the belief-off ledger with belief events added: the
+  §3.2 belief term moves relations targets (+0.2 same variant,
+  −0.4 incompatible), which moves transfer refusals and contact
+  dynamics — TECH_UNLOCK 18 vs 13, REFUSE (all causes) 11 vs 5,
+  SECEDE 2 vs 3 against D-off-drift1. Belief is a coupled layer, not
+  an annotation layer.
+
+### Interpretations (belief arm)
+
+1. Belief inputs are declared under the scenario `civ` object
+   (`civ.belief_packages`, `civ.belief_carriers`), following the
+   existing civ-override pattern; packages require civ_mode `full`.
+   `receiver_capability` is the §3.6 input of the same name, top-level.
+2. **No conversion by broadcast.** A held variant is never displaced
+   by an incoming incompatible variant: §3.6's holding rule (adoption
+   is for colonies holding no variant of the package) governs, and
+   §3.4 case 3a specifies only the refusal branch — past
+   belief_tolerance the colony refuses (REFUSE + REJECTED), below it
+   the broadcast is received and not adopted. An early draft of this
+   slice implemented conversion and produced variant ping-pong (100+
+   forks, the root origin schisming at drift 0.0); the design's text
+   does not support it, and the no-conversion reading reproduces the
+   designed dynamics exactly.
+3. The §4 transplant ceiling applies only to first rooting (receiver
+   holds no variant of the package); holders are governed by case 3a
+   alone (interpretation 2).
+4. Gate order at adoption: (holders) case 3a → capability;
+   (non-holders) ceiling → case 3b → capability. REFUSE is emitted
+   before the REJECTED it rides alongside.
+5. Rejected/refused pairs are terminal per (package, transmitter,
+   receiver); REFUSE is emitted once per pair (the §3.4 case 2
+   precedent), while REJECTED is recorded per signal — signals
+   already in flight are not recalled (§3.6 bookkeeping).
+6. "Origin" in §4's belief-SCHISM condition is read as the variant's
+   **issuing colony**: the fork fires SCHISM cause `belief` iff the
+   issuer of the parent variant is alive and still holds it. (In
+   shallow chains the root-origin and founding-parent readings
+   coincide; §4 defines everything in terms of the issuer.)
+7. SECEDE cause: a belief schism crossed at a strictly earlier step
+   takes the cause; same-step ties break drift, relations, belief
+   (§3.3's stated order).
+8. The §3.2 belief term is summed over packages (single-package
+   scenarios, including all of Arm D, are unaffected by the choice).
+9. New REJECTED gate strings for belief traffic: `retention-ceiling`
+   (§4 ceiling), `belief-tolerance` (case 3b), `belief-incompatible`
+   (case 3a); §3.6's `no-receiver` and `receiver-capability` are
+   reused unchanged. Belief TRANSMIT/RECEIVE/ADOPT/REJECTED events
+   carry `kind: "belief"` plus package/variant per §5.
+10. Contact pull on a belief RECEIVE is applied before admission-gate
+    evaluation (the receipt is the cause; gates evaluate the
+    post-receipt state), mirroring the §3.1 tech-receive pull.
+11. The fork rule is a state rule — difference ≥ belief_schism at
+    (3g) evaluation time — not a latched crossing flag: a colony that
+    adopts a variant whose issuer gap is already ≥ 0.4 (possible in
+    (0.4, 0.8) via a re-broadcaster) forks at its first subsequent
+    civ step; the transplant takes root only as a local fork. A W7
+    wake (issuer-gap crossing, same isolation rate as W5) keeps the
+    step grid honest for the crossing.
+12. Belief transmissions depart at the end of step (6) launch
+    selection, one per step; arrivals are processed in step (1)
+    (§6 names belief processing at arrivals; the departure side
+    follows the §3.6 cadence inside launch selection).
+13. Carriage on SETTLE is recorded as a `belief` map field
+    {package: variant} on the SETTLE event — the multi-package
+    generalization of the meme slice's scalar meme_package /
+    meme_variant fields; colony output `belief` records {variant,
+    issuer, issuer_drift} per package (§1).
