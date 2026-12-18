@@ -60,6 +60,43 @@ for y in doc["payload_profiles"]:
     for r in y.get("viability_requires", []):
         check(r in toggles, f"payload {y['id']}: viability_requires {r!r} unresolved")
 
+# 4b. tech tree: nodes are exactly the breakthroughs, tiers match classes,
+# prerequisites resolve and the graph is acyclic
+tt = doc.get("tech_tree")
+check(tt is not None, "tech_tree section missing")
+if tt:
+    cls2tier = {"NEAR-TERM": "T1", "SPECULATIVE": "T2", "FICTIONAL": "T3"}
+    bmap = {b["id"]: b for b in doc["breakthroughs"]}
+    nmap = {n["id"]: n for n in tt["nodes"]}
+    check(set(nmap) == set(bmap),
+          f"tech nodes != breakthroughs: {sorted(set(bmap) ^ set(nmap))}")
+    for n in tt["nodes"]:
+        check(n["tier"] == cls2tier[bmap[n["id"]]["class"]],
+              f"node {n['id']}: tier {n['tier']} != class {bmap[n['id']]['class']}")
+        check(n["cost_research_points"] > 0, f"node {n['id']}: non-positive cost")
+        for pre in n["prerequisites"]:
+            check(pre in nmap, f"node {n['id']}: prerequisite {pre!r} unresolved")
+    # acyclicity via Kahn's algorithm
+    indeg = {i: 0 for i in nmap}
+    adj = {i: [] for i in nmap}
+    for n in tt["nodes"]:
+        for pre in n["prerequisites"]:
+            adj[pre].append(n["id"])
+            indeg[n["id"]] += 1
+    queue = [i for i, d in indeg.items() if d == 0]
+    seen = 0
+    while queue:
+        cur = queue.pop()
+        seen += 1
+        for nxt in adj[cur]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                queue.append(nxt)
+    check(seen == len(nmap), "tech tree has a prerequisite cycle")
+    for pair in tt["per_colony_state"]["divergence"]["mutual_exclusion"]:
+        for member in pair["pair"]:
+            check(member in nmap, f"exclusion pair member {member!r} unresolved")
+
 # 5. worked-example arithmetic
 C = 299792458.0
 G = 9.80665
