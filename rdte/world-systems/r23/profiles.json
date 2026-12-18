@@ -5,8 +5,8 @@
   "constants": {
     "c_km_s": 299792.458,
     "g_m_s2": 9.80665,
-    "ly_m": 9460700000000000.0,
-    "note": "Ledger time is coordinate-frame years. Travel times are computed by the piecewise profile function in README section 2; worked examples below are generated from these parameters and cross-checked by the validation script."
+    "ly_m": 9460730472580800.0,
+    "note": "Ledger time is coordinate-frame years. 1 ly = c x 365.25 d exactly (9.4607304725808e15 m from the constants above). Travel times are computed by the piecewise profile function in README section 2; worked examples below are generated from these parameters and cross-checked by validate_profiles.py in this directory."
   },
   "propulsion_profiles": [
     {
@@ -14,7 +14,7 @@
       "name": "Chemical / Ion Near-Term",
       "class": "REALISTIC",
       "accel_g": 0.001,
-      "accel_treatment": "negligible-duration; modelled as instant accel to cruise cap (accel phase <0.1% of any leg >=1 ly at this cruise cap)",
+      "accel_treatment": "accel/decel durations are inside the delta-v budget note and excluded from travel_time by design decision (README section 6.2): travel_time = distance / cruise cap exactly for this profile",
       "cruise_cap_c": 0.0001,
       "decel_mode": "propulsive-budgeted",
       "relativistic": false,
@@ -41,13 +41,18 @@
       "name": "Beamed Sail (Starshot-class)",
       "class": "ADVANCED-SPECULATIVE",
       "accel_g": 10000,
-      "accel_treatment": "ASSUMED 10,000 g for ~0.002 yr from an external beamer; accel distance negligible at leg scale. Valid only for micro-payloads (see interaction matrix).",
+      "accel_treatment": "ASSUMED 10,000 g for ~2e-5 yr (~10 minutes) from an external beamer; the beamer phase is treated as ground preparation before DEPART and is excluded from travel_time (README section 6.2). Accel distance negligible at leg scale. Valid only for micro-payloads or payloads with a declared micro variant (README section 5, rule D4).",
       "cruise_cap_c": 0.2,
       "decel_mode": "none-flyby",
       "relativistic": false,
       "delta_v_note": "No onboard delta-v. Deceleration is the unsolved problem: flyby only unless a payload-side delivery mode (directed panspermia) or an ASSUMED magnetic-sail variant applies.",
       "energy_note": "Energy is supplied by the departure infrastructure, not carried. Infrastructure costing is NOT_COVERED in v1.",
-      "anchor": "Breakthrough Starshot concept (gram-scale probes at ~0.2 c under ~10^4-10^5 g). Scaling to colony payloads is ASSUMED and constrained per-payload in the interaction matrix."
+      "anchor": "Breakthrough Starshot concept (gram-scale probes at ~0.2 c under ~10^4-10^5 g). Scaling to colony payloads is ASSUMED and constrained per-payload in the interaction matrix.",
+      "micro_payload_exceptions": [
+        "seed",
+        "robotic"
+      ],
+      "micro_payload_note": "For these payloads the accel cap is waived (hardened micro-payload form); the missing deceleration still binds, which is why their beam-sail cells are CONSTRAINED, not OK."
     },
     {
       "id": "one-g-flip",
@@ -200,6 +205,20 @@
       "lifetime_implication": "No vehicle or colony body to die; the analogue of Ts is cultural persistence of the adopted package, suggested default 5000 yr (ASSUMED).",
       "ledger_variant": "meme",
       "anchor": "SPECULATIVE / FICTIONAL elements. Adoption probability is the Landis (1998) motivation P and Carroll-Nellenback settleable-fraction f read as receiver capability; the hostile-contact variant is the Dark Forest / chain-of-suspicion scenario (fiction, Liu Cixin 2008 - scenario generator only, per research survey section 4). No published fitted meme-expansion model exists."
+    },
+    {
+      "id": "legacy-unspecified",
+      "name": "Legacy Unspecified (compatibility only)",
+      "carried": "Not specified. This is the R18/R19/R22 implicit payload: an abstract colony event with no cargo semantics.",
+      "maturation_semantics": "lag = maturation_years unmodified, exactly as R18.",
+      "accel_cap_g_sustained": null,
+      "cruise_cap_c": null,
+      "max_transit_years": null,
+      "failure_rate_per_year": 0.0,
+      "failure_modes": [],
+      "lifetime_implication": "Ts must be null with this payload (any finite Ts or non-zero lambda leaves legacy semantics).",
+      "compat_only": true,
+      "anchor": "Exists solely for the backward-compatibility acceptance test (README section 6.5). Exempt from viability and interaction-matrix checks (README section 6.1); not a scenario payload."
     }
   ],
   "breakthroughs": [
@@ -339,7 +358,7 @@
       "payload": "generation",
       "propulsion": "legacy-ftl",
       "verdict": "OK",
-      "note": "Fictional stack: legacy profile semantics; payload caps waived by the profile's fictional label (see README section 4.4).",
+      "note": "Fictional stack: payload caps suspended under README section 5 rule D5; maturation derivation and failure/lifetime still apply.",
       "relaxed_by": []
     },
     {
@@ -383,7 +402,7 @@
       "payload": "sleeper",
       "propulsion": "legacy-ftl",
       "verdict": "OK",
-      "note": "Fictional stack; see generation x legacy-ftl note.",
+      "note": "Fictional stack: payload caps suspended under README section 5 rule D5; maturation derivation and failure/lifetime still apply.",
       "relaxed_by": []
     },
     {
@@ -429,7 +448,7 @@
       "payload": "seed",
       "propulsion": "legacy-ftl",
       "verdict": "OK",
-      "note": "Fictional stack; see generation x legacy-ftl note.",
+      "note": "Fictional stack: payload caps suspended under README section 5 rule D5; maturation derivation and failure/lifetime still apply.",
       "relaxed_by": []
     },
     {
@@ -471,7 +490,7 @@
       "payload": "robotic",
       "propulsion": "legacy-ftl",
       "verdict": "OK",
-      "note": "Fictional stack; see generation x legacy-ftl note.",
+      "note": "Fictional stack: payload caps suspended under README section 5 rule D5; maturation derivation and failure/lifetime still apply.",
       "relaxed_by": []
     },
     {
@@ -515,7 +534,7 @@
       "payload": "cyborg",
       "propulsion": "legacy-ftl",
       "verdict": "OK",
-      "note": "Fictional stack; see generation x legacy-ftl note.",
+      "note": "Fictional stack: payload caps suspended under README section 5 rule D5; maturation derivation and failure/lifetime still apply.",
       "relaxed_by": []
     },
     {
@@ -578,11 +597,11 @@
     "ship_failure_rate_per_year": {
       "symbol": "lambda",
       "default": 0.0,
-      "meaning": "Per-year in-transit failure hazard. Per-leg survival probability = exp(-lambda x transit_years), drawn deterministically (README section 5.3). 0 = legacy behaviour (every ship succeeds, as R18 assumes). Rates are per-payload in payload_profiles; the mechanism is published, the rate values are ASSUMED/invented (research survey section 5)."
+      "meaning": "Per-year in-transit failure hazard. Per-leg survival probability = exp(-lambda x transit_years), drawn deterministically (README section 6.3). 0 = legacy behaviour (every ship succeeds, as R18 assumes). Rates are per-payload in payload_profiles; the mechanism is published, the rate values are ASSUMED/invented (research survey section 5)."
     },
     "scenario_seed": {
       "default": 0,
-      "meaning": "Seeds the deterministic failure draws (splitmix64 over the canonical leg key, README section 5.3). Same seed + same inputs = identical ledger in Go and Python."
+      "meaning": "Seeds the deterministic failure draws (splitmix64 over the canonical leg key, README section 6.3). Same seed + same inputs = identical ledger in Go and Python."
     }
   },
   "worked_examples": [
