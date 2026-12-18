@@ -6,6 +6,18 @@ for the R18/R19/R22 expansion lineage; no code in this directory runs a
 simulation. Implementation is a later slice gated on this design (DOE plan in
 §7).
 
+> **Implementation status (slice 1, 2026-12-18):** the engine now exists —
+> Go (`cmd/expansion`) + independent Python oracle (`oracle.py`)
+> implementing §6 with `tech_mode=off`: profile-driven travel time,
+> payload maturation semantics and viability gates, D0–D5, Ts and the
+> §6.3 deterministic failure draw, SHIP_LOST/FLYBY/EXPIRE events. The
+> §6.5 acceptance test passes (R18 reference cell reproduced exactly)
+> and the §7 DOE (68 cells, 136 parity executions) passes locally and
+> in CI; see `RESULTS.md` and `results.json`. NOT_RUN in this slice:
+> the §10 tech tree (emergent/scheduled modes), the meme payload (§3.6),
+> relativistic-cruise/sleeper/cyborg DOE cells, and viewer integration
+> (§8) — those inputs fail closed rather than improvise semantics.
+
 ## 0. Why this exists
 
 The R18/R19/R22 engines treat propulsion as one number (`speed_c`) with travel

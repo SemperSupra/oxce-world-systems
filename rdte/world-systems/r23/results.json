@@ -1,0 +1,1395 @@
+{
+  "acceptance": {
+    "ledger_sha256": "6109353cadfe06153438eecba0b02d97f368010b374be919b480ad6a244730d2",
+    "reference_cell": "control-reference == R18 ledger (canonical digest)",
+    "settled": 6,
+    "target_G_arrival": 2445.5
+  },
+  "cells": 68,
+  "deltas": {
+    "breakthrough": [
+      {
+        "matured_delta": 0,
+        "pair": "seed x beam-sail r11: +directed-panspermia",
+        "settled_delta": 2
+      },
+      {
+        "matured_delta": 0,
+        "pair": "seed x beam-sail r25: +directed-panspermia",
+        "settled_delta": 2
+      },
+      {
+        "matured_delta": 0,
+        "pair": "generation x fusion-torch r11: +artificial-gravity",
+        "settled_delta": 0
+      }
+    ],
+    "core_propulsion": [
+      {
+        "matured_delta": -6,
+        "pair": "generation/r11/i5: fusion-torch vs legacy-ftl control",
+        "settled_delta": -6
+      },
+      {
+        "matured_delta": -6,
+        "pair": "generation/r11/i5: one-g-flip vs legacy-ftl control",
+        "settled_delta": -6
+      },
+      {
+        "matured_delta": -6,
+        "pair": "generation/r11/i10: fusion-torch vs legacy-ftl control",
+        "settled_delta": -6
+      },
+      {
+        "matured_delta": -6,
+        "pair": "generation/r11/i10: one-g-flip vs legacy-ftl control",
+        "settled_delta": -6
+      },
+      {
+        "matured_delta": -7,
+        "pair": "generation/r25/i5: fusion-torch vs legacy-ftl control",
+        "settled_delta": -7
+      },
+      {
+        "matured_delta": -7,
+        "pair": "generation/r25/i5: one-g-flip vs legacy-ftl control",
+        "settled_delta": -7
+      },
+      {
+        "matured_delta": -7,
+        "pair": "generation/r25/i10: fusion-torch vs legacy-ftl control",
+        "settled_delta": -7
+      },
+      {
+        "matured_delta": -7,
+        "pair": "generation/r25/i10: one-g-flip vs legacy-ftl control",
+        "settled_delta": -7
+      },
+      {
+        "matured_delta": -3,
+        "pair": "seed/r11/i5: fusion-torch vs legacy-ftl control",
+        "settled_delta": -5
+      },
+      {
+        "matured_delta": 0,
+        "pair": "seed/r11/i5: one-g-flip vs legacy-ftl control",
+        "settled_delta": -2
+      },
+      {
+        "matured_delta": -3,
+        "pair": "seed/r11/i10: fusion-torch vs legacy-ftl control",
+        "settled_delta": -5
+      },
+      {
+        "matured_delta": -1,
+        "pair": "seed/r11/i10: one-g-flip vs legacy-ftl control",
+        "settled_delta": -2
+      },
+      {
+        "matured_delta": -5,
+        "pair": "seed/r25/i5: fusion-torch vs legacy-ftl control",
+        "settled_delta": -7
+      },
+      {
+        "matured_delta": -2,
+        "pair": "seed/r25/i5: one-g-flip vs legacy-ftl control",
+        "settled_delta": -1
+      },
+      {
+        "matured_delta": -3,
+        "pair": "seed/r25/i10: fusion-torch vs legacy-ftl control",
+        "settled_delta": -7
+      },
+      {
+        "matured_delta": -1,
+        "pair": "seed/r25/i10: one-g-flip vs legacy-ftl control",
+        "settled_delta": -4
+      },
+      {
+        "matured_delta": -6,
+        "pair": "robotic/r11/i5: fusion-torch vs legacy-ftl control",
+        "settled_delta": -6
+      },
+      {
+        "matured_delta": -1,
+        "pair": "robotic/r11/i5: one-g-flip vs legacy-ftl control",
+        "settled_delta": -1
+      },
+      {
+        "matured_delta": -6,
+        "pair": "robotic/r11/i10: fusion-torch vs legacy-ftl control",
+        "settled_delta": -6
+      },
+      {
+        "matured_delta": -1,
+        "pair": "robotic/r11/i10: one-g-flip vs legacy-ftl control",
+        "settled_delta": -1
+      },
+      {
+        "matured_delta": -7,
+        "pair": "robotic/r25/i5: fusion-torch vs legacy-ftl control",
+        "settled_delta": -7
+      },
+      {
+        "matured_delta": -2,
+        "pair": "robotic/r25/i5: one-g-flip vs legacy-ftl control",
+        "settled_delta": -1
+      },
+      {
+        "matured_delta": -7,
+        "pair": "robotic/r25/i10: fusion-torch vs legacy-ftl control",
+        "settled_delta": -7
+      },
+      {
+        "matured_delta": -2,
+        "pair": "robotic/r25/i10: one-g-flip vs legacy-ftl control",
+        "settled_delta": -2
+      }
+    ],
+    "overlay": [
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation/r11 Ts 300 vs inf (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation/r11 Ts 300 vs inf (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation/r11 lambda default vs 0 (Ts=inf)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation/r11 lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation/r25 Ts 300 vs inf (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation/r25 Ts 300 vs inf (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation/r25 lambda default vs 0 (Ts=inf)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/generation/r25 lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/seed/r11 Ts 300 vs inf (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/seed/r11 Ts 300 vs inf (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/seed/r11 lambda default vs 0 (Ts=inf)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/seed/r11 lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/seed/r25 Ts 300 vs inf (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/seed/r25 Ts 300 vs inf (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/seed/r25 lambda default vs 0 (Ts=inf)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "fusion-torch/seed/r25 lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation/r11 Ts 300 vs inf (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation/r11 Ts 300 vs inf (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation/r11 lambda default vs 0 (Ts=inf)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation/r11 lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation/r25 Ts 300 vs inf (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation/r25 Ts 300 vs inf (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation/r25 lambda default vs 0 (Ts=inf)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/generation/r25 lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed/r11 Ts 300 vs inf (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed/r11 Ts 300 vs inf (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed/r11 lambda default vs 0 (Ts=inf)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed/r11 lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed/r25 Ts 300 vs inf (lambda=0)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed/r25 Ts 300 vs inf (lambda=def)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed/r25 lambda default vs 0 (Ts=inf)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "pair": "one-g-flip/seed/r25 lambda default vs 0 (Ts=300)",
+        "settled_delta": 0
+      }
+    ]
+  },
+  "parity_executions": 136,
+  "rows": [
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-legacy-ftl-generation-r11-i5",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "70d0fd05e6b2e2adf3428a8d8651a609d4b0c508ea0143d2ede2d973dcd506ba",
+      "matured": 6,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "legacy-ftl",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-legacy-ftl-generation-r11-i10",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "1eac41aad2c3adad2f4a3c9fd7c6162bdf56e9bfbcf43c5894457a19320129da",
+      "matured": 6,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "legacy-ftl",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-legacy-ftl-generation-r25-i5",
+      "events": {
+        "SETTLE": 7
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "7357de1fe9515330fc2ed0e5e7e9ff695570b5ac845a19110d3ef1a56d47d333",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "legacy-ftl",
+      "settled": 7
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-legacy-ftl-generation-r25-i10",
+      "events": {
+        "SETTLE": 7
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "d55c1d0d5a3c8221cbe63bddd7cca369fd139709cdb65f47dc72aaf1fa7fbded",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "legacy-ftl",
+      "settled": 7
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-legacy-ftl-seed-r11-i5",
+      "events": {
+        "SETTLE": 5
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "136133673d6c9a240631da8f0389270586e01e40048642403dcdf8f7cad16fb1",
+      "matured": 3,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "legacy-ftl",
+      "settled": 5
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-legacy-ftl-seed-r11-i10",
+      "events": {
+        "SETTLE": 5
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "6f535ac00469c86db6c8b735187a166d4b59b434dd8fb774ce1a434285bbe20b",
+      "matured": 3,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "legacy-ftl",
+      "settled": 5
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-legacy-ftl-seed-r25-i5",
+      "events": {
+        "SETTLE": 7
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "eb3aeb62c000707b0cfa6d8635fa24443a9a437deedba43a0f4a2744e52965a8",
+      "matured": 5,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "legacy-ftl",
+      "settled": 7
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-legacy-ftl-seed-r25-i10",
+      "events": {
+        "SETTLE": 7
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "3923668eb91fd00edff71d2bd82fd71f2b34a3f4405371e613db16127521aeb7",
+      "matured": 3,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "legacy-ftl",
+      "settled": 7
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-legacy-ftl-robotic-r11-i5",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "e30a8b24856b1b25d4d90a97032e5f4909cd13f7946df76aec55a27ed26dd581",
+      "matured": 6,
+      "max_leg_ly": 11,
+      "payload": "robotic",
+      "propulsion": "legacy-ftl",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-legacy-ftl-robotic-r11-i10",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "6b0c789836631a7d08f33e99fa1cf58dd6183faed54b7b7de498e848e61bb4f7",
+      "matured": 6,
+      "max_leg_ly": 11,
+      "payload": "robotic",
+      "propulsion": "legacy-ftl",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-legacy-ftl-robotic-r25-i5",
+      "events": {
+        "SETTLE": 7
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "ef2d4264f13743ee0cc57124565e67443cba6a9a629588225d78870a9f2d5cdb",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "payload": "robotic",
+      "propulsion": "legacy-ftl",
+      "settled": 7
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-legacy-ftl-robotic-r25-i10",
+      "events": {
+        "SETTLE": 7
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "a32ac3846c94dac8061ffbccd6cda200751491ec3ed2b3a39e9ce1b78e969a5f",
+      "matured": 7,
+      "max_leg_ly": 25,
+      "payload": "robotic",
+      "propulsion": "legacy-ftl",
+      "settled": 7
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-fusion-torch-generation-r11-i5",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-fusion-torch-generation-r11-i10",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-fusion-torch-generation-r25-i5",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-fusion-torch-generation-r25-i10",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-fusion-torch-seed-r11-i5",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-fusion-torch-seed-r11-i10",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-fusion-torch-seed-r25-i5",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-fusion-torch-seed-r25-i10",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-fusion-torch-robotic-r11-i5",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "robotic",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-fusion-torch-robotic-r11-i10",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "robotic",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-fusion-torch-robotic-r25-i5",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "robotic",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-fusion-torch-robotic-r25-i10",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "robotic",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-one-g-flip-generation-r11-i5",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-one-g-flip-generation-r11-i10",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-one-g-flip-generation-r25-i5",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-one-g-flip-generation-r25-i10",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-one-g-flip-seed-r11-i5",
+      "events": {
+        "SETTLE": 3
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "85af387ca91f7bf269c6f00814eba6a83e74505c9c3ebd3ec81b4969e583df7c",
+      "matured": 3,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 3
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-one-g-flip-seed-r11-i10",
+      "events": {
+        "SETTLE": 3
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "4f6f8c5d2679d13844a06998b252f6884a6d0bc9fd04cc8309cfb3802786e642",
+      "matured": 2,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 3
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-one-g-flip-seed-r25-i5",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "0839f26236d7c749eceaa5004f382293110dcea00399addde67cf845c8fed4d1",
+      "matured": 3,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "core-one-g-flip-seed-r25-i10",
+      "events": {
+        "SETTLE": 3
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "4f6f8c5d2679d13844a06998b252f6884a6d0bc9fd04cc8309cfb3802786e642",
+      "matured": 2,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 3
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-one-g-flip-robotic-r11-i5",
+      "events": {
+        "SETTLE": 5
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "217e430c261a1d97da11e9a42599618433587cb6f446b7cab161ca760d898c58",
+      "matured": 5,
+      "max_leg_ly": 11,
+      "payload": "robotic",
+      "propulsion": "one-g-flip",
+      "settled": 5
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-one-g-flip-robotic-r11-i10",
+      "events": {
+        "SETTLE": 5
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "91d30399c9b6aca08fa2d9b3e15dcbdb6567b4a202ad1cdd190944e0d1c4d2f6",
+      "matured": 5,
+      "max_leg_ly": 11,
+      "payload": "robotic",
+      "propulsion": "one-g-flip",
+      "settled": 5
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-one-g-flip-robotic-r25-i5",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "549e63eae9fcd431e8ad1388d3a71ca569204a06ffc2848e0362f2f5254d17b9",
+      "matured": 5,
+      "max_leg_ly": 25,
+      "payload": "robotic",
+      "propulsion": "one-g-flip",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "core-one-g-flip-robotic-r25-i10",
+      "events": {
+        "SETTLE": 5
+      },
+      "lambda": 0,
+      "launch_interval_years": 10,
+      "ledger_sha256": "91d30399c9b6aca08fa2d9b3e15dcbdb6567b4a202ad1cdd190944e0d1c4d2f6",
+      "matured": 5,
+      "max_leg_ly": 25,
+      "payload": "robotic",
+      "propulsion": "one-g-flip",
+      "settled": 5
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay-fusion-torch-generation-r11-ts300-lam0",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay-fusion-torch-generation-r11-ts300-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "overlay-fusion-torch-generation-r11-tsinf-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay-fusion-torch-generation-r25-ts300-lam0",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay-fusion-torch-generation-r25-ts300-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "overlay-fusion-torch-generation-r25-tsinf-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-fusion-torch-seed-r11-ts300-lam0",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-fusion-torch-seed-r11-ts300-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-fusion-torch-seed-r11-tsinf-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-fusion-torch-seed-r25-ts300-lam0",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-fusion-torch-seed-r25-ts300-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-fusion-torch-seed-r25-tsinf-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay-one-g-flip-generation-r11-ts300-lam0",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay-one-g-flip-generation-r11-ts300-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "overlay-one-g-flip-generation-r11-tsinf-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay-one-g-flip-generation-r25-ts300-lam0",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [],
+      "cell": "overlay-one-g-flip-generation-r25-ts300-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "overlay-one-g-flip-generation-r25-tsinf-lamdef",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "generation",
+      "propulsion": "one-g-flip",
+      "settled": 0
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-one-g-flip-seed-r11-ts300-lam0",
+      "events": {
+        "SETTLE": 3
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "85af387ca91f7bf269c6f00814eba6a83e74505c9c3ebd3ec81b4969e583df7c",
+      "matured": 3,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 3
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-one-g-flip-seed-r11-ts300-lamdef",
+      "events": {
+        "SETTLE": 3
+      },
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "85af387ca91f7bf269c6f00814eba6a83e74505c9c3ebd3ec81b4969e583df7c",
+      "matured": 3,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 3
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-one-g-flip-seed-r11-tsinf-lamdef",
+      "events": {
+        "SETTLE": 3
+      },
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "85af387ca91f7bf269c6f00814eba6a83e74505c9c3ebd3ec81b4969e583df7c",
+      "matured": 3,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 3
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-one-g-flip-seed-r25-ts300-lam0",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "0839f26236d7c749eceaa5004f382293110dcea00399addde67cf845c8fed4d1",
+      "matured": 3,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 6
+    },
+    {
+      "Ts": 300,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-one-g-flip-seed-r25-ts300-lamdef",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "0839f26236d7c749eceaa5004f382293110dcea00399addde67cf845c8fed4d1",
+      "matured": 3,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "overlay-one-g-flip-seed-r25-tsinf-lamdef",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "0839f26236d7c749eceaa5004f382293110dcea00399addde67cf845c8fed4d1",
+      "matured": 3,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "one-g-flip",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "bt-seed-beam-sail-r11-base",
+      "events": {
+        "FLYBY": 2,
+        "SHIP_LOST": 1
+      },
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "2bde79016e56154395ea5ace0f881af1f5187dea2c86af1c34adee60270e871b",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "beam-sail",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing",
+        "directed-panspermia"
+      ],
+      "cell": "bt-seed-beam-sail-r11-panspermia",
+      "events": {
+        "SETTLE": 2,
+        "SHIP_LOST": 1
+      },
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "0844613caf38b93a6b30743845dfd75a66f69435ce463448a9e6303f4003709c",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "seed",
+      "propulsion": "beam-sail",
+      "settled": 2
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing"
+      ],
+      "cell": "bt-seed-beam-sail-r25-base",
+      "events": {
+        "FLYBY": 2,
+        "SHIP_LOST": 1
+      },
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "2bde79016e56154395ea5ace0f881af1f5187dea2c86af1c34adee60270e871b",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "beam-sail",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "ai-childrearing",
+        "directed-panspermia"
+      ],
+      "cell": "bt-seed-beam-sail-r25-panspermia",
+      "events": {
+        "SETTLE": 2,
+        "SHIP_LOST": 1
+      },
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "0844613caf38b93a6b30743845dfd75a66f69435ce463448a9e6303f4003709c",
+      "matured": 0,
+      "max_leg_ly": 25,
+      "payload": "seed",
+      "propulsion": "beam-sail",
+      "settled": 2
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "bt-generation-fusion-torch-r11-base",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [
+        "artificial-gravity"
+      ],
+      "cell": "bt-generation-fusion-torch-r11-ag",
+      "events": {},
+      "lambda": "payload-default",
+      "launch_interval_years": 5,
+      "ledger_sha256": "9b228ca7951b1003dd156b9c9044966c6c074b5756ddbabc999e98896e533c1e",
+      "matured": 0,
+      "max_leg_ly": 11,
+      "payload": "generation",
+      "propulsion": "fusion-torch",
+      "settled": 0
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "control-reference",
+      "events": {
+        "SETTLE": 6
+      },
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "6109353cadfe06153438eecba0b02d97f368010b374be919b480ad6a244730d2",
+      "matured": 6,
+      "max_leg_ly": 11,
+      "payload": "legacy-unspecified",
+      "propulsion": "legacy-ftl",
+      "settled": 6
+    },
+    {
+      "Ts": null,
+      "breakthroughs": [],
+      "cell": "control-zero-range",
+      "events": {},
+      "lambda": 0,
+      "launch_interval_years": 5,
+      "ledger_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+      "matured": 0,
+      "max_leg_ly": 0,
+      "payload": "legacy-unspecified",
+      "propulsion": "legacy-ftl",
+      "settled": 0
+    }
+  ],
+  "schema": "public.world-systems.r23-doe.v1",
+  "status": "R23_DOE_PASS"
+}
