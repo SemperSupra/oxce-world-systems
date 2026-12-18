@@ -134,8 +134,28 @@ func TestFailClosed(t *testing.T) {
 	}{
 		{"incompatible", func(i *Input) { i.Propulsion, i.Payload, i.Speed = "chem-ion", "generation", 0 }, "INCOMPATIBLE"},
 		{"not viable", func(i *Input) { i.Propulsion, i.Payload, i.Speed = "fusion-torch", "seed", 0 }, "NOT_VIABLE"},
-		{"meme slice2", func(i *Input) { i.Payload = "meme" }, "NOT_RUN in slice 1"},
-		{"tech slice2", func(i *Input) { i.TechMode = "emergent" }, "NOT_RUN in slice 1"},
+		{"meme not run", func(i *Input) { i.Payload = "meme" }, "NOT_RUN"},
+		{"unknown tech mode", func(i *Input) { i.TechMode = "warp" }, "unknown tech_mode"},
+		{"scheduled needs sched mode", func(i *Input) {
+			i.TechMode = "emergent"
+			i.Scheduled = []SchedEntry{{Node: "hibernation-torpor", Year: 2401, Scope: "origin"}}
+		}, "scheduled_unlocks require"},
+		{"scheduled under tech off", func(i *Input) {
+			i.Scheduled = []SchedEntry{{Node: "hibernation-torpor", Year: 2401, Scope: "origin"}}
+		}, "scheduled_unlocks require"},
+		{"exclusive pre-unlocked set", func(i *Input) {
+			i.TechMode = "emergent"
+			i.Toggles = []string{"longevity", "mind-uploading"}
+		}, "mutually exclusive"},
+		{"scheduled disabled tier", func(i *Input) {
+			i.TechMode = "scheduled"
+			i.TechTiers = &[]string{"T1"}
+			i.Scheduled = []SchedEntry{{Node: "genome-vault-synthesis", Year: 2401, Scope: "origin"}}
+		}, "disabled tier"},
+		{"scheduled nonexistent colony", func(i *Input) {
+			i.TechMode = "scheduled"
+			i.Scheduled = []SchedEntry{{Node: "hibernation-torpor", Year: 2401, Scope: "colony:NOPE"}}
+		}, "nonexistent colony"},
 		{"unknown toggle", func(i *Input) { i.Toggles = []string{"warp-drive"} }, "unknown breakthrough"},
 	}
 	for _, c := range cases {
@@ -170,7 +190,7 @@ func TestExpiryEvents(t *testing.T) {
 	}
 	// re-settlement: SOL is re-founded by A and reaches generation 3
 	maxGen := 0
-	for _, c := range r.Colonies {
+	for _, c := range r.Colonies.([]Colony) {
 		if c.ID == "SOL" && c.Generation > maxGen {
 			maxGen = c.Generation
 		}
@@ -239,5 +259,146 @@ func TestZeroGContextMultiplier(t *testing.T) {
 	ag := mk([]string{"artificial-gravity"})
 	if ag.Settled != 1 {
 		t.Fatalf("with artificial-gravity: settled %d want 1", ag.Settled)
+	}
+}
+
+func techInput(g Geometry) Input {
+	in := referenceInput(g)
+	in.Payload = "generation"
+	return in
+}
+
+func findUnlock(r Result, colony, node, cause string) *Event {
+	for i, e := range r.Events {
+		if e.Type == "TECH_UNLOCK" && e.Colony == colony && e.Node == node && e.Cause == cause {
+			return &r.Events[i]
+		}
+	}
+	return nil
+}
+
+func TestTechJitterVector(t *testing.T) {
+	if got := jitterU(0, "SOL", "hibernation-torpor"); math.Abs(got-0.3886864583322547) > 1e-15 {
+		t.Fatalf("jitterU SOL/torpor = %v", got)
+	}
+	if got := jitterU(7, "A", "genome-vault-synthesis"); math.Abs(got-0.5283379445967216) > 1e-15 {
+		t.Fatalf("jitterU A/gvs = %v", got)
+	}
+}
+
+func TestTechEmergentUnlockTiming(t *testing.T) {
+	in := techInput(loadGeom(t))
+	in.TechMode = "emergent"
+	in.TechTiers = &[]string{"T1"}
+	in.ResearchRate = fptr(10)
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(Result)
+	ev := findUnlock(r, "SOL", "hibernation-torpor", "emergent")
+	if ev == nil || *ev.At != 2410 {
+		t.Fatalf("SOL torpor emergent unlock = %v, want at 2410", ev)
+	}
+	if findUnlock(r, "SOL", "closed-loop-ecosystem", "emergent") == nil {
+		t.Fatal("SOL closed-loop-ecosystem emergent unlock missing")
+	}
+	// jitter (seed 0) lowers torpor cost for SOL to ~88.87: at rate 9 the
+	// unlock lands at 2410 with jitter, 2420 without.
+	in.ResearchRate = fptr(9)
+	res2, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev := findUnlock(res2.(Result), "SOL", "hibernation-torpor", "emergent"); ev == nil || *ev.At != 2420 {
+		t.Fatalf("no-jitter rr9 unlock = %v, want 2420", ev)
+	}
+	in.Jitter = true
+	res3, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev := findUnlock(res3.(Result), "SOL", "hibernation-torpor", "emergent"); ev == nil || *ev.At != 2410 {
+		t.Fatalf("jitter rr9 unlock = %v, want 2410", ev)
+	}
+}
+
+func TestTechScheduledDiffusionAndVoid(t *testing.T) {
+	in := techInput(loadGeom(t))
+	in.TechMode = "scheduled"
+	in.Scheduled = []SchedEntry{{Node: "genome-vault-synthesis", Year: 2401, Scope: "origin"}}
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(Result)
+	if ev := findUnlock(r, "SOL", "genome-vault-synthesis", "scheduled"); ev == nil || *ev.At != 2401 {
+		t.Fatalf("scheduled unlock = %v, want at 2401", ev)
+	}
+	// A receives at 2401 + 10 ly / c = 2411, activates on maturation (2420).
+	var recv *Event
+	for i, e := range r.Events {
+		if e.Type == "TECH_RECEIVE" && e.From == "SOL" && e.To == "A" && e.Node == "genome-vault-synthesis" {
+			recv = &r.Events[i]
+		}
+	}
+	if recv == nil || *recv.Arrive != 2411 {
+		t.Fatalf("TECH_RECEIVE SOL->A = %v, want arrive 2411", recv)
+	}
+	if ev := findUnlock(r, "A", "genome-vault-synthesis", "transfer"); ev == nil || *ev.At != 2420 {
+		t.Fatalf("A transfer unlock = %v, want at 2420", ev)
+	}
+	// exclusivity: mind-uploading after longevity is void, no ledger event.
+	in.Scheduled = []SchedEntry{
+		{Node: "longevity", Year: 2401, Scope: "origin"},
+		{Node: "mind-uploading", Year: 2402, Scope: "origin"},
+	}
+	res2, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r2 := res2.(Result)
+	wantWarn := "SCHEDULED_VOID mind-uploading year=2402.000000 scope=origin"
+	found := false
+	for _, w := range r2.Warnings {
+		if w == wantWarn {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("warnings = %v, want %q", r2.Warnings, wantWarn)
+	}
+	if findUnlock(r2, "SOL", "mind-uploading", "scheduled") != nil {
+		t.Fatal("mind-uploading unlocked despite exclusivity")
+	}
+}
+
+func TestTechLossOnExpire(t *testing.T) {
+	in := techInput(loadGeom(t))
+	in.TechMode = "scheduled"
+	in.Ts = fptr(25)
+	in.Scheduled = []SchedEntry{{Node: "hibernation-torpor", Year: 2401, Scope: "origin"}}
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(Result)
+	cols, ok := r.Colonies.([]ColonyTech)
+	if !ok {
+		t.Fatalf("colonies type %T, want []ColonyTech", r.Colonies)
+	}
+	for _, c := range cols {
+		if c.ID == "SOL" && c.Generation == 1 && len(c.TechUnlocked) != 0 {
+			t.Fatalf("expired SOL gen1 kept tech %v", c.TechUnlocked)
+		}
+	}
+	inherit := false
+	for _, e := range r.Events {
+		if e.Type == "TECH_UNLOCK" && e.Cause == "inheritance" && e.Node == "hibernation-torpor" {
+			inherit = true
+		}
+	}
+	if !inherit {
+		t.Fatal("no inheritance unlock for hibernation-torpor")
 	}
 }

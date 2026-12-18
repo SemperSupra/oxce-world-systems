@@ -2,7 +2,7 @@
 """Unit tests for the R23 Python oracle (mirrors cmd/expansion tests)."""
 import json, math, unittest
 from pathlib import Path
-from oracle import compute, failure_u, travel_time
+from oracle import compute, failure_u, jitter_u, travel_time
 
 HERE = Path(__file__).resolve().parent
 PROFS = json.loads((HERE / "profiles.json").read_text())
@@ -53,10 +53,23 @@ class TestR23Oracle(unittest.TestCase):
             compute(ref_input(propulsion_profile="chem-ion", payload_profile="generation", speed_c=0), PROFS)
         with self.assertRaisesRegex(ValueError, "NOT_VIABLE"):
             compute(ref_input(propulsion_profile="fusion-torch", payload_profile="seed", speed_c=0), PROFS)
-        with self.assertRaisesRegex(ValueError, "NOT_RUN in slice 1"):
+        with self.assertRaisesRegex(ValueError, "NOT_RUN"):
             compute(ref_input(payload_profile="meme"), PROFS)
-        with self.assertRaisesRegex(ValueError, "NOT_RUN in slice 1"):
-            compute(ref_input(tech_mode="emergent"), PROFS)
+        with self.assertRaisesRegex(ValueError, "unknown tech_mode"):
+            compute(ref_input(tech_mode="warp"), PROFS)
+        with self.assertRaisesRegex(ValueError, "scheduled_unlocks require"):
+            compute(ref_input(tech_mode="emergent",
+                              scheduled_unlocks=[{"node": "hibernation-torpor", "year": 2401, "scope": "origin"}]), PROFS)
+        with self.assertRaisesRegex(ValueError, "scheduled_unlocks require"):
+            compute(ref_input(scheduled_unlocks=[{"node": "hibernation-torpor", "year": 2401, "scope": "origin"}]), PROFS)
+        with self.assertRaisesRegex(ValueError, "mutually exclusive"):
+            compute(ref_input(tech_mode="emergent", breakthroughs=["longevity", "mind-uploading"]), PROFS)
+        with self.assertRaisesRegex(ValueError, "disabled tier"):
+            compute(ref_input(tech_mode="scheduled", tech_tiers_enabled=["T1"],
+                              scheduled_unlocks=[{"node": "genome-vault-synthesis", "year": 2401, "scope": "origin"}]), PROFS)
+        with self.assertRaisesRegex(ValueError, "nonexistent colony"):
+            compute(ref_input(tech_mode="scheduled",
+                              scheduled_unlocks=[{"node": "hibernation-torpor", "year": 2401, "scope": "colony:NOPE"}]), PROFS)
 
     def test_expiry_events(self):
         out = compute(ref_input(payload_profile="generation", settlement_lifetime_years=25), PROFS)
@@ -84,3 +97,54 @@ class TestR23Oracle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+def tech_input(**kw):
+    sc = ref_input(payload_profile="generation")
+    sc.update(kw)
+    return sc
+
+def find_unlock(out, colony, node, cause):
+    for e in out["events"]:
+        if e["type"] == "TECH_UNLOCK" and e["colony"] == colony and e["node"] == node and e["cause"] == cause:
+            return e
+    return None
+
+class TestR23TechTree(unittest.TestCase):
+    def test_jitter_vector(self):
+        self.assertAlmostEqual(jitter_u(0, "SOL", "hibernation-torpor"), 0.3886864583322547, delta=1e-15)
+        self.assertAlmostEqual(jitter_u(7, "A", "genome-vault-synthesis"), 0.5283379445967216, delta=1e-15)
+
+    def test_emergent_unlock_timing(self):
+        out = compute(tech_input(tech_mode="emergent", tech_tiers_enabled=["T1"], research_rate=10), PROFS)
+        ev = find_unlock(out, "SOL", "hibernation-torpor", "emergent")
+        self.assertIsNotNone(ev)
+        self.assertEqual(ev["at"], 2410)
+        self.assertIsNotNone(find_unlock(out, "SOL", "closed-loop-ecosystem", "emergent"))
+        out = compute(tech_input(tech_mode="emergent", tech_tiers_enabled=["T1"], research_rate=9), PROFS)
+        self.assertEqual(find_unlock(out, "SOL", "hibernation-torpor", "emergent")["at"], 2420)
+        out = compute(tech_input(tech_mode="emergent", tech_tiers_enabled=["T1"], research_rate=9,
+                                 tech_jitter=True), PROFS)
+        self.assertEqual(find_unlock(out, "SOL", "hibernation-torpor", "emergent")["at"], 2410)
+
+    def test_scheduled_diffusion_and_void(self):
+        out = compute(tech_input(tech_mode="scheduled",
+                                 scheduled_unlocks=[{"node": "genome-vault-synthesis", "year": 2401, "scope": "origin"}]), PROFS)
+        self.assertEqual(find_unlock(out, "SOL", "genome-vault-synthesis", "scheduled")["at"], 2401)
+        recv = next(e for e in out["events"] if e["type"] == "TECH_RECEIVE" and e["from"] == "SOL"
+                    and e["to"] == "A" and e["node"] == "genome-vault-synthesis")
+        self.assertEqual(recv["arrive"], 2411)
+        self.assertEqual(find_unlock(out, "A", "genome-vault-synthesis", "transfer")["at"], 2420)
+        out = compute(tech_input(tech_mode="scheduled",
+                                 scheduled_unlocks=[{"node": "longevity", "year": 2401, "scope": "origin"},
+                                                    {"node": "mind-uploading", "year": 2402, "scope": "origin"}]), PROFS)
+        self.assertIn("SCHEDULED_VOID mind-uploading year=2402.000000 scope=origin", out["warnings"])
+        self.assertIsNone(find_unlock(out, "SOL", "mind-uploading", "scheduled"))
+
+    def test_tech_loss_on_expire(self):
+        out = compute(tech_input(tech_mode="scheduled", settlement_lifetime_years=25,
+                                 scheduled_unlocks=[{"node": "hibernation-torpor", "year": 2401, "scope": "origin"}]), PROFS)
+        sol1 = next(c for c in out["colonies"] if c["id"] == "SOL" and c["generation"] == 1)
+        self.assertEqual(sol1["tech_unlocked"], [])
+        self.assertIsNotNone(find_unlock(out, "A", "hibernation-torpor", "inheritance") or
+                             next((e for e in out["events"] if e["type"] == "TECH_UNLOCK"
+                                   and e["cause"] == "inheritance" and e["node"] == "hibernation-torpor"), None))
