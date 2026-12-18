@@ -181,7 +181,7 @@ There is no ship. The event vocabulary changes:
 - `TRANSMIT` replaces `DEPART`: origin, target, depart year.
 - `RECEIVE` at exactly `depart + distance / c` — propagation is 1 c under
   **every** propulsion profile, including `legacy-ftl` (FTL communication
-  would be a separate fictional toggle; see §8).
+  would be a separate fictional toggle; see §11).
 - `ADOPT` at `RECEIVE + adoption lag`, **only if the admission test passes**:
   admission = receiver capability, the Landis motivation-P / settleable
   fraction *f* read in reverse. A failed admission produces a `REJECTED`
@@ -481,6 +481,13 @@ instead of parsing this README. Top-level keys: `schema`, `title`,
 - `worked_examples[]` — §2.1's examples in machine form (leg, profile,
   payload, instant vs profile years, phase breakdown).
 - `backward_compatibility` — the §6.5 reference cell and expected result.
+- `tech_tree` — the §10 model: tier definitions and the scenario tier
+  switch, `nodes[]` (id, tier, class, prerequisites, cost — the DAG),
+  research rate rule and per-payload multipliers, per-colony state rules
+  (inheritance, diffusion, tech loss, divergence incl. the exclusivity
+  pair), the EMERGENT and SCHEDULED regimes and the stochastic option,
+  engine hooks (input additions, event types, processing order), and the
+  paired-run measurement protocol.
 
 Consistency rule: every profile or breakthrough named in this README appears
 in `profiles.json` and vice versa. `validate_profiles.py` in this directory
@@ -489,7 +496,150 @@ reference resolution, and the worked-example arithmetic; the PR that
 introduces this design ran it, and any later edit to either file must re-run
 it.
 
-## 10. NOT_COVERED / open questions
+## 10. Tech tree — technology development over time, unevenly distributed
+
+### 10.1 Status: a NOVEL extension, labelled as such
+Everything in §§2–6 calibrates against, or is at least consistent with, the
+published settlement literature. This section does not. The 2026-12-18
+research survey found **no published settlement model with endogenous
+technological change**: published models freeze technology at first launch
+(Wright et al. 2014 state this explicitly as a conservatism). The tech tree
+is therefore a **design proposal, not a published paradigm**. Its methodology
+anchors are borrowed from outside settlement modelling: innovation-diffusion
+models (Bass 1969; Rogers' diffusion of innovations — adoption accumulating
+along S-curves through a population) and the game tech-tree precedent as a
+genre (DAG-structured research trees in the Civilization lineage, where
+prerequisites, costs and unlock effects are the whole vocabulary — the same
+precedent-research method this portfolio's R7 workcell applied to game
+mechanics). Assertion tier: proposal. Nothing produced with the tree on may
+be cited as literature-consistent.
+
+### 10.2 Structure: the breakthrough catalog becomes a DAG
+Each breakthrough of §4 is a node. A node carries: its **tier** (T1 =
+NEAR-TERM breakthroughs / REALISTIC propulsion, T2 = SPECULATIVE /
+ADVANCED-SPECULATIVE, T3 = FICTIONAL / HYPOTHETICAL-FICTIONAL — one tier
+vocabulary across all three catalogs), **prerequisites**, a **research cost**
+in points (ASSUMED magnitudes: one point ≈ one mature colony-year of
+research at the base rate), and **unlock effects**, which are exactly the
+`changes` text of its §4 entry — the tree adds *when and where* a
+breakthrough exists, never a second definition of what it does.
+
+A scenario selects tiers with `tech_tiers_enabled[]`: realistic-only is
+`[T1]`; admitting fictional breakthroughs is `[T1, T2, T3]`. Nodes in
+disabled tiers cannot unlock, transfer, or be scheduled. One switch, whole
+posture.
+
+| node | tier | cost | prerequisites |
+|---|---|---|---|
+| hibernation-torpor | T1 | 100 | — |
+| closed-loop-ecosystem | T1 | 150 | — |
+| artificial-gravity | T2 | 200 | — |
+| ectogenesis | T2 | 300 | — |
+| ai-childrearing | T2 | 400 | — |
+| genome-vault-synthesis | T2 | 500 | — |
+| radiation-hardening | T2 | 600 | genome-vault-synthesis |
+| directed-panspermia | T2 | 650 | genome-vault-synthesis |
+| synbio-bootstrap | T2 | 700 | ectogenesis, genome-vault-synthesis |
+| longevity | T2 | 800 | genome-vault-synthesis |
+| self-repairing-materials | T2 | 900 | synbio-bootstrap |
+| mind-uploading | T2 | 1,500 | ai-childrearing, longevity |
+| inertial-damping | T3 | 5,000 | — (fictional root: deliberately not grown from the physical tree) |
+
+### 10.3 Per-colony state: uneven development is the default
+Technology is **per-colony state in the ledger**, not a scenario global.
+Each colony record gains `tech_unlocked[]` and a research accrual account.
+
+- **Accrual.** A colony accrues research only after maturation, at
+  `base_rate (1.0 pt/yr, ASSUMED) × payload multiplier` (generation 1.0,
+  sleeper 1.0, seed 0.5, robotic 2.0, cyborg 1.5 — ASSUMED; meme has no
+  colonies and does not discover). A colony researches one node at a time:
+  the lowest-cost available node (ties by node id). Because colonies mature
+  at different times and accrue at different rates, **they unlock at
+  different times by construction** — uneven distribution needs no special
+  mechanism; uniformity would.
+- **Inheritance.** A ship carries its launching colony's unlocked set at
+  departure; the daughter colony starts with it (`TECH_UNLOCK`,
+  cause=inheritance). The frontier's tech state is the union of its
+  parents' histories, not the origin's present.
+- **Diffusion.** On unlock, a colony sends the node to every neighbour on
+  the settled-route graph (`TECH_SEND`); it arrives at send + distance / c
+  (`TECH_RECEIVE`) — knowledge travels at exactly light speed whatever the
+  ships do, reusing the meme payload's transmission semantics (§3.6). The
+  receiver must be mature; if its prerequisites are unmet, the node is held
+  **latent** and activates when they complete. Transfer costs the receiver
+  nothing: diffusion is how a rich core lifts a poor frontier, at light-lag.
+- **Tech loss.** On colony `EXPIRE` (finite Ts, §6.4) its unlocked set dies
+  with it. Knowledge survives only where it was already transferred or
+  carried. A system re-settled later starts from its new launcher's set —
+  it can be re-settled *behind* where it died. Tech loss is what makes Ts
+  bite twice.
+- **Divergence.** Two mechanisms, both scenario-visible: (a) *mutual
+  exclusion* — `longevity` and `mind-uploading` are a per-colony exclusive
+  pair (ASSUMED design choice: biological-continuity vs substrate
+  commitment; inherited by descendants; diffusion cannot transfer an
+  excluded node into a committed colony); (b) *local adaptation* —
+  scenario-declared `local_cost_modifiers[]` keyed on R20/R21 envelope
+  fields (mechanism specified in `profiles.json`; no defaults — e.g. a
+  scenario *may* halve radiation-hardening's cost at high-radiation
+  worlds).
+
+### 10.4 Two discovery regimes
+- **EMERGENT:** accrual against cost, as above. Deterministic given rates
+  and inputs; no draws in the default configuration.
+- **SCHEDULED / SCENARIO:** `scheduled_unlocks[]` pins a node to a year and
+  a scope (`origin`, `all-mature`, or one colony), ignoring cost and
+  prerequisites — the author's "what if inertial damping arrives in 2450?"
+  lever. Ledger `TECH_UNLOCK` carries `cause=scheduled`, so a receipt
+  always shows which regime produced an unlock. Tier gating still applies:
+  scheduling a disabled-tier node fails closed.
+- **Stochastic option (default OFF):** discovery jitter scales each
+  colony-node cost by `(0.5 + u)`, with `u` from §6.3's draw discipline
+  (key = `colony|node|scenario_seed`). Deterministic across Go/Python by
+  the same integer specification — seeded draws, exactly as R22's parameter
+  draws are seeded. Off by default: this portfolio's DOE style prefers
+  exact factorial semantics.
+
+### 10.5 Engine hooks and backward compatibility
+Input schema v2 gains `tech_mode` (`off | emergent | scheduled | both`),
+`tech_tiers_enabled[]`, `research_rate`, `scheduled_unlocks[]`, optional
+`research_priority[]`. New ledger events: `TECH_UNLOCK` (cause ∈ emergent,
+scheduled, transfer, inheritance), `TECH_SEND`, `TECH_RECEIVE`. Processing
+order at each scheduler step is fixed: (1) arrivals, including TECH_RECEIVE
+activations; (2) EXPIRE; (3) accrual advance and emergent unlocks in
+(cost, node id) order, emitting TECH_SEND; (4) scheduled unlocks due;
+(5) R18 launch selection, unchanged. A launch therefore uses the tech state
+as of its departure step — an unlock at step *t* affects ships departing at
+*t*, never ships already in flight (their carried set was fixed at their
+departure).
+
+**Backward compatibility holds:** with `tech_mode = off` the engine emits
+no TECH_* events and no colony tech fields, and the §6.5 acceptance test is
+unchanged. Authors who want fixed technology *with* the fields present use
+a flat tree (all enabled nodes pre-unlocked at the origin at start_year).
+
+### 10.6 Measuring impact: paired runs, and the viewer
+The analysis method is the **paired run**: identical scenario (geometry,
+factors, scenario seed) with the tree off vs on — or one node/tier subset
+toggled — reporting deltas in settled and matured counts at horizon, front
+speed (maximum origin distance settled over time; the series goes in the
+data bundle, summarised as distance settled by horizon and the years the
+front first reaches 10 and 25 ly), and milestone years (first daughter
+launch, first EXPIRE, per-target arrival deltas). A node with no delta on
+any metric is reported as no-effect, not omitted — a breakthrough that
+changes nothing is a finding. §7's DOE gains a tech arm when the tree is
+implemented: the core grid's generation × fusion-torch cells re-run with
+the tree on (emergent, T1+T2) as the first paired comparison; sizing that
+arm belongs to the implementation slice, not this design.
+
+Viewer implication (extends §8): `TECH_UNLOCK` events appear in the event
+feed with their cause, and playback is *stateful* — routes drawn after an
+unlock use the new constraints from that year onward, so a breakthrough
+visibly changes the map's subsequent behaviour mid-playback (a colony that
+unlocks radiation-hardening starts launching longer legs in a different
+colour state). The data bundle v2 must carry each colony's unlock timeline
+so the viewer applies the right constraint set at the scrubber year.
+
+## 11. NOT_COVERED / open questions
 
 - **Biopunk source merge (open, Mark's):** the biopunk solar-system
   breakthrough list behind the seed-payload discussion is not in Paco's
@@ -519,7 +669,10 @@ it.
 - **Per-destination industrial capacity** (R22's own noted gap) and
   indigenous-ecosystem stewardship: unchanged by this design; admission
   policies remain R22's.
-- **Tech change over time:** the survey found no published model with
-  endogenous technological improvement, and R23 does not invent one:
-  profiles are fixed per scenario in v1. A tech-growth axis would be
-  novel, labelled as such, and is not in this design.
+- **Tech change beyond the §10 tree:** the tree models *which breakthroughs
+  a colony has*, with fixed profile parameters underneath. Not covered:
+  continuous improvement of a profile's own numbers over time (a fusion
+  drive getting faster across centuries), and economic or demographic
+  drivers of the research rate itself (the rate is a scenario parameter
+  with per-payload multipliers, not an outcome). §10 is labelled novel;
+  these would be novel squared.
