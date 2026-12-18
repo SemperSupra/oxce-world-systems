@@ -44,7 +44,7 @@ jobs:
           cmp "$RUNNER_TEMP/r23-receipt.json" "$RUNNER_TEMP/r23-replay.json"
           cmp "$RUNNER_TEMP/r23-receipt.json" results.json
           echo R23_DOE_PARITY_REPLAY_PASS
-      - name: Execute 29 paired DOE v2 cells (slice 2: horizon + tech tree)
+      - name: "Execute 29 paired DOE v2 cells (slice 2: horizon + tech tree)"
         shell: bash
         run: |
           set -euo pipefail
