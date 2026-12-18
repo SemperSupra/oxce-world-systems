@@ -208,7 +208,7 @@ which interaction-matrix cells flip because of it. Full text in
 | `artificial-gravity` | Artificial Gravity | SPECULATIVE | Removes the ~0 g cruise failure penalty for `generation`. Flips generation × fusion-torch CONSTRAINED → OK. |
 | `ectogenesis` | Ectogenesis / Artificial Wombs | SPECULATIVE | Seed: removes gestation failure mode. Generation: maturation × 0.75. |
 | `closed-loop-ecosystem` | Engineered Closed-Loop Ecosystems | NEAR-TERM | Generation failure × 0.5, suggested Ts × 2. No cell flips (time binds first). |
-| `radiation-hardening` | Radiation-Hardened Biology | SPECULATIVE | Cruise caps: generation 0.1 → 0.5 c, sleeper 0.2 → 0.8 c. Flips sleeper × relativistic-cruise CONSTRAINED → OK; raises generation's derived cap on relativistic-cruise to 0.5 c. |
+| `radiation-hardening` | Radiation-Hardened Biology | SPECULATIVE | Cruise caps: generation 0.1 → 0.5 c, sleeper 0.2 → 0.8 c. Flips sleeper × relativistic-cruise and both biological × one-g-flip cells CONSTRAINED → OK; raises generation's derived cap on relativistic-cruise to 0.5 c. |
 | `longevity` | Longevity / Anti-Aging | SPECULATIVE | Generation transit cap 500 → 5,000 yr, Ts default × 2, failure × 0.75. Does **not** flip generation × chem-ion (110,000 yr still binds). |
 | `hibernation-torpor` | Hibernation / Torpor | NEAR-TERM | Viability gate for `sleeper`. Sleeper failure × 0.5. |
 | `genome-vault-synthesis` | Genome Vaults + On-Demand Synthesis | SPECULATIVE | Seed carries data, not embryos: transit cap 100,000 yr → unbounded. Flips seed × chem-ion CONSTRAINED → OK. |
@@ -268,8 +268,8 @@ applied in order:
 
 | payload ↓ / propulsion → | chem-ion | fusion-torch | beam-sail | one-g-flip | relativistic-cruise | legacy-ftl |
 |---|---|---|---|---|---|---|
-| generation | INCOMPATIBLE | CONSTRAINED → OK w/ artificial-gravity | INCOMPATIBLE | OK | CONSTRAINED (derived 0.1 c; 0.5 c w/ radiation-hardening) | OK (fictional) |
-| sleeper | INCOMPATIBLE | OK | INCOMPATIBLE | OK | CONSTRAINED (derived 0.2 c) → OK w/ radiation-hardening | OK (fictional) |
+| generation | INCOMPATIBLE | CONSTRAINED → OK w/ artificial-gravity | INCOMPATIBLE | CONSTRAINED (derived 0.1 c) → OK w/ radiation-hardening | CONSTRAINED (derived 0.1 c; 0.5 c w/ radiation-hardening) | OK (fictional) |
+| sleeper | INCOMPATIBLE | OK | INCOMPATIBLE | CONSTRAINED (derived 0.2 c) → OK w/ radiation-hardening | CONSTRAINED (derived 0.2 c) → OK w/ radiation-hardening | OK (fictional) |
 | seed | CONSTRAINED → OK w/ genome-vault-synthesis | OK | CONSTRAINED → OK w/ directed-panspermia | OK | OK | OK (fictional) |
 | robotic | OK | OK | CONSTRAINED (micro-variant only) | OK | OK | OK (fictional) |
 | cyborg | INCOMPATIBLE | OK | INCOMPATIBLE → CONSTRAINED w/ mind-uploading | OK | CONSTRAINED (derived 0.5 c) | OK (fictional) |
@@ -405,7 +405,7 @@ experimental variables: seed cells run with `ai-childrearing` on (§3.3).
 
 - **Core grid (profile effect, λ = 0, Ts = ∞):** propulsion {legacy-ftl
   (control), fusion-torch, one-g-flip} × payload {generation, seed, robotic}
-  × range {11, 25} × interval {5, 10} = 3 × 3 × 2 × 2 = **72 cells**.
+  × range {11, 25} × interval {5, 10} = 3 × 3 × 2 × 2 = **36 cells**.
 - **Lifetime/failure overlay:** (fusion-torch, one-g-flip) × (generation,
   seed) × range {11, 25} × interval {5} = 8 base combinations × Ts {300, ∞}
   × λ {0, payload default} = 32 runs, of which the 8 with Ts = ∞ and λ = 0
@@ -417,7 +417,7 @@ experimental variables: seed cells run with `ai-childrearing` on (§3.3).
 - **Controls:** the §6.5 reference cell (byte-exact) and a zero-range cell
   (settles 0), both mandatory. **2 cells.**
 
-Total: 72 + 24 + 6 + 2 = **104 scenario cells** (208 executions as parity
+Total: 36 + 24 + 6 + 2 = **68 scenario cells** (136 executions as parity
 pairs) — the same order as R19's 432 and well inside R22's 1,584 precedent.
 Relativistic-cruise, sleeper, cyborg and meme enter in slice 2; meme in
 particular needs the §3.6 event vocabulary implemented and reviewed
