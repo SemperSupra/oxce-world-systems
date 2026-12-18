@@ -1,0 +1,57 @@
+name: World Systems R27 polities DOE
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r27/**'
+      - 'rdte/world-systems/r24/**'
+      - '.github/workflows/world-systems-r27.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Independent Go/Python contract controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r27
+          python3 validate_polities.py
+          cd ../r24
+          go test -count=1 ./...
+          go vet ./...
+          python3 test_oracle.py
+          python3 -m py_compile oracle.py doe.py test_oracle.py validate_sol.py ../r27/doe_polities.py
+          echo R27_CONTRACT_NEGATIVE_CONTROLS_PASS
+  factorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Execute reduction gates and Arm A paired cells
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r24
+          go build -o "$RUNNER_TEMP/r27-go" ./cmd/sol
+          cd ../r27
+          python3 doe_polities.py --go "$RUNNER_TEMP/r27-go" --out "$RUNNER_TEMP/r27-receipt.json"
+          python3 doe_polities.py --go "$RUNNER_TEMP/r27-go" --out "$RUNNER_TEMP/r27-replay.json"
+          cmp "$RUNNER_TEMP/r27-receipt.json" "$RUNNER_TEMP/r27-replay.json"
+          cmp "$RUNNER_TEMP/r27-receipt.json" results-polities.json
+          echo R27_DOE_PARITY_REPLAY_PASS
+      - name: Short-lived public synthetic receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r27-synthetic-polities
+          retention-days: 3
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/r27-*.json

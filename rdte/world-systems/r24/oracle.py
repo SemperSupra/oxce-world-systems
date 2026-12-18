@@ -33,6 +33,12 @@ def draw_u(seed, key):
 def failure_u(seed, frm, to, depart):
     return draw_u(seed, frm + "|" + to + "|" + format(depart, ".6f"))
 
+# R27 slice 1 (polities in the Sol engine): the export-control threshold of
+# polities.json political_traits[diffusion_policy].guarded
+# (export_control_relations_threshold), pinned here as R24 pinned its
+# ASSUMED constants in model.json.
+EXPORT_CONTROL_THRESHOLD = -0.25
+
 class Fixture:
     """sol.json + model.json, resolved into leg/tech tables."""
     def __init__(self, sol, model):
@@ -177,7 +183,7 @@ def payload_lag(rule, base):
     raise ValueError("unknown lag rule " + rule)
 
 
-def compute(inp, fx):
+def compute(inp, fx, polities_data=None):
     inp = dict(inp)
     tm = fx.model["time"]
     start = float(inp.get("start_year", tm["start_year"]))
@@ -222,6 +228,95 @@ def compute(inp, fx):
     if not (math.isfinite(end) and end >= start):
         raise ValueError("invalid horizon")
 
+    # --- R27 slice 1: founding polities (design: r27 README sections 2, 3.2,
+    # 6; polities.json). Polity layer is OFF unless polity_mode == "on".
+    # Slice 1 scope: founding polities seated on the fixture origin, per-
+    # polity tech state (asymmetric unlocked set, accrual multiplier, tier
+    # access, research priority, seat launch interval), carriage inheritance
+    # at founding, inter-polity diffusion gate (diffusion_policy: closed
+    # suppresses sends; guarded refuses at receipt under REFUSE case 5).
+    # Single-membership colonies only; membership dynamics, emergent
+    # polities, drift/relations laws, resources and belief are NOT_RUN in
+    # this engine (see r27 RESULTS.md). R_pol is the fixture/scenario
+    # initial matrix, static here: its relaxation law reads colony-pair
+    # relations, which this engine does not carry.
+    polity_mode = inp.get("polity_mode", "off")
+    if polity_mode not in ("off", "on"):
+        raise ValueError("unknown polity_mode: " + str(polity_mode))
+    poldefs = []          # validated polity dicts, declaration order
+    pol_by_id = {}
+    rpol = {}             # (polity_a, polity_b) sorted tuple -> R_pol initial
+    if polity_mode == "on":
+        if "founded_by" in inp:
+            raise ValueError("founded_by has no founding-declaration surface "
+                             "in the Sol engine; multi-membership founding is "
+                             "NOT_RUN in R27 slice 1")
+        raw = inp.get("polities")
+        if raw is None:
+            raise ValueError("polity_mode on requires polities")
+        rel_pairs = list(inp.get("polity_relations", []))
+        if isinstance(raw, str):
+            if polities_data is None:
+                raise ValueError("polities fixture reference requires the "
+                                 "polities file: " + raw)
+            ff = polities_data["founding_fixture"]
+            if ff["id"] != raw:
+                raise ValueError("unknown polities fixture: " + raw)
+            raw = ff["polities"]
+            rel_pairs = list(ff.get("initial_polity_relations", {})
+                             .get("pairs", [])) + rel_pairs
+        for p in raw:
+            pid = p["id"]
+            if pid in pol_by_id:
+                raise ValueError("duplicate polity id: " + pid)
+            if p.get("seat", fx.origin) != fx.origin:
+                raise ValueError("polity seat must be the fixture origin in "
+                                 "R27 slice 1: " + pid)
+            tech = p["tech"]
+            for n in tech["unlocked"]:
+                if n not in fx.nodes:
+                    raise ValueError("polity " + pid +
+                                     " unlocks unknown node: " + n)
+            for t in tech["tier_access"]:
+                if t not in ("T1", "T2", "T3"):
+                    raise ValueError("polity " + pid + " bad tier_access: " + t)
+            mult = float(tech["accrual_rate_multiplier"])
+            if not mult > 0:
+                raise ValueError("polity " + pid +
+                                 " accrual_rate_multiplier must be > 0")
+            for n in tech.get("research_priority", []):
+                if n not in fx.nodes:
+                    raise ValueError("polity " + pid +
+                                     " priority names unknown node: " + n)
+            policy = (p.get("traits") or {}).get("diffusion_policy", "open")
+            if policy not in ("open", "guarded", "closed"):
+                raise ValueError("polity " + pid +
+                                 " bad diffusion_policy: " + str(policy))
+            lp = p.get("launch_policy") or {}
+            li = lp.get("launch_interval_years")
+            if li is not None and not float(li) > 0:
+                raise ValueError("polity " + pid +
+                                 " launch_interval_years must be > 0")
+            pol = {"id": pid, "unlocked": list(tech["unlocked"]),
+                   "tier_access": set(tech["tier_access"]), "acc_mult": mult,
+                   "priority": list(tech.get("research_priority", [])),
+                   "diffusion_policy": policy,
+                   "launch_interval": (float(li) if li is not None else None),
+                   "drift_offset": float(p.get("drift_offset", 0.0))}
+            poldefs.append(pol)
+            pol_by_id[pid] = pol
+        if not poldefs:
+            raise ValueError("polity_mode on requires at least one polity")
+        for pr in rel_pairs:
+            a, b, r = pr["a"], pr["b"], float(pr["r"])
+            if a == b or a not in pol_by_id or b not in pol_by_id:
+                raise ValueError("polity_relations pair names undeclared "
+                                 "polity: " + a + "/" + b)
+            if not -1.0 <= r <= 1.0:
+                raise ValueError("polity relation out of range: " + str(r))
+            rpol[tuple(sorted((a, b)))] = r
+    multi = len(poldefs) >= 2
+
     warnings = []
     events = []
     colonies = {}   # body -> colony record (current)
@@ -232,23 +327,71 @@ def compute(inp, fx):
     ever_settled = set()
     routes = set()  # frozenset({a,b}) flown settled routes
 
-    def new_colony(body, parent, origin_id, arrived, tech):
+    def new_colony(body, parent, origin_id, arrived, tech, polity="",
+                   is_seat=False, tier_access=None, acc_mult=1.0,
+                   priority=None, launch_interval=None):
         c = {"body": body, "parent": parent, "origin_id": origin_id,
              "arrived": arrived, "mature": None, "mature_emitted": False,
              "tech": set(tech),
              "latent": set(), "accrued": 0.0, "t_last": arrived,
              "target": None, "expired": False, "is_origin": False,
-             "origin_since": None, "next": arrived}
-        colonies[body] = c
+             "origin_since": None, "next": arrived,
+             "polity": polity, "is_seat": is_seat,
+             "tier_access": tier_access, "acc_mult": acc_mult,
+             "priority": (list(priority) if priority is not None
+                          else list(inp.get("research_priority", []))),
+             "interval": (launch_interval if launch_interval is not None
+                          else interval)}
+        if not is_seat:
+            colonies[body] = c
         colony_list.append(c)
         return c
 
-    origin_col = new_colony(fx.origin, "", fx.origin, start, set(fx.pre_unlocked))
-    origin_col["is_origin"] = True
-    origin_col["origin_since"] = start
-    origin_col["mature"] = start
-    origin_col["mature_emitted"] = True
-    origin_col["t_last"] = start
+    seats = []            # polity seat records (polity mode only)
+    seat_by_polity = {}
+    if polity_mode == "on":
+        # One seat per founding polity, all on the fixture origin body.
+        # A seat replaces the legacy single Earth colony as launcher and
+        # researcher; it is mature and an origin from the start, exactly
+        # as the legacy Earth colony is. With the neutral single-polity
+        # template (unlocked == pre-unlocked, multiplier 1.0, full tier
+        # access, no priority, no launch-policy override) the seat is
+        # mechanically identical to that colony: the section 11 reduction.
+        for pol in poldefs:
+            sc = new_colony(fx.origin, "",
+                            pol["id"] if multi else fx.origin, start,
+                            set(pol["unlocked"]), polity=pol["id"],
+                            is_seat=True, tier_access=pol["tier_access"],
+                            acc_mult=pol["acc_mult"],
+                            priority=(pol["priority"] if pol["priority"]
+                                      else None),
+                            launch_interval=pol["launch_interval"])
+            sc["is_origin"] = True
+            sc["origin_since"] = start
+            sc["mature"] = start
+            sc["mature_emitted"] = True
+            sc["t_last"] = start
+            seats.append(sc)
+            seat_by_polity[pol["id"]] = sc
+        origin_col = seats[0]
+    else:
+        origin_col = new_colony(fx.origin, "", fx.origin, start,
+                                set(fx.pre_unlocked))
+        origin_col["is_origin"] = True
+        origin_col["origin_since"] = start
+        origin_col["mature"] = start
+        origin_col["mature_emitted"] = True
+        origin_col["t_last"] = start
+
+    def holder_records():
+        """Colonies (body map) plus seats, in (body, polity) order. In
+        legacy mode this is exactly sorted(colonies) order; a seat sits
+        at its body's position, polity-id order among seats."""
+        recs = list(colonies.values()) + seats
+        recs.sort(key=lambda c: (c["body"], c["polity"]))
+        return recs
+
+    refused_transfers = set()  # (node, from body, from polity, to body, to polity)
 
     def eff_cost(col, node):
         cost = float(fx.costs[node])
@@ -267,12 +410,16 @@ def compute(inp, fx):
                 continue
             if n["tier"] not in tiers:
                 continue
+            # R27 section 6: the holder polity's tier_access bounds emergent
+            # unlocks (and transfer activation, in the latent re-check).
+            if col["tier_access"] is not None and n["tier"] not in col["tier_access"]:
+                continue
             if all(p in col["tech"] for p in n["prereqs"]):
                 avail.append(nid)
         if not avail:
             col["target"] = None
             return
-        for want in inp.get("research_priority", []):
+        for want in col["priority"]:
             if want in avail:
                 col["target"] = want
                 return
@@ -283,30 +430,75 @@ def compute(inp, fx):
             return 0.0
         site = fx.model["accrual"]["homeworld_site_factor"] if col["body"] == fx.origin \
             else fx.model["accrual"]["other_site_factor"]
-        return research_rate * pay["accrual_multiplier"] * site
+        # R27 section 3.2: accrual is membership-weighted; slice 1 colonies
+        # are single-membership, so the factor is the founding polity's
+        # accrual_rate_multiplier (1.0 outside polity mode, and for the
+        # neutral template - the reduction stays exact).
+        return research_rate * pay["accrual_multiplier"] * site * col["acc_mult"]
 
     def send_diffusion(col, node, t):
         if not diffusion or tech_mode == "off":
             return
+        sp = col["polity"]
+
+        def emit_send(tgt, to_seat):
+            lag_y = abs(fx.lag_min(col["body"]) - fx.lag_min(tgt["body"])) \
+                / (60 * 24 * fx.dpy)
+            transfers.append({"arrive": t + lag_y, "frm": col["body"],
+                              "to": tgt["body"], "node": node,
+                              "from_polity": sp, "to_polity": tgt["polity"],
+                              "to_seat": to_seat})
+            ev = {"type": "TECH_SEND", "from": col["body"], "to": tgt["body"],
+                  "node": node, "at": rnd(t), "arrive": rnd(t + lag_y)}
+            if multi:
+                ev["from_polity"] = sp
+                ev["to_polity"] = tgt["polity"]
+            events.append(ev)
+
+        # Seat-to-seat diffusion on the shared origin body (R27 section 6:
+        # Earth-internal lag is minutes - effectively the same step;
+        # policy, not distance, is the friction). Polity-id order.
+        if col["is_seat"]:
+            for s2 in sorted(seats, key=lambda s: s["polity"]):
+                if s2 is col or s2["expired"] or node in s2["tech"]:
+                    continue
+                if pol_by_id[sp]["diffusion_policy"] == "closed":
+                    continue  # closed: the send is never emitted (section 4)
+                emit_send(s2, s2["polity"])
         for edge in sorted(routes, key=lambda e: sorted(e)):
             a, b = sorted(edge)
             other = b if a == col["body"] else (a if b == col["body"] else None)
             if other is None:
                 continue
+            if other == fx.origin and polity_mode == "on":
+                # Home-flow (R27 section 6): a colony's gain reaches its
+                # own polity's seat over the route graph. Intra-polity by
+                # construction in slice 1, so the inter-polity gate cannot
+                # apply; reverse export control would need a colony whose
+                # polity differs from its seat's (post-secession state) -
+                # NOT_RUN in this slice.
+                tgt = seat_by_polity.get(sp)
+                if tgt is None or tgt["expired"] or node in tgt["tech"]:
+                    continue
+                emit_send(tgt, sp)
+                continue
             oc = colonies.get(other)
             if oc is None or oc["expired"] or node in oc["tech"]:
                 continue
-            lag_y = abs(fx.lag_min(col["body"]) - fx.lag_min(other)) / (60 * 24 * fx.dpy)
-            transfers.append({"arrive": t + lag_y, "frm": col["body"], "to": other, "node": node})
-            events.append({"type": "TECH_SEND", "from": col["body"], "to": other,
-                           "node": node, "at": rnd(t), "arrive": rnd(t + lag_y)})
+            if sp and oc["polity"] and sp != oc["polity"] \
+                    and pol_by_id[sp]["diffusion_policy"] == "closed":
+                continue  # closed: inter-polity sends never occur (section 4)
+            emit_send(oc, None)
 
     def gain(col, node, cause, t):
         """Colony gains a node: ledger, diffusion, gate/breakaway re-checks."""
         col["tech"].add(node)
         col["latent"].discard(node)
-        events.append({"type": "TECH_UNLOCK", "colony": col["body"], "node": node,
-                       "cause": cause, "at": rnd(t)})
+        ev = {"type": "TECH_UNLOCK", "colony": col["body"], "node": node,
+              "cause": cause, "at": rnd(t)}
+        if multi:
+            ev["polity"] = col["polity"]
+        events.append(ev)
         send_diffusion(col, node, t)
         retarget(col)
         check_maturation(col, t)
@@ -337,7 +529,11 @@ def compute(inp, fx):
             col["next"] = max(col["next"], t)
             events.append({"type": "ORIGIN", "colony": col["body"], "at": rnd(t)})
 
-    retarget(origin_col)
+    if polity_mode == "on":
+        for sc in seats:
+            retarget(sc)
+    else:
+        retarget(origin_col)
     sched_pending = list(scheduled)
     now = start
 
@@ -376,7 +572,10 @@ def compute(inp, fx):
                 arr = dep + tt
                 if arr > end or dep > end:
                     continue
-                key = (dep, arr, c["body"], dest)
+                # Final tie-break is the launching record's polity: two
+                # seats share body and can tie on (dep, arr, dest). Empty
+                # outside polity mode, so legacy ordering is unchanged.
+                key = (dep, arr, c["body"], dest, c["polity"])
                 if best is None or key < best[0]:
                     best = (key, c, dest, prof, dep, arr, tt)
         return best
@@ -417,6 +616,9 @@ def compute(inp, fx):
         for s in sched_pending:
             if s["scope"].startswith("colony:"):
                 tc = colonies.get(s["scope"][7:])
+                if tc is None and polity_mode == "on" \
+                        and s["scope"][7:] == fx.origin and seats:
+                    tc = seats[0]  # seats are mature from the start
                 if tc is None or tc["mature"] is None:
                     continue  # deferred: re-checked at every later step; never a step driver
             cand.append(max(float(s["year"]), now))
@@ -443,52 +645,97 @@ def compute(inp, fx):
             reserved.discard(s["to"])
             if not s["settle"]:
                 continue  # SHIP_LOST was emitted at launch; arrival only releases the reservation
-            nc = new_colony(s["to"], s["frm"], s["origin"], s["arrive"], set(s["tech"]))
+            spol = pol_by_id.get(s.get("polity"))
+            nc = new_colony(s["to"], s["frm"], s["origin"], s["arrive"],
+                            set(s["tech"]), polity=s.get("polity", ""),
+                            tier_access=(spol["tier_access"] if spol else None),
+                            acc_mult=(spol["acc_mult"] if spol else 1.0),
+                            priority=s.get("priority"))
             ever_settled.add(s["to"])
             routes.add(frozenset((s["frm"], s["to"])))
             ev = {"type": "SETTLE", "from": s["frm"], "to": s["to"],
                   "origin": s["origin"], "depart": rnd(s["depart"]),
                   "arrive": rnd(s["arrive"])}
+            if multi:
+                ev["polity"] = s.get("polity", "")
             gate = fx.mat_gate(s["to"])
             if all(g in nc["tech"] for g in gate):
                 ev["mature"] = rnd(s["arrive"] + lag)
             events.append(ev)
             for node in sorted(nc["tech"]):
                 if tech_mode != "off":
-                    events.append({"type": "TECH_UNLOCK", "colony": s["to"], "node": node,
-                                   "cause": "inheritance", "at": rnd(s["arrive"])})
+                    uev = {"type": "TECH_UNLOCK", "colony": s["to"], "node": node,
+                           "cause": "inheritance", "at": rnd(s["arrive"])}
+                    if multi:
+                        uev["polity"] = s.get("polity", "")
+                    events.append(uev)
             retarget(nc)
             check_maturation(nc, t)
         due_tr = sorted([x for x in transfers if abs(x["arrive"] - t) < 1e-9],
-                        key=lambda x: (x["frm"], x["to"], x["node"]))
+                        key=lambda x: (x["frm"], x["to"], x["node"],
+                                       x.get("from_polity", ""),
+                                       x.get("to_polity", "")))
         for tr in due_tr:
             transfers.remove(tr)
-            rc = colonies.get(tr["to"])
+            if tr.get("to_seat"):
+                rc = seat_by_polity.get(tr["to_seat"])
+            else:
+                rc = colonies.get(tr["to"])
             if rc is None or rc["expired"] or tr["node"] in rc["tech"]:
                 continue
-            events.append({"type": "TECH_RECEIVE", "from": tr["frm"], "to": tr["to"],
-                           "node": tr["node"], "at": rnd(t)})
+            # R27 REFUSE case 5 (export control), evaluated at receipt as
+            # R25 section 3.4 case 2 evaluates its refusal: a guarded
+            # sender polity's inter-polity transfer is refused when
+            # R_pol(sender, receiver) <= the threshold; the node is
+            # dropped, not held latent. Once per (node, sender holder,
+            # receiver holder), as R25 keys its refusal set.
+            fp, tp = tr.get("from_polity", ""), tr.get("to_polity", "")
+            if fp and tp and fp != tp \
+                    and pol_by_id[fp]["diffusion_policy"] == "guarded" \
+                    and rpol.get(tuple(sorted((fp, tp))), 0.0) \
+                    <= EXPORT_CONTROL_THRESHOLD:
+                key = (tr["node"], tr["frm"], fp, tr["to"], tp)
+                if key not in refused_transfers:
+                    refused_transfers.add(key)
+                    ev = {"type": "REFUSE", "colony": tr["to"],
+                          "refused": "transfer", "from": tr["frm"],
+                          "at": rnd(t), "reason": "export-control"}
+                    if multi:
+                        ev["from_polity"] = fp
+                        ev["to_polity"] = tp
+                    events.append(ev)
+                continue
+            rev = {"type": "TECH_RECEIVE", "from": tr["frm"], "to": tr["to"],
+                   "node": tr["node"], "at": rnd(t)}
+            if multi:
+                rev["from_polity"] = fp
+                rev["to_polity"] = tp
+            events.append(rev)
             rc["latent"].add(tr["node"])
         # latent activations (step 1 re-check, colony-id order, cascading
         # within step 1 only). R24 pin: a node in the colony's maturation
         # gate activates on receipt even while immature - it is the
         # maturation mechanism itself; other nodes follow R23 10.3 holding.
+        # R27 section 6: a node in a tier outside the holder polity's
+        # tier_access additionally stays latent (cause tier).
         changed = True
         while changed:
             changed = False
-            for body in sorted(colonies):
-                c = colonies[body]
+            for c in holder_records():
                 if c["expired"]:
                     continue
                 for node in sorted(c["latent"]):
                     if not all(p in c["tech"] for p in fx.nodes[node]["prereqs"]):
                         continue
-                    if c["mature"] is not None or node in fx.mat_gate(body):
+                    if c["tier_access"] is not None \
+                            and fx.nodes[node]["tier"] not in c["tier_access"]:
+                        continue
+                    if c["mature"] is not None or node in fx.mat_gate(c["body"]):
                         gain(c, node, "transfer", t)
                         changed = True
         # maturations due at t (gates already held)
-        for body in sorted(colonies):
-            c = colonies[body]
+        for c in holder_records():
+            body = c["body"]
             if c["expired"]:
                 continue
             if c["mature"] is None:
@@ -503,8 +750,8 @@ def compute(inp, fx):
                 check_breakaway(c, t)
         # --- step (2) expiries ---
         if Ts is not None:
-            for body in sorted(colonies):
-                c = colonies[body]
+            for c in holder_records():
+                body = c["body"]
                 if not c["expired"] and abs(c["arrived"] + Ts - t) < 1e-9:
                     c["expired"] = True
                     if colonies.get(body) is c:
@@ -513,11 +760,17 @@ def compute(inp, fx):
         # --- step (3) accrual + emergent unlocks ---
         advance_accrual(t)
         if tech_mode in ("emergent", "both"):
-            for body in sorted(colonies):
-                c = colonies[body]
+            for c in holder_records():
                 if c["expired"] or c["target"] is None:
                     continue
-                if c["accrued"] >= eff_cost(c, c["target"]):
+                # Knife-edge pin: accrued within 1e-9 points of the cost
+                # counts as reached. Without it, a candidate time computed
+                # as base + need/rate can collapse onto the current time at
+                # float resolution (need ~1e-13 at year ~2000) and the
+                # scheduler Zeno-crawls - reachable once per-polity accrual
+                # multipliers (e.g. 0.7) make need/rate a repeating decimal.
+                # Same precedent as R25's wake knife-edge bump.
+                if c["accrued"] >= eff_cost(c, c["target"]) - 1e-9:
                     node = c["target"]
                     c["accrued"] = 0.0
                     gain(c, node, "emergent", t)
@@ -529,12 +782,20 @@ def compute(inp, fx):
                 node, scope = s["node"], s["scope"]
                 targets = []
                 if scope == "origin":
-                    oc = colonies.get(fx.origin)
-                    if oc is not None and not oc["expired"]:
-                        targets = [oc]
+                    if polity_mode == "on":
+                        # The origin's holders are its seats (R27 slice 1
+                        # pin: an origin-scoped act applies to every seat).
+                        targets = [s for s in seats if not s["expired"]]
+                    else:
+                        oc = colonies.get(fx.origin)
+                        if oc is not None and not oc["expired"]:
+                            targets = [oc]
                 elif scope == "all-mature":
-                    targets = [colonies[b] for b in sorted(colonies)
-                               if colonies[b]["mature"] is not None and not colonies[b]["expired"]]
+                    targets = [c for c in holder_records()
+                               if c["mature"] is not None and not c["expired"]]
+                elif polity_mode == "on" and scope[7:] == fx.origin:
+                    targets = [s for s in seats
+                               if not s["expired"] and s["mature"] is not None]
                 else:
                     tc = colonies.get(scope[7:])
                     if tc is not None and not tc["expired"]:
@@ -559,7 +820,7 @@ def compute(inp, fx):
             if bl is None or bl[4] > t + 1e-9:
                 break
             _, c, dest, prof, dep, arr, tt = bl
-            c["next"] = dep + interval
+            c["next"] = dep + c["interval"]
             outcome = "SETTLE"
             if lam > 0:
                 p = math.exp(-lam * tt)
@@ -568,34 +829,62 @@ def compute(inp, fx):
             if outcome == "SHIP_LOST":
                 events.append({"type": "SHIP_LOST", "from": c["body"], "to": dest,
                                "origin": c["body"], "depart": rnd(dep), "arrive": rnd(arr)})
+            # Carriage (R27 section 3.2): the ship carries the launching
+            # record's tech state at departure, and the founding polity is
+            # the launcher's - a seat's polity, or a breakaway origin's
+            # founding polity.
             ships.append({"arrive": arr, "frm": c["body"], "to": dest,
                           "origin": c["body"], "tech": frozenset(c["tech"]),
-                          "depart": dep, "settle": outcome == "SETTLE"})
+                          "depart": dep, "settle": outcome == "SETTLE",
+                          "polity": c["polity"], "priority": list(c["priority"])})
             reserved.add(dest)
 
     for s in sched_pending:
         warnings.append("SCHEDULED_VOID: %s -> %s (never applied before horizon)"
                         % (s["node"], s["scope"]))
+    if multi:
+        colony_order = sorted(colony_list,
+                              key=lambda c: (c["body"], c["arrived"], c["polity"]))
+    else:
+        colony_order = sorted(colony_list, key=lambda c: (c["body"], c["arrived"]))
     out_colonies = []
-    for c in sorted(colony_list, key=lambda c: (c["body"], c["arrived"])):
-        out_colonies.append({
+    for c in colony_order:
+        entry = {
             "id": c["body"], "parent": c["parent"], "origin_id": c["origin_id"],
             "arrived": rnd(c["arrived"]),
             "mature": (rnd(c["mature"]) if c["mature"] is not None else None),
             "is_origin": c["is_origin"],
             "origin_since": (rnd(c["origin_since"]) if c["origin_since"] is not None else None),
-            "tech_unlocked": sorted(c["tech"])})
+            "tech_unlocked": sorted(c["tech"])}
+        if multi:
+            entry["polity"] = c["polity"]
+        out_colonies.append(entry)
     settled = len({b for b in ever_settled if b != fx.origin})
     matured = len({c["body"] for c in colony_list
                    if c["body"] != fx.origin and c["mature"] is not None and c["mature"] <= end})
-    origins = [{"origin_id": c["body"], "body": c["body"],
+    if multi:
+        origin_order = sorted(colony_list,
+                              key=lambda c: (c["body"], c["polity"]))
+    else:
+        origin_order = sorted(colony_list, key=lambda c: c["body"])
+    origins = [{"origin_id": (c["polity"] if (multi and c["is_seat"]) else c["body"]),
+                "body": c["body"],
                 "became_origin_at": rnd(c["origin_since"])}
-               for c in sorted(colony_list, key=lambda c: c["body"]) if c["is_origin"]]
-    return {"schema": "public.world-systems.expansion.r24.v1",
-            "start_year": start, "end_year": end, "payload": payload,
-            "settled": settled, "matured": matured,
-            "colonies": out_colonies, "origins": origins,
-            "events": events, "warnings": warnings}
+               for c in origin_order if c["is_origin"]]
+    out = {"schema": "public.world-systems.expansion.r24.v1",
+           "start_year": start, "end_year": end, "payload": payload,
+           "settled": settled, "matured": matured,
+           "colonies": out_colonies, "origins": origins,
+           "events": events, "warnings": warnings}
+    if multi:
+        # Polity summary: emitted only when the run declares two or more
+        # founding polities. Single-polity runs (including the section 11
+        # reduction) keep the legacy output schema exactly - attribution
+        # there is scenario context, and the reduction is byte-exact.
+        out["polities"] = [{"polity": s["polity"], "seat": fx.origin,
+                            "tech_unlocked": sorted(s["tech"])}
+                           for s in sorted(seats, key=lambda s: s["polity"])]
+    return out
 
 
 def load_fixture(sol_path, model_path):
@@ -607,9 +896,13 @@ def load_fixture(sol_path, model_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        raise SystemExit("usage: oracle.py scenario.json sol.json model.json")
+    if len(sys.argv) not in (4, 5):
+        raise SystemExit("usage: oracle.py scenario.json sol.json model.json [polities.json]")
     with open(sys.argv[1]) as h:
         scenario = json.load(h)
     fx = load_fixture(sys.argv[2], sys.argv[3])
-    print(json.dumps(compute(scenario, fx), sort_keys=True))
+    polities_data = None
+    if len(sys.argv) == 5:
+        with open(sys.argv[4]) as h:
+            polities_data = json.load(h)
+    print(json.dumps(compute(scenario, fx, polities_data), sort_keys=True))

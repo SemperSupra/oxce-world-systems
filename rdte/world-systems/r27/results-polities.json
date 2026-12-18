@@ -1,0 +1,875 @@
+{
+  "cells": 6,
+  "gate": {
+    "cells": [
+      {
+        "cell": "main-t123-best-2200",
+        "committed_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+        "identical": true,
+        "plain_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+        "reduction_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629"
+      },
+      {
+        "cell": "main-t1-chem-2200",
+        "committed_sha256": "e8356d73f5968302ba7855db0d855b6fd92265937f3081f11aa6c8de6d5494ca",
+        "identical": true,
+        "plain_sha256": "e8356d73f5968302ba7855db0d855b6fd92265937f3081f11aa6c8de6d5494ca",
+        "reduction_sha256": "e8356d73f5968302ba7855db0d855b6fd92265937f3081f11aa6c8de6d5494ca"
+      }
+    ],
+    "name": "single-polity reduction (design section 11)"
+  },
+  "not_run": [
+    "Arm B overlap composition (multi-membership)",
+    "Arm C embargo (interstellar fixture)",
+    "Arm D emergent polity (SECEDE-founded polities)",
+    "Arm E economic traits (R25 resource laws)"
+  ],
+  "parity_executions": 14,
+  "rows": [
+    {
+      "cell": "armA-meridian-compact-mars",
+      "destination": "mars",
+      "destination_first_maturation": 2062.064339,
+      "destination_first_settlement": 2047.064339,
+      "events": {
+        "MATURE": 9,
+        "ORIGIN": 5,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 41,
+        "TECH_SEND": 41,
+        "TECH_UNLOCK": 94
+      },
+      "ledger_sha256": "3088f5e66a5298be170d6b97b4ffb5f6a963a2b9808703c49a606e0fb755b49d",
+      "line_research_years": {
+        "closed-loop-eclss": null,
+        "isru-propellant": null
+      },
+      "matured": 9,
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": true,
+          "mature": 2058.031485
+        },
+        "ceres": {
+          "arrived": 2031.409309,
+          "is_origin": false,
+          "mature": 2046.409309
+        },
+        "free-space": {
+          "arrived": 2055.249144,
+          "is_origin": false,
+          "mature": 2070.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": true,
+          "mature": 2060.21629
+        },
+        "mars": {
+          "arrived": 2047.064339,
+          "is_origin": true,
+          "mature": 2062.064339
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2041.399726,
+          "is_origin": true,
+          "mature": 2185.000151
+        },
+        "triton": {
+          "arrived": 2110.845311,
+          "is_origin": false,
+          "mature": 2185.000475
+        },
+        "venus-cloud": {
+          "arrived": 2041.388775,
+          "is_origin": false,
+          "mature": 2056.388775
+        }
+      },
+      "polity": "meridian-compact",
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.0,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "tolerant"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "seat_founding_holdings": {
+        "closed-loop-eclss": true,
+        "isru-propellant": true
+      },
+      "seat_holds_years": {
+        "closed-loop-eclss": 2025,
+        "isru-propellant": 2025
+      },
+      "seat_unlock_years": {
+        "closed-loop-eclss": null,
+        "isru-propellant": null
+      },
+      "settled": 9
+    },
+    {
+      "cell": "armA-meridian-compact-titan",
+      "destination": "titan",
+      "destination_first_maturation": 2185.000151,
+      "destination_first_settlement": 2041.399726,
+      "events": {
+        "MATURE": 9,
+        "ORIGIN": 5,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 41,
+        "TECH_SEND": 41,
+        "TECH_UNLOCK": 94
+      },
+      "ledger_sha256": "3088f5e66a5298be170d6b97b4ffb5f6a963a2b9808703c49a606e0fb755b49d",
+      "line_research_years": {
+        "closed-loop-eclss": null,
+        "isru-propellant": null
+      },
+      "matured": 9,
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": true,
+          "mature": 2058.031485
+        },
+        "ceres": {
+          "arrived": 2031.409309,
+          "is_origin": false,
+          "mature": 2046.409309
+        },
+        "free-space": {
+          "arrived": 2055.249144,
+          "is_origin": false,
+          "mature": 2070.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": true,
+          "mature": 2060.21629
+        },
+        "mars": {
+          "arrived": 2047.064339,
+          "is_origin": true,
+          "mature": 2062.064339
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2041.399726,
+          "is_origin": true,
+          "mature": 2185.000151
+        },
+        "triton": {
+          "arrived": 2110.845311,
+          "is_origin": false,
+          "mature": 2185.000475
+        },
+        "venus-cloud": {
+          "arrived": 2041.388775,
+          "is_origin": false,
+          "mature": 2056.388775
+        }
+      },
+      "polity": "meridian-compact",
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.0,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "tolerant"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "seat_founding_holdings": {
+        "closed-loop-eclss": true,
+        "isru-propellant": true
+      },
+      "seat_holds_years": {
+        "closed-loop-eclss": 2025,
+        "isru-propellant": 2025
+      },
+      "seat_unlock_years": {
+        "closed-loop-eclss": null,
+        "isru-propellant": null
+      },
+      "settled": 9
+    },
+    {
+      "cell": "armA-helios-directorate-mars",
+      "destination": "mars",
+      "destination_first_maturation": 2045.000024,
+      "destination_first_settlement": 2029.177276,
+      "events": {
+        "MATURE": 9,
+        "ORIGIN": 5,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 37,
+        "TECH_SEND": 37,
+        "TECH_UNLOCK": 104
+      },
+      "ledger_sha256": "2f3ddb78e29bd915480ede63c6f36c8fbfa1baf022c2c71d93a8f8380be4abc6",
+      "line_research_years": {
+        "closed-loop-eclss": 2045,
+        "isru-propellant": 2061
+      },
+      "matured": 9,
+      "per_body": {
+        "callisto": {
+          "arrived": 2037.684463,
+          "is_origin": true,
+          "mature": 2052.684463
+        },
+        "ceres": {
+          "arrived": 2033.323751,
+          "is_origin": false,
+          "mature": 2048.323751
+        },
+        "free-space": {
+          "arrived": 2121.062286,
+          "is_origin": false,
+          "mature": 2136.062286
+        },
+        "ganymede": {
+          "arrived": 2041.684463,
+          "is_origin": true,
+          "mature": 2056.684463
+        },
+        "mars": {
+          "arrived": 2029.177276,
+          "is_origin": true,
+          "mature": 2045.000024
+        },
+        "moon": {
+          "arrived": 2025.002053,
+          "is_origin": true,
+          "mature": 2040.002053
+        },
+        "titan": {
+          "arrived": 2046.512665,
+          "is_origin": true,
+          "mature": 2061.512665
+        },
+        "triton": {
+          "arrived": 2052.64553,
+          "is_origin": false,
+          "mature": 2067.64553
+        },
+        "venus-cloud": {
+          "arrived": 2045.099932,
+          "is_origin": false,
+          "mature": 2060.099932
+        }
+      },
+      "polity": "helios-directorate",
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a centralized directorate that bought propulsion first: it can fly anywhere in the fixture and cannot yet live there. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": "belief:helios-creed"
+            },
+            "drift_offset": 0.3,
+            "id": "helios-directorate",
+            "launch_policy": {
+              "launch_interval_years": 4,
+              "payload_preferences": [
+                "robotic",
+                "cyborg"
+              ],
+              "topology_preference": "central"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 900,
+                "life-support": 1000,
+                "propellant": 700
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.25,
+              "research_priority": [
+                "closed-loop-eclss",
+                "isru-propellant"
+              ],
+              "tier_access": [
+                "T1",
+                "T2"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "nuclear-thermal-flight",
+                "fission-power-scale",
+                "fusion-propulsion",
+                "radiation-shielding-scale"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "guarded",
+              "economic_posture": "planned",
+              "establishment": "established",
+              "launch_authority": "centralized",
+              "membership_regime": "dual",
+              "secession_posture": "suppressive"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "seat_founding_holdings": {
+        "closed-loop-eclss": false,
+        "isru-propellant": false
+      },
+      "seat_holds_years": {
+        "closed-loop-eclss": 2045,
+        "isru-propellant": 2061
+      },
+      "seat_unlock_years": {
+        "closed-loop-eclss": 2045,
+        "isru-propellant": 2061
+      },
+      "settled": 9
+    },
+    {
+      "cell": "armA-helios-directorate-titan",
+      "destination": "titan",
+      "destination_first_maturation": 2061.512665,
+      "destination_first_settlement": 2046.512665,
+      "events": {
+        "MATURE": 9,
+        "ORIGIN": 5,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 37,
+        "TECH_SEND": 37,
+        "TECH_UNLOCK": 104
+      },
+      "ledger_sha256": "2f3ddb78e29bd915480ede63c6f36c8fbfa1baf022c2c71d93a8f8380be4abc6",
+      "line_research_years": {
+        "closed-loop-eclss": 2045,
+        "isru-propellant": 2061
+      },
+      "matured": 9,
+      "per_body": {
+        "callisto": {
+          "arrived": 2037.684463,
+          "is_origin": true,
+          "mature": 2052.684463
+        },
+        "ceres": {
+          "arrived": 2033.323751,
+          "is_origin": false,
+          "mature": 2048.323751
+        },
+        "free-space": {
+          "arrived": 2121.062286,
+          "is_origin": false,
+          "mature": 2136.062286
+        },
+        "ganymede": {
+          "arrived": 2041.684463,
+          "is_origin": true,
+          "mature": 2056.684463
+        },
+        "mars": {
+          "arrived": 2029.177276,
+          "is_origin": true,
+          "mature": 2045.000024
+        },
+        "moon": {
+          "arrived": 2025.002053,
+          "is_origin": true,
+          "mature": 2040.002053
+        },
+        "titan": {
+          "arrived": 2046.512665,
+          "is_origin": true,
+          "mature": 2061.512665
+        },
+        "triton": {
+          "arrived": 2052.64553,
+          "is_origin": false,
+          "mature": 2067.64553
+        },
+        "venus-cloud": {
+          "arrived": 2045.099932,
+          "is_origin": false,
+          "mature": 2060.099932
+        }
+      },
+      "polity": "helios-directorate",
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a centralized directorate that bought propulsion first: it can fly anywhere in the fixture and cannot yet live there. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": "belief:helios-creed"
+            },
+            "drift_offset": 0.3,
+            "id": "helios-directorate",
+            "launch_policy": {
+              "launch_interval_years": 4,
+              "payload_preferences": [
+                "robotic",
+                "cyborg"
+              ],
+              "topology_preference": "central"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 900,
+                "life-support": 1000,
+                "propellant": 700
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.25,
+              "research_priority": [
+                "closed-loop-eclss",
+                "isru-propellant"
+              ],
+              "tier_access": [
+                "T1",
+                "T2"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "nuclear-thermal-flight",
+                "fission-power-scale",
+                "fusion-propulsion",
+                "radiation-shielding-scale"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "guarded",
+              "economic_posture": "planned",
+              "establishment": "established",
+              "launch_authority": "centralized",
+              "membership_regime": "dual",
+              "secession_posture": "suppressive"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "seat_founding_holdings": {
+        "closed-loop-eclss": false,
+        "isru-propellant": false
+      },
+      "seat_holds_years": {
+        "closed-loop-eclss": 2045,
+        "isru-propellant": 2061
+      },
+      "seat_unlock_years": {
+        "closed-loop-eclss": 2045,
+        "isru-propellant": 2061
+      },
+      "settled": 9
+    },
+    {
+      "cell": "armA-saffron-concord-mars",
+      "destination": "mars",
+      "destination_first_maturation": 2057.793292,
+      "destination_first_settlement": 2042.793292,
+      "events": {
+        "MATURE": 7,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "SHIP_LOST": 1,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 31,
+        "TECH_UNLOCK": 82
+      },
+      "ledger_sha256": "ff7eaf7bfdfc98220a6c9180fcf48efec4a80200e3480ba2b4362510ad4979bd",
+      "line_research_years": {
+        "closed-loop-eclss": null,
+        "isru-propellant": 2050
+      },
+      "matured": 7,
+      "per_body": {
+        "callisto": {
+          "arrived": 2074.711157,
+          "is_origin": false,
+          "mature": 2089.711157
+        },
+        "ceres": {
+          "arrived": 2071.045175,
+          "is_origin": false,
+          "mature": 2086.045175
+        },
+        "free-space": {
+          "arrived": 2031.249144,
+          "is_origin": false,
+          "mature": 2046.249144
+        },
+        "ganymede": {
+          "arrived": 2077.988364,
+          "is_origin": false,
+          "mature": 2092.988364
+        },
+        "mars": {
+          "arrived": 2042.793292,
+          "is_origin": true,
+          "mature": 2057.793292
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2075.551677,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2099.792608,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2038.190965,
+          "is_origin": false,
+          "mature": 2053.190965
+        }
+      },
+      "polity": "saffron-concord",
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a distributed concord of habitats and seeders: habitat-strong, ISRU-poor, the fixture's biopunk lean. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.2,
+            "id": "saffron-concord",
+            "launch_policy": {
+              "launch_interval_years": 6,
+              "payload_preferences": [
+                "seed",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 400,
+                "life-support": 800,
+                "propellant": 250
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.8,
+              "research_priority": [
+                "isru-propellant",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "in-space-construction",
+                "spin-gravity",
+                "aerocapture-routine",
+                "closed-loop-eclss"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "commons",
+              "establishment": "secular",
+              "launch_authority": "distributed",
+              "membership_regime": "open",
+              "secession_posture": "confederal"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "seat_founding_holdings": {
+        "closed-loop-eclss": true,
+        "isru-propellant": false
+      },
+      "seat_holds_years": {
+        "closed-loop-eclss": 2025,
+        "isru-propellant": 2050
+      },
+      "seat_unlock_years": {
+        "closed-loop-eclss": null,
+        "isru-propellant": 2050
+      },
+      "settled": 9
+    },
+    {
+      "cell": "armA-saffron-concord-titan",
+      "destination": "titan",
+      "destination_first_maturation": null,
+      "destination_first_settlement": 2075.551677,
+      "events": {
+        "MATURE": 7,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "SHIP_LOST": 1,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 31,
+        "TECH_UNLOCK": 82
+      },
+      "ledger_sha256": "ff7eaf7bfdfc98220a6c9180fcf48efec4a80200e3480ba2b4362510ad4979bd",
+      "line_research_years": {
+        "closed-loop-eclss": null,
+        "isru-propellant": 2050
+      },
+      "matured": 7,
+      "per_body": {
+        "callisto": {
+          "arrived": 2074.711157,
+          "is_origin": false,
+          "mature": 2089.711157
+        },
+        "ceres": {
+          "arrived": 2071.045175,
+          "is_origin": false,
+          "mature": 2086.045175
+        },
+        "free-space": {
+          "arrived": 2031.249144,
+          "is_origin": false,
+          "mature": 2046.249144
+        },
+        "ganymede": {
+          "arrived": 2077.988364,
+          "is_origin": false,
+          "mature": 2092.988364
+        },
+        "mars": {
+          "arrived": 2042.793292,
+          "is_origin": true,
+          "mature": 2057.793292
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2075.551677,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2099.792608,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2038.190965,
+          "is_origin": false,
+          "mature": 2053.190965
+        }
+      },
+      "polity": "saffron-concord",
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a distributed concord of habitats and seeders: habitat-strong, ISRU-poor, the fixture's biopunk lean. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.2,
+            "id": "saffron-concord",
+            "launch_policy": {
+              "launch_interval_years": 6,
+              "payload_preferences": [
+                "seed",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 400,
+                "life-support": 800,
+                "propellant": 250
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.8,
+              "research_priority": [
+                "isru-propellant",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "in-space-construction",
+                "spin-gravity",
+                "aerocapture-routine",
+                "closed-loop-eclss"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "commons",
+              "establishment": "secular",
+              "launch_authority": "distributed",
+              "membership_regime": "open",
+              "secession_posture": "confederal"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "seat_founding_holdings": {
+        "closed-loop-eclss": true,
+        "isru-propellant": false
+      },
+      "seat_holds_years": {
+        "closed-loop-eclss": 2025,
+        "isru-propellant": 2050
+      },
+      "seat_unlock_years": {
+        "closed-loop-eclss": null,
+        "isru-propellant": 2050
+      },
+      "settled": 9
+    }
+  ],
+  "schema": "public.world-systems.r27-doe.v1",
+  "status": "R27_SLICE1_DOE_PASS"
+}

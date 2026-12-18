@@ -90,6 +90,16 @@ penalty, leg overrides) live in `model.json`, each with its basis.
   absolute difference of their Earth-referenced lag midpoints. Both
   labelled ASSUMED in `model.json`.
 
+## Later slices on this engine
+
+- **R27 slice 1 (2026-12-19)** — founding polities + per-polity tech
+  (design in `../r27/`): seats for multiple Earth polities with
+  asymmetric tech states in this engine, behind `polity_mode`
+  (default off). The R24 DOE above regenerates byte-for-byte with
+  the changes present, and the design's single-polity reduction was
+  verified against this file's committed digests as a gate. Results,
+  findings and the slice's NOT_RUN list: `../r27/RESULTS.md`.
+
 ## Owner-open defaults used (design §7, overridable)
 
 - Venus-cloud stayed **in the main grid** (settled 2130.9, matured

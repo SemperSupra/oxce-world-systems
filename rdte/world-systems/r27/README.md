@@ -13,14 +13,23 @@ multiple political, economic, and belief systems starting from earth
 where there's different progress on the techies in each one too —
 cultures and nations can overlap."*
 
-> **Implementation status: DESIGN ONLY.** Nothing in this directory is
-> implemented; no engine changes are specified as code, and the DOE of
-> §12 is a sketch, designed not run. R26's implementation is a separate
-> lane and is not disturbed by this design. Where this design extends
-> an enum or a law of a landed layer (the REFUSE extensions of §9 are
-> the main case), the extension is by design here and by edit only in a
-> future implementation slice — `civ.json` and `carriers.json` are not
-> edited by this workcell.
+> **Implementation status: SLICE 1 LANDED (2026-12-19).** Founding
+> polities + per-polity tech are implemented in the R24 Sol engine
+> (`../r24/`, Go + Python oracle) behind `polity_mode`: polity seats
+> on Earth with asymmetric tech states, carriage inheritance, the
+> inter-polity diffusion gate (REFUSE case 5 included), and the §11
+> single-polity reduction verified byte-for-byte as a gate. The §12
+> DOE's Arm A has run (6 cells); Arms B–E and everything beyond
+> founding polities — overlapping memberships (§3), emergent
+> polities (§7), economic postures (§5), belief parameters (§8) —
+> remain designed, not implemented. See `RESULTS.md` in this
+> directory for findings, interpretations, and the full NOT_RUN
+> list. R26's implementation is a separate lane and is not disturbed
+> by this design. Where this design extends an enum or a law of a
+> landed layer (the REFUSE extensions of §9 are the main case), the
+> extension is by design here and by edit only in an implementation
+> slice — `civ.json` and `carriers.json` are not edited by this
+> workcell.
 
 ## 0. Why this exists, and the test every system here had to pass
 
@@ -611,12 +620,15 @@ byte-for-byte the R23 §6.5 acceptance cell, R23 slice-2
 guarantees. Any implementation whose reduction output differs by
 one byte is not R27-conformant, whatever else it does.
 
-## 12. First DOE sketch (sized, NOT run)
+## 12. First DOE sketch (sized; Arm A run in slice 1, the rest NOT run)
 
 Fixture per arm as noted; every cell Go/Python paired (×2
 executions), per the portfolio rule. **24 DOE cells + 2 controls =
 26 cells, 52 executions** (arm counts below; the full sketch is in
-`polities.json`).
+`polities.json`). Slice 1 (2026-12-19) ran the 2 controls as its
+reduction gates and Arm A's 6 cells — `RESULTS.md`,
+`results-polities.json`, harness `doe_polities.py`. Arms B–E remain
+designed, not run.
 
 - **Arm A — asymmetric starts (6 cells):** the earth-start fixture
   in-system (R24 Sol): polities {meridian-compact,
