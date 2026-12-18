@@ -113,7 +113,7 @@
    "id": "TECH_RECEIVE",
    "status": "modified",
    "base": "R23 section 10.3",
-   "delta": "gains fields carrier in {transmission, carriage} and, for carriage, via in {founding, dependency}",
+   "delta": "gains field carrier in {transmission, carriage}; carrier=carriage receipts occur only on the dependency channel - founding carriage emits no TECH_RECEIVE (inheritance bookkeeping unchanged)",
    "section": "2.4"
   },
   {
@@ -182,7 +182,8 @@
     "arrive",
     "via",
     "packages_carried",
-    "packages_total"
+    "packages_total",
+    "critical_missing[]"
    ]
   },
   {
@@ -337,32 +338,39 @@
    "section": "6.2",
    "value": "a0 = codification",
    "unit": "initial adherence on adoption by transmission; adoption by carriage inherits the parent's adherence"
+  },
+  {
+   "id": "corruption_rate",
+   "assumed": true,
+   "section": "5.4",
+   "value": 0.05,
+   "unit": "probability per unit R20 radiation index; p_corrupt = min(1, corruption_rate x radiation_index at the receiving system)"
   }
  ],
  "draw_keys": [
   {
    "segment": "gene",
-   "template": "gene|<from>|<to>|<package>|<depart_str>",
+   "template": "gene|<from>|<to>|<package>|<time_str>",
    "used_by": "4.2 founder sampling"
   },
   {
    "segment": "design",
-   "template": "design|<from>|<to>|<package>|<depart_str>",
+   "template": "design|<from>|<to>|<package>|<time_str>",
    "used_by": "5.5 founder sampling"
   },
   {
    "segment": "geneflow",
-   "template": "geneflow|<from>|<to>|<package>|<cycle>|<depart_str>",
+   "template": "geneflow|<from>|<to>|<package>|<cycle>|<time_str>",
    "used_by": "4.3 gene flow on DEPEND edges"
   },
   {
    "segment": "corrupt",
-   "template": "corrupt|<from>|<to>|<package>|<depart_str>",
+   "template": "corrupt|<from>|<to>|<package>|<time_str>",
    "used_by": "5.4 radiation bit-error draw at receipt"
   },
   {
    "segment": "fab",
-   "template": "fab|<colony>|<package>|<depart_str>",
+   "template": "fab|<colony>|<package>|<time_str>",
    "used_by": "5.4 fabrication defect draw at instantiation"
   }
  ],
@@ -418,5 +426,19 @@
   ],
   "total_cells": 40,
   "executions": 80
+ },
+ "declarations": [
+  {
+   "id": "replication_critical",
+   "section": "5.5",
+   "meaning": "boolean field on a design package's scenario-catalog entry; a robotic founding missing a replication-critical element never matures until it is supplied. DESIGN_CARRY records the missing names in critical_missing[]."
+  }
+ ],
+ "draw_probability_sources": {
+  "gene": "gene_founder_carry_p",
+  "geneflow": "gene_founder_carry_p",
+  "design": "design_founder_carry_p",
+  "corrupt": "corruption_rate",
+  "fab": "fab_defect_rate"
  }
 }
