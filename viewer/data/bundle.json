@@ -1,0 +1,3625 @@
+{
+ "cells": [
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4ac5eb3e41fdaf813955bb57de1b9cd9e3eac36aca415a37060001e16fd6c472",
+   "events": [],
+   "id": "b0-r0-s1-m0-i5",
+   "matured": 0,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 0,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4ac5eb3e41fdaf813955bb57de1b9cd9e3eac36aca415a37060001e16fd6c472",
+   "events": [],
+   "id": "b0-r0-s1-m0-i10",
+   "matured": 0,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 0,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4ac5eb3e41fdaf813955bb57de1b9cd9e3eac36aca415a37060001e16fd6c472",
+   "events": [],
+   "id": "b0-r0-s1-m15-i5",
+   "matured": 0,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 0,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4ac5eb3e41fdaf813955bb57de1b9cd9e3eac36aca415a37060001e16fd6c472",
+   "events": [],
+   "id": "b0-r0-s1-m15-i10",
+   "matured": 0,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 0,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4ac5eb3e41fdaf813955bb57de1b9cd9e3eac36aca415a37060001e16fd6c472",
+   "events": [],
+   "id": "b0-r0-s2-m0-i5",
+   "matured": 0,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 0,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4ac5eb3e41fdaf813955bb57de1b9cd9e3eac36aca415a37060001e16fd6c472",
+   "events": [],
+   "id": "b0-r0-s2-m0-i10",
+   "matured": 0,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 0,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4ac5eb3e41fdaf813955bb57de1b9cd9e3eac36aca415a37060001e16fd6c472",
+   "events": [],
+   "id": "b0-r0-s2-m15-i5",
+   "matured": 0,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 0,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4ac5eb3e41fdaf813955bb57de1b9cd9e3eac36aca415a37060001e16fd6c472",
+   "events": [],
+   "id": "b0-r0-s2-m15-i10",
+   "matured": 0,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 0,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "D",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "3aed11f3523b32fb6664132d138fadecfcd4c581a6005f6c0d70d281bf64f21b",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "C"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "D"
+    }
+   ],
+   "id": "b0-r11-s1-m0-i5",
+   "matured": 3,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 11,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 3,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "C",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "D",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "73caa8e31c0354a4fd807ebb69ef570cef74e047ea25e92155f04934b8555f6a",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "A"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "C"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "D"
+    }
+   ],
+   "id": "b0-r11-s1-m0-i10",
+   "matured": 3,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 11,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 3,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "D",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "8b984d928de57ad49f378bed3317153e5258304560977815b11a6db7b290d25a",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "C"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "D"
+    }
+   ],
+   "id": "b0-r11-s1-m15-i5",
+   "matured": 3,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 11,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 3,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "C",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "D",
+     "mature": 2445,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "007bf3be7d43cf18ac8ff99b2f70a02ab6d1d71cf4ef2127aaf65990275b5758",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "A"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "C"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2445,
+     "to": "D"
+    }
+   ],
+   "id": "b0-r11-s1-m15-i10",
+   "matured": 3,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 11,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 3,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2405,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "C",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "D",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "df508402df19dfc86f8f7da41f08bd031bd0f7d4466b475cc76e0de2d8aa5b6e",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2405,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "C"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "D"
+    }
+   ],
+   "id": "b0-r11-s2-m0-i5",
+   "matured": 3,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 11,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 3,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2405,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "D",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4f4c6fb359dc7f1edc40a44e93f9eecede04c2ddc99f8a9209a629b6ab3fc385",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2405,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "C"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "D"
+    }
+   ],
+   "id": "b0-r11-s2-m0-i10",
+   "matured": 3,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 11,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 3,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "C",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "D",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "da068b4baf954e08c14821e4d18245175174af8f637e54a3a8cc8812368ce7b9",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "C"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "D"
+    }
+   ],
+   "id": "b0-r11-s2-m15-i5",
+   "matured": 3,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 11,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 3,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "D",
+     "mature": 2440,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "d9e4b87c6a6bad63f83cfb763e4a7b68c2dd501b2ca438a2d241254d9cfc04d3",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "C"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2440,
+     "to": "D"
+    }
+   ],
+   "id": "b0-r11-s2-m15-i10",
+   "matured": 3,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 11,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 3,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435,
+     "id": "B",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "D",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2440,
+     "id": "E",
+     "mature": 2440,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2446,
+     "id": "F",
+     "mature": 2446,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "76e54ea30630ecd1f18f2895a4ace5e02b62b380ab66c7b7aef4ffb35a6f4f32",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "C"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "D"
+    },
+    {
+     "arrive": 2435,
+     "depart": 2415,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "B"
+    },
+    {
+     "arrive": 2440,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2440,
+     "to": "E"
+    },
+    {
+     "arrive": 2446,
+     "depart": 2425,
+     "from": "SOL",
+     "mature": 2446,
+     "to": "F"
+    }
+   ],
+   "id": "b0-r25-s1-m0-i5",
+   "matured": 6,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 25,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2450,
+     "id": "B",
+     "mature": 2450,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "C",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "D",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2460,
+     "id": "E",
+     "mature": 2460,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "acd6ff954a25b7e2049eddfc27c22402262f45fe270ca81f2b9974315da61b8b",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "A"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "C"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "D"
+    },
+    {
+     "arrive": 2450,
+     "depart": 2430,
+     "from": "SOL",
+     "mature": 2450,
+     "to": "B"
+    },
+    {
+     "arrive": 2460,
+     "depart": 2440,
+     "from": "SOL",
+     "mature": 2460,
+     "to": "E"
+    }
+   ],
+   "id": "b0-r25-s1-m0-i10",
+   "matured": 5,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 25,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 5,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435,
+     "id": "B",
+     "mature": 2450,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "D",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2440,
+     "id": "E",
+     "mature": 2455,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2446,
+     "id": "F",
+     "mature": 2461,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "e0878e287de80da5b635dfb4713a3c064609f7911c1c1db368e553b7c82d1a37",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "C"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "D"
+    },
+    {
+     "arrive": 2435,
+     "depart": 2415,
+     "from": "SOL",
+     "mature": 2450,
+     "to": "B"
+    },
+    {
+     "arrive": 2440,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2455,
+     "to": "E"
+    },
+    {
+     "arrive": 2446,
+     "depart": 2425,
+     "from": "SOL",
+     "mature": 2461,
+     "to": "F"
+    }
+   ],
+   "id": "b0-r25-s1-m15-i5",
+   "matured": 6,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 25,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2450,
+     "id": "B",
+     "mature": 2465,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "C",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "D",
+     "mature": 2445,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2460,
+     "id": "E",
+     "mature": 2475,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "4c05480e47bf4df5191c2c87203d6bc0612a29457e59efecab29304824da76df",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "A"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "C"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2445,
+     "to": "D"
+    },
+    {
+     "arrive": 2450,
+     "depart": 2430,
+     "from": "SOL",
+     "mature": 2465,
+     "to": "B"
+    },
+    {
+     "arrive": 2460,
+     "depart": 2440,
+     "from": "SOL",
+     "mature": 2475,
+     "to": "E"
+    }
+   ],
+   "id": "b0-r25-s1-m15-i10",
+   "matured": 4,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 25,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 5,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2405,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "B",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "C",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "D",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "E",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435.5,
+     "id": "F",
+     "mature": 2435.5,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "931a8d79496ad477a0ef652b97d894fe4c8214b2b15f562649e091ae89ed0f89",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2405,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "C"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "D"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2415,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "B"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "E"
+    },
+    {
+     "arrive": 2435.5,
+     "depart": 2425,
+     "from": "SOL",
+     "mature": 2435.5,
+     "to": "F"
+    }
+   ],
+   "id": "b0-r25-s2-m0-i5",
+   "matured": 6,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 25,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2405,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2440,
+     "id": "B",
+     "mature": 2440,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "D",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2450,
+     "id": "E",
+     "mature": 2450,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2460.5,
+     "id": "F",
+     "mature": 2460.5,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "01481363bf41bf6b87b8cac10d9519b3ea7280d0ea30b1876997979c2ad6bf8d",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2405,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "C"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "D"
+    },
+    {
+     "arrive": 2440,
+     "depart": 2430,
+     "from": "SOL",
+     "mature": 2440,
+     "to": "B"
+    },
+    {
+     "arrive": 2450,
+     "depart": 2440,
+     "from": "SOL",
+     "mature": 2450,
+     "to": "E"
+    },
+    {
+     "arrive": 2460.5,
+     "depart": 2450,
+     "from": "SOL",
+     "mature": 2460.5,
+     "to": "F"
+    }
+   ],
+   "id": "b0-r25-s2-m0-i10",
+   "matured": 6,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 25,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "B",
+     "mature": 2440,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "C",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "D",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "E",
+     "mature": 2445,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435.5,
+     "id": "F",
+     "mature": 2450.5,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "599290098bd1b66a7d14156fc37b79382e10e9ce596899e997947d4d6e823434",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "C"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "D"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2415,
+     "from": "SOL",
+     "mature": 2440,
+     "to": "B"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2445,
+     "to": "E"
+    },
+    {
+     "arrive": 2435.5,
+     "depart": 2425,
+     "from": "SOL",
+     "mature": 2450.5,
+     "to": "F"
+    }
+   ],
+   "id": "b0-r25-s2-m15-i5",
+   "matured": 6,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 25,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2440,
+     "id": "B",
+     "mature": 2455,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "D",
+     "mature": 2440,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2450,
+     "id": "E",
+     "mature": 2465,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2460.5,
+     "id": "F",
+     "mature": 2475.5,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "7f0c0f58e81012073ea0bee71953647944eacbd582fbc07b0f187f7558e224e9",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "C"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2440,
+     "to": "D"
+    },
+    {
+     "arrive": 2440,
+     "depart": 2430,
+     "from": "SOL",
+     "mature": 2455,
+     "to": "B"
+    },
+    {
+     "arrive": 2450,
+     "depart": 2440,
+     "from": "SOL",
+     "mature": 2465,
+     "to": "E"
+    },
+    {
+     "arrive": 2460.5,
+     "depart": 2450,
+     "from": "SOL",
+     "mature": 2475.5,
+     "to": "F"
+    }
+   ],
+   "id": "b0-r25-s2-m15-i10",
+   "matured": 5,
+   "params": {
+    "branching": false,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 25,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+   "events": [],
+   "id": "b1-r0-s1-m0-i5",
+   "matured": 0,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 0,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+   "events": [],
+   "id": "b1-r0-s1-m0-i10",
+   "matured": 0,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 0,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+   "events": [],
+   "id": "b1-r0-s1-m15-i5",
+   "matured": 0,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 0,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+   "events": [],
+   "id": "b1-r0-s1-m15-i10",
+   "matured": 0,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 0,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+   "events": [],
+   "id": "b1-r0-s2-m0-i5",
+   "matured": 0,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 0,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+   "events": [],
+   "id": "b1-r0-s2-m0-i10",
+   "matured": 0,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 0,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+   "events": [],
+   "id": "b1-r0-s2-m15-i5",
+   "matured": 0,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 0,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "95264d5f2ef5c8d1ed5603305e959acb0aff885b3d3c556cd82079702467c8a2",
+   "events": [],
+   "id": "b1-r0-s2-m15-i10",
+   "matured": 0,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 0,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 0,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "B",
+     "mature": 2420,
+     "parent": "A"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "D",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2426,
+     "id": "F",
+     "mature": 2426,
+     "parent": "C"
+    },
+    {
+     "arrived": 2431,
+     "id": "G",
+     "mature": 2431,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "1c4a694cc6623236f6b8ad20c84bbf4a68a304018fbb42a2e4fa0df7b2a9601b",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "C"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "A",
+     "mature": 2420,
+     "to": "B"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "D"
+    },
+    {
+     "arrive": 2426,
+     "depart": 2415,
+     "from": "C",
+     "mature": 2426,
+     "to": "F"
+    },
+    {
+     "arrive": 2431,
+     "depart": 2420,
+     "from": "B",
+     "mature": 2431,
+     "to": "G"
+    }
+   ],
+   "id": "b1-r11-s1-m0-i5",
+   "matured": 6,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 11,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "B",
+     "mature": 2420,
+     "parent": "A"
+    },
+    {
+     "arrived": 2420,
+     "id": "C",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "D",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2431,
+     "id": "F",
+     "mature": 2431,
+     "parent": "C"
+    },
+    {
+     "arrived": 2431,
+     "id": "G",
+     "mature": 2431,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "098fa736fffb4bdc44bd56f9ea72da2c9cbf277205da030483e43b3b12c3c7ae",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "A"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "A",
+     "mature": 2420,
+     "to": "B"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "C"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "D"
+    },
+    {
+     "arrive": 2431,
+     "depart": 2420,
+     "from": "B",
+     "mature": 2431,
+     "to": "G"
+    },
+    {
+     "arrive": 2431,
+     "depart": 2420,
+     "from": "C",
+     "mature": 2431,
+     "to": "F"
+    }
+   ],
+   "id": "b1-r11-s1-m0-i10",
+   "matured": 6,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 11,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435,
+     "id": "B",
+     "mature": 2450,
+     "parent": "A"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "D",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2441,
+     "id": "F",
+     "mature": 2456,
+     "parent": "C"
+    },
+    {
+     "arrived": 2461,
+     "id": "G",
+     "mature": 2476,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "50dfda1a669a1a0bf9c60bb47a34353a1995f44ba4da0b442ddd73c6f5be2ba2",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "C"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "D"
+    },
+    {
+     "arrive": 2435,
+     "depart": 2425,
+     "from": "A",
+     "mature": 2450,
+     "to": "B"
+    },
+    {
+     "arrive": 2441,
+     "depart": 2430,
+     "from": "C",
+     "mature": 2456,
+     "to": "F"
+    },
+    {
+     "arrive": 2461,
+     "depart": 2450,
+     "from": "B",
+     "mature": 2476,
+     "to": "G"
+    }
+   ],
+   "id": "b1-r11-s1-m15-i5",
+   "matured": 5,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 11,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435,
+     "id": "B",
+     "mature": 2450,
+     "parent": "A"
+    },
+    {
+     "arrived": 2420,
+     "id": "C",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "D",
+     "mature": 2445,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2446,
+     "id": "F",
+     "mature": 2461,
+     "parent": "C"
+    },
+    {
+     "arrived": 2461,
+     "id": "G",
+     "mature": 2476,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "c403494a5da8c0baf6b3cff3d3c34097ccef6819b50b87a3e418d8b236ac3493",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "A"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "C"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2445,
+     "to": "D"
+    },
+    {
+     "arrive": 2435,
+     "depart": 2425,
+     "from": "A",
+     "mature": 2450,
+     "to": "B"
+    },
+    {
+     "arrive": 2446,
+     "depart": 2435,
+     "from": "C",
+     "mature": 2461,
+     "to": "F"
+    },
+    {
+     "arrive": 2461,
+     "depart": 2450,
+     "from": "B",
+     "mature": 2476,
+     "to": "G"
+    }
+   ],
+   "id": "b1-r11-s1-m15-i10",
+   "matured": 5,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 11,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2405,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "B",
+     "mature": 2410,
+     "parent": "A"
+    },
+    {
+     "arrived": 2410,
+     "id": "C",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "D",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415.5,
+     "id": "F",
+     "mature": 2415.5,
+     "parent": "C"
+    },
+    {
+     "arrived": 2415.5,
+     "id": "G",
+     "mature": 2415.5,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "51963b25a75a9e587630fe25ce990ac86cd18e2c7750885ae4220ad676bc2b85",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2405,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "A",
+     "mature": 2410,
+     "to": "B"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "C"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "D"
+    },
+    {
+     "arrive": 2415.5,
+     "depart": 2410,
+     "from": "B",
+     "mature": 2415.5,
+     "to": "G"
+    },
+    {
+     "arrive": 2415.5,
+     "depart": 2410,
+     "from": "C",
+     "mature": 2415.5,
+     "to": "F"
+    }
+   ],
+   "id": "b1-r11-s2-m0-i5",
+   "matured": 6,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 11,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2405,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "B",
+     "mature": 2410,
+     "parent": "A"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "D",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420.5,
+     "id": "F",
+     "mature": 2420.5,
+     "parent": "C"
+    },
+    {
+     "arrived": 2415.5,
+     "id": "G",
+     "mature": 2415.5,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "58d8fd89a34aa4c5f5ff678b3c975b07a24bf5b6d5939cfeca32496fe7360ec9",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2405,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "A",
+     "mature": 2410,
+     "to": "B"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "C"
+    },
+    {
+     "arrive": 2415.5,
+     "depart": 2410,
+     "from": "B",
+     "mature": 2415.5,
+     "to": "G"
+    },
+    {
+     "arrive": 2420.5,
+     "depart": 2415,
+     "from": "C",
+     "mature": 2420.5,
+     "to": "F"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "D"
+    }
+   ],
+   "id": "b1-r11-s2-m0-i10",
+   "matured": 6,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 11,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "B",
+     "mature": 2440,
+     "parent": "A"
+    },
+    {
+     "arrived": 2410,
+     "id": "C",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "D",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430.5,
+     "id": "F",
+     "mature": 2445.5,
+     "parent": "C"
+    },
+    {
+     "arrived": 2445.5,
+     "id": "G",
+     "mature": 2460.5,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "6109353cadfe06153438eecba0b02d97f368010b374be919b480ad6a244730d2",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "C"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "D"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "A",
+     "mature": 2440,
+     "to": "B"
+    },
+    {
+     "arrive": 2430.5,
+     "depart": 2425,
+     "from": "C",
+     "mature": 2445.5,
+     "to": "F"
+    },
+    {
+     "arrive": 2445.5,
+     "depart": 2440,
+     "from": "B",
+     "mature": 2460.5,
+     "to": "G"
+    }
+   ],
+   "id": "b1-r11-s2-m15-i5",
+   "matured": 6,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 11,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "B",
+     "mature": 2440,
+     "parent": "A"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "D",
+     "mature": 2440,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435.5,
+     "id": "F",
+     "mature": 2450.5,
+     "parent": "C"
+    },
+    {
+     "arrived": 2445.5,
+     "id": "G",
+     "mature": 2460.5,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "ab01f250ed5dbe57ab14d09585973c99ab55440da672bd71c1c86b3347e8ba56",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "C"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "A",
+     "mature": 2440,
+     "to": "B"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2440,
+     "to": "D"
+    },
+    {
+     "arrive": 2435.5,
+     "depart": 2430,
+     "from": "C",
+     "mature": 2450.5,
+     "to": "F"
+    },
+    {
+     "arrive": 2445.5,
+     "depart": 2440,
+     "from": "B",
+     "mature": 2460.5,
+     "to": "G"
+    }
+   ],
+   "id": "b1-r11-s2-m15-i10",
+   "matured": 6,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 11,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 6,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "B",
+     "mature": 2420,
+     "parent": "A"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "D",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435,
+     "id": "E",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2426,
+     "id": "F",
+     "mature": 2426,
+     "parent": "C"
+    },
+    {
+     "arrived": 2436,
+     "id": "G",
+     "mature": 2436,
+     "parent": "A"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "296a3813a0db757996794970306c9a267f31381648892f3352170f51fca3e762",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "C"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "A",
+     "mature": 2420,
+     "to": "B"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "D"
+    },
+    {
+     "arrive": 2426,
+     "depart": 2415,
+     "from": "C",
+     "mature": 2426,
+     "to": "F"
+    },
+    {
+     "arrive": 2435,
+     "depart": 2415,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "E"
+    },
+    {
+     "arrive": 2436,
+     "depart": 2415,
+     "from": "A",
+     "mature": 2436,
+     "to": "G"
+    }
+   ],
+   "id": "b1-r25-s1-m0-i5",
+   "matured": 7,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 25,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 7,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "B",
+     "mature": 2420,
+     "parent": "A"
+    },
+    {
+     "arrived": 2420,
+     "id": "C",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "D",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2442.36068,
+     "id": "E",
+     "mature": 2442.36068,
+     "parent": "A"
+    },
+    {
+     "arrived": 2431,
+     "id": "F",
+     "mature": 2431,
+     "parent": "C"
+    },
+    {
+     "arrived": 2431,
+     "id": "G",
+     "mature": 2431,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "f5fe246db564ff125e096913087ccc9926739f90815eee23babc0f651505a714",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "A"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "A",
+     "mature": 2420,
+     "to": "B"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "C"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "D"
+    },
+    {
+     "arrive": 2431,
+     "depart": 2420,
+     "from": "B",
+     "mature": 2431,
+     "to": "G"
+    },
+    {
+     "arrive": 2431,
+     "depart": 2420,
+     "from": "C",
+     "mature": 2431,
+     "to": "F"
+    },
+    {
+     "arrive": 2442.36068,
+     "depart": 2420,
+     "from": "A",
+     "mature": 2442.36068,
+     "to": "E"
+    }
+   ],
+   "id": "b1-r25-s1-m0-i10",
+   "matured": 7,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 25,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 7,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435,
+     "id": "B",
+     "mature": 2450,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420,
+     "id": "D",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2440,
+     "id": "E",
+     "mature": 2455,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2446,
+     "id": "F",
+     "mature": 2461,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2446,
+     "id": "G",
+     "mature": 2461,
+     "parent": "A"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "a4b3679f43d009bb8da56869271f54fc0bc543ffbb92cc10b7f67fa71a012892",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "C"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "D"
+    },
+    {
+     "arrive": 2435,
+     "depart": 2415,
+     "from": "SOL",
+     "mature": 2450,
+     "to": "B"
+    },
+    {
+     "arrive": 2440,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2455,
+     "to": "E"
+    },
+    {
+     "arrive": 2446,
+     "depart": 2425,
+     "from": "A",
+     "mature": 2461,
+     "to": "G"
+    },
+    {
+     "arrive": 2446,
+     "depart": 2425,
+     "from": "SOL",
+     "mature": 2461,
+     "to": "F"
+    }
+   ],
+   "id": "b1-r25-s1-m15-i5",
+   "matured": 7,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 25,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 7,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2410,
+     "id": "A",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435,
+     "id": "B",
+     "mature": 2450,
+     "parent": "A"
+    },
+    {
+     "arrived": 2420,
+     "id": "C",
+     "mature": 2435,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "D",
+     "mature": 2445,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2450,
+     "id": "E",
+     "mature": 2465,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2446,
+     "id": "F",
+     "mature": 2461,
+     "parent": "C"
+    },
+    {
+     "arrived": 2456,
+     "id": "G",
+     "mature": 2471,
+     "parent": "A"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "7292aaef92fc7f80aac44cc8a3e51fbec6fb042702ce7668600eeff7f57cf91c",
+   "events": [
+    {
+     "arrive": 2410,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "A"
+    },
+    {
+     "arrive": 2420,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2435,
+     "to": "C"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2445,
+     "to": "D"
+    },
+    {
+     "arrive": 2435,
+     "depart": 2425,
+     "from": "A",
+     "mature": 2450,
+     "to": "B"
+    },
+    {
+     "arrive": 2450,
+     "depart": 2430,
+     "from": "SOL",
+     "mature": 2465,
+     "to": "E"
+    },
+    {
+     "arrive": 2446,
+     "depart": 2435,
+     "from": "C",
+     "mature": 2461,
+     "to": "F"
+    },
+    {
+     "arrive": 2456,
+     "depart": 2435,
+     "from": "A",
+     "mature": 2471,
+     "to": "G"
+    }
+   ],
+   "id": "b1-r25-s1-m15-i10",
+   "matured": 6,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 25,
+    "speed_c": 1,
+    "start_year": 2400
+   },
+   "settled": 7,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2405,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "B",
+     "mature": 2410,
+     "parent": "A"
+    },
+    {
+     "arrived": 2410,
+     "id": "C",
+     "mature": 2410,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "D",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2421.18034,
+     "id": "E",
+     "mature": 2421.18034,
+     "parent": "A"
+    },
+    {
+     "arrived": 2415.5,
+     "id": "F",
+     "mature": 2415.5,
+     "parent": "C"
+    },
+    {
+     "arrived": 2415.5,
+     "id": "G",
+     "mature": 2415.5,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "e60a3cd149699fba71ae12f49cc9476cd6a0e4ea187058eb14d5dfe9f4eeadf8",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2405,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "A",
+     "mature": 2410,
+     "to": "B"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2410,
+     "to": "C"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "D"
+    },
+    {
+     "arrive": 2415.5,
+     "depart": 2410,
+     "from": "B",
+     "mature": 2415.5,
+     "to": "G"
+    },
+    {
+     "arrive": 2415.5,
+     "depart": 2410,
+     "from": "C",
+     "mature": 2415.5,
+     "to": "F"
+    },
+    {
+     "arrive": 2421.18034,
+     "depart": 2410,
+     "from": "A",
+     "mature": 2421.18034,
+     "to": "E"
+    }
+   ],
+   "id": "b1-r25-s2-m0-i5",
+   "matured": 7,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 0,
+    "max_leg_ly": 25,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 7,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2405,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "B",
+     "mature": 2410,
+     "parent": "A"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2415,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2422.071068,
+     "id": "D",
+     "mature": 2422.071068,
+     "parent": "A"
+    },
+    {
+     "arrived": 2430,
+     "id": "E",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2420.5,
+     "id": "F",
+     "mature": 2420.5,
+     "parent": "C"
+    },
+    {
+     "arrived": 2415.5,
+     "id": "G",
+     "mature": 2415.5,
+     "parent": "B"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "e6846ea77d6b8d501ce1a266e79fb3813ea626041ce972169571a942afe4d92d",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2405,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "A",
+     "mature": 2410,
+     "to": "B"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2415,
+     "to": "C"
+    },
+    {
+     "arrive": 2415.5,
+     "depart": 2410,
+     "from": "B",
+     "mature": 2415.5,
+     "to": "G"
+    },
+    {
+     "arrive": 2420.5,
+     "depart": 2415,
+     "from": "C",
+     "mature": 2420.5,
+     "to": "F"
+    },
+    {
+     "arrive": 2422.071068,
+     "depart": 2415,
+     "from": "A",
+     "mature": 2422.071068,
+     "to": "D"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "E"
+    }
+   ],
+   "id": "b1-r25-s2-m0-i10",
+   "matured": 7,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 0,
+    "max_leg_ly": 25,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 7,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "B",
+     "mature": 2440,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2410,
+     "id": "C",
+     "mature": 2425,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2415,
+     "id": "D",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430,
+     "id": "E",
+     "mature": 2445,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2430.5,
+     "id": "F",
+     "mature": 2445.5,
+     "parent": "C"
+    },
+    {
+     "arrived": 2430.5,
+     "id": "G",
+     "mature": 2445.5,
+     "parent": "A"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "aa3e1e249fbd56090376081c8ffca3df88dc1d8d2cda7dfd2d95147db61b882c",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "A"
+    },
+    {
+     "arrive": 2410,
+     "depart": 2405,
+     "from": "SOL",
+     "mature": 2425,
+     "to": "C"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "D"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2415,
+     "from": "SOL",
+     "mature": 2440,
+     "to": "B"
+    },
+    {
+     "arrive": 2430,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2445,
+     "to": "E"
+    },
+    {
+     "arrive": 2430.5,
+     "depart": 2420,
+     "from": "A",
+     "mature": 2445.5,
+     "to": "G"
+    },
+    {
+     "arrive": 2430.5,
+     "depart": 2425,
+     "from": "C",
+     "mature": 2445.5,
+     "to": "F"
+    }
+   ],
+   "id": "b1-r25-s2-m15-i5",
+   "matured": 7,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 5,
+    "maturation_years": 15,
+    "max_leg_ly": 25,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 7,
+   "verified": "go==python-oracle exact"
+  },
+  {
+   "colonies": [
+    {
+     "arrived": 2405,
+     "id": "A",
+     "mature": 2420,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "B",
+     "mature": 2440,
+     "parent": "A"
+    },
+    {
+     "arrived": 2415,
+     "id": "C",
+     "mature": 2430,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2425,
+     "id": "D",
+     "mature": 2440,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2440,
+     "id": "E",
+     "mature": 2455,
+     "parent": "SOL"
+    },
+    {
+     "arrived": 2435.5,
+     "id": "F",
+     "mature": 2450.5,
+     "parent": "C"
+    },
+    {
+     "arrived": 2440.5,
+     "id": "G",
+     "mature": 2455.5,
+     "parent": "A"
+    },
+    {
+     "arrived": 2400,
+     "id": "SOL",
+     "mature": 2400,
+     "parent": ""
+    }
+   ],
+   "event_sha256": "5525240bc13d591228594ebf9ac53d7b66582bce9fb27fcd1278ad73a578080d",
+   "events": [
+    {
+     "arrive": 2405,
+     "depart": 2400,
+     "from": "SOL",
+     "mature": 2420,
+     "to": "A"
+    },
+    {
+     "arrive": 2415,
+     "depart": 2410,
+     "from": "SOL",
+     "mature": 2430,
+     "to": "C"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "A",
+     "mature": 2440,
+     "to": "B"
+    },
+    {
+     "arrive": 2425,
+     "depart": 2420,
+     "from": "SOL",
+     "mature": 2440,
+     "to": "D"
+    },
+    {
+     "arrive": 2435.5,
+     "depart": 2430,
+     "from": "C",
+     "mature": 2450.5,
+     "to": "F"
+    },
+    {
+     "arrive": 2440,
+     "depart": 2430,
+     "from": "SOL",
+     "mature": 2455,
+     "to": "E"
+    },
+    {
+     "arrive": 2440.5,
+     "depart": 2430,
+     "from": "A",
+     "mature": 2455.5,
+     "to": "G"
+    }
+   ],
+   "id": "b1-r25-s2-m15-i10",
+   "matured": 7,
+   "params": {
+    "branching": true,
+    "end_year": 2470,
+    "launch_interval_years": 10,
+    "maturation_years": 15,
+    "max_leg_ly": 25,
+    "speed_c": 2,
+    "start_year": 2400
+   },
+   "settled": 7,
+   "verified": "go==python-oracle exact"
+  }
+ ],
+ "factors": {
+  "branching": [
+   false,
+   true
+  ],
+  "launch_interval_years": [
+   5,
+   10
+  ],
+  "maturation_years": [
+   0,
+   15
+  ],
+  "max_leg_ly": [
+   0,
+   11,
+   25
+  ],
+  "speed_c": [
+   1,
+   2
+  ]
+ },
+ "origin": "SOL",
+ "schema": "public.world-systems.stellar-viewer-bundle.v1",
+ "source": {
+  "commands": [
+   "go build -o expansion ./cmd/expansion  # in rdte/world-systems/r18",
+   "python3 doe.py --go expansion --fixture ../r16/fixtures/geometry.json --out doe-receipt.json  # R18's own DOE: PASS, 48 cells",
+   "python3 viewer/tools/generate_bundle.py --go expansion --r18 rdte/world-systems/r18 --fixture rdte/world-systems/r16/fixtures/geometry.json --out viewer/data/bundle.json"
+  ],
+  "engine_commit": "0bee25eefd8f2fbbe96ae2158a799f13991c8a3a",
+  "fixture_caveat": "Coordinates are an original fictional fixture (SOL + sites A-G), not real stars and not the NASA Exoplanet Archive catalog.",
+  "generator": "viewer/tools/generate_bundle.py",
+  "verification": "Every cell's Go ledger compared exactly to R18's independent Python oracle (oracle.compute) during generation; mismatch aborts. Zero-range cells are negative controls and must settle 0.",
+  "workcell": "R18 (rdte/world-systems/r18) with the R16 fictional 3D coordinate fixture"
+ },
+ "stars": [
+  {
+   "dec_deg": 0,
+   "distance_ly": 0,
+   "id": "SOL",
+   "ra_deg": 0,
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "dec_deg": 0,
+   "distance_ly": 10,
+   "id": "A",
+   "ra_deg": 0,
+   "xyz": [
+    10.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "dec_deg": 0,
+   "distance_ly": 20,
+   "id": "B",
+   "ra_deg": 0,
+   "xyz": [
+    20.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "dec_deg": 0,
+   "distance_ly": 10,
+   "id": "C",
+   "ra_deg": 180,
+   "xyz": [
+    -10.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "dec_deg": 0,
+   "distance_ly": 10,
+   "id": "D",
+   "ra_deg": 90,
+   "xyz": [
+    0.0,
+    10.0,
+    0.0
+   ]
+  },
+  {
+   "dec_deg": 90,
+   "distance_ly": 20,
+   "id": "E",
+   "ra_deg": 90,
+   "xyz": [
+    0.0,
+    0.0,
+    20.0
+   ]
+  },
+  {
+   "dec_deg": 0,
+   "distance_ly": 21,
+   "id": "F",
+   "ra_deg": 180,
+   "xyz": [
+    -21.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "dec_deg": 0,
+   "distance_ly": 31,
+   "id": "G",
+   "ra_deg": 0,
+   "xyz": [
+    31.0,
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}
