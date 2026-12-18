@@ -254,7 +254,7 @@
       "id": "radiation-hardening",
       "name": "Radiation-Hardened / Engineered Biology",
       "class": "SPECULATIVE",
-      "changes": "Raises biological cruise caps: generation 0.1 c -> 0.5 c, sleeper 0.2 c -> 0.8 c. Flips generation x relativistic-cruise from derived-cap 0.1 c to derived-cap 0.5 c, and sleeper x relativistic-cruise CONSTRAINED -> OK (runs at the profile's full 0.8 c).",
+      "changes": "Raises biological cruise caps: generation 0.1 c -> 0.5 c, sleeper 0.2 c -> 0.8 c. Flips: generation x relativistic-cruise derived cap 0.1 c -> 0.5 c; sleeper x relativistic-cruise CONSTRAINED -> OK (full 0.8 c); generation x one-g-flip CONSTRAINED -> OK (derived cap reaches the 0.5 c profile cap); sleeper x one-g-flip CONSTRAINED -> OK (derived cap 0.8 c exceeds the 0.5 c profile cap).",
       "anchor": "Radioresistance research on D. radiodurans and tardigrade Dsup protein; engineered human radioresistance is speculative."
     },
     {
@@ -341,9 +341,11 @@
     {
       "payload": "generation",
       "propulsion": "one-g-flip",
-      "verdict": "OK",
-      "note": "Native pairing: 1 g thrust doubles as gravity; no penalty. Ledger 22.519 yr / crew 19.598 yr at 11 ly.",
-      "relaxed_by": []
+      "verdict": "CONSTRAINED",
+      "note": "1 g thrust doubles as gravity (no zero-g penalty), but D1 binds: the generation cruise cap 0.1 c derives the profile down - at 11 ly the leg takes 110.10 yr at derived 0.1 c, not 22.519 yr at the profile's 0.5 c design point. Radiation-hardening raises the derived cap to 0.5 c.",
+      "relaxed_by": [
+        "radiation-hardening"
+      ]
     },
     {
       "payload": "generation",
@@ -385,9 +387,11 @@
     {
       "payload": "sleeper",
       "propulsion": "one-g-flip",
-      "verdict": "OK",
-      "note": "1 g sustained is at the sleeper cap; torpor bodies tolerate the profile as designed.",
-      "relaxed_by": []
+      "verdict": "CONSTRAINED",
+      "note": "Accel is fine (1 g is at the sleeper cap), but D1 binds: the sleeper cruise cap 0.2 c derives the profile down - at 11 ly the leg takes 55.20 yr at derived 0.2 c, not the 0.5 c design point. Radiation-hardening raises the derived cap to 0.8 c, above the profile cap, and flips this cell to OK.",
+      "relaxed_by": [
+        "radiation-hardening"
+      ]
     },
     {
       "payload": "sleeper",
@@ -621,14 +625,14 @@
       "id": "B",
       "leg_ly": 25,
       "propulsion": "one-g-flip",
-      "payload": "sleeper",
+      "payload": "robotic",
       "instant_model_years": 50.0,
       "profile_years": 50.519,
       "crew_proper_years": 43.846,
       "accel_years_each": 0.559,
       "accel_distance_ly_each": 0.1499,
       "cruise_years": 49.401,
-      "note": "Ledger records coordinate time 50.519 yr; crew proper time 43.846 yr is a derived event field. Accel phases add only 0.519 yr because 1 g reaches 0.5 c quickly - the profile's cost is energy, not time."
+      "note": "Profile worked example (robotic payload: no cruise cap binds). Ledger records coordinate time 50.519 yr; crew proper time 43.846 yr is a derived event field. Accel phases add only 0.519 yr because 1 g reaches 0.5 c quickly - the profile's cost is energy, not time. Under a biological payload the same leg is D1-derived to that payload's cruise cap (see interactions)."
     },
     {
       "id": "C",
