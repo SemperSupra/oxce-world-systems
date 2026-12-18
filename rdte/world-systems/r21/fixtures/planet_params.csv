@@ -1,0 +1,4 @@
+pl_name,hostname,pl_bmasse,pl_bmassprov,pl_rade,pl_insol,pl_eqt,pl_orbeccen,st_teff,st_lum,pl_orbsmax
+Fictional-A b,Fictional-A,1,Mass,1,1,255,0,5800,0,1
+Fictional-B b,Fictional-B,,,1.2,0.7,,0.1,4000,-0.5,0.8
+Fictional-C b,Fictional-C,2,Msini,1.4,,,,4000,-0.5,0.5

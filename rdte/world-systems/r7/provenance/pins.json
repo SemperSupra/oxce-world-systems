@@ -1,0 +1,56 @@
+{
+  "schema": "oxce.world-systems.game-design-r7.pins.v1",
+  "scope": "source-safe research only; native OXCE NOT_RUN",
+  "mesa": {
+    "version": "3.5.4",
+    "license": "Apache-2.0",
+    "wheel_sha256": "1c570ecc027c09f028beb6d92d2bcb2651d3d51ad97a6b7b2c6711a7d0c37251",
+    "tag": "v3.5.4",
+    "model_path": "mesa/examples/advanced/pd_grid/model.py",
+    "model_blob": "bd30d2d1e2a1238c39009f8f65eff3f58a4ed87e",
+    "agents_path": "mesa/examples/advanced/pd_grid/agents.py",
+    "agents_blob": "7178c9e48adec8a0facde26471e3b8ffc45400e9",
+    "examples_import_dependency": {
+      "name": "networkx",
+      "version": "3.6.1",
+      "wheel_sha256": "d47fbf302e7d9cbbb9e2555a0d267983d2aa476bac30e90dfbe5669bd57f3762",
+      "license": "BSD-3-Clause",
+      "why": "Mesa 3.5.4 examples/__init__.py imports alliance/virus examples requiring networkx; first real CI failure without documented extra",
+      "status": "source-verified; independent CI follow-up pending"
+    }
+  },
+  "game": {
+    "reference": "official spatial demographic prisoner's dilemma",
+    "width": 6,
+    "height": 6,
+    "torus": true,
+    "horizon": 12,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "defection_bonuses_100": [
+      120,
+      160,
+      200
+    ],
+    "activation": [
+      "Sequential",
+      "Random",
+      "Simultaneous"
+    ]
+  },
+  "experiment_units": "12 fixed seed blocks x 3 payoff levels x 3 regimes = 108 synthetic episodes; not independent human playtests",
+  "acceptance": "exact prior-model source Git blobs, all 108 model episodes, paired initial state invariant and repeatability; no native, scientific or human promotion",
+  "rights": "original source plus upstream public Apache-2.0 package imported, not copied"
+}

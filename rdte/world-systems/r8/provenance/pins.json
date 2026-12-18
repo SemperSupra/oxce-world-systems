@@ -1,0 +1,25 @@
+{
+  "schema":"oxce.world-systems.r8.pins.v1",
+  "review_date":"2026-12-09",
+  "scope":"source-safe independent game theory and actor API contract; no native OXCE",
+  "r7_payoff_reference":{
+    "repo":"SemperSupra/oxce-mods",
+    "commit":"136acf0fae576cab9c14f73b446ff6e33108aad8",
+    "public_source":"rdte/world-systems/r7/cmd/payoffs/main.go",
+    "reference_canonical_sha256":"c318997cd69f2d7ce38168082ad64b82fb95772c4f2e9c343c8e30cd8cbb73d8",
+    "input_file_sha256":"eb9d53e45d54bb0c32b1cfcca8f8a4bbbf67ac8441104acbbf946b2c73d2794a"
+  },
+  "open_spiel":{
+    "version":"2.0.2","license":"Apache-2.0",
+    "python312_linux_wheel":"open_spiel-2.0.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "wheel_sha256":"73532021e2990595157e58bc7b744b1997ba705ecf21bf1d5474b51d10196318",
+    "source":"https://pypi.org/project/open-spiel/2.0.2/"
+  },
+  "pettingzoo":{
+    "version":"1.28.0","license":"MIT",
+    "wheel":"pettingzoo-1.28.0-py3-none-any.whl",
+    "wheel_sha256":"0fb11a6c708061e50e1f588440e5a3335e437bee3ae9eaf490afa830d50431b0",
+    "source":"https://pypi.org/project/pettingzoo/1.28.0/"
+  },
+  "nonclaims":["Neither job runs an OXCE game or a third-party ABM benchmark", "No benchmark winner determined from API tests", "No actor or player is trained", "No full dependency closure for transient pip installs; freeze recorded"]
+}

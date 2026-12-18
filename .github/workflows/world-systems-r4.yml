@@ -1,0 +1,57 @@
+name: World systems R4 synthetic controls
+
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r4/**'
+      - '.github/workflows/world-systems-r4.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  temporal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Replay temporal oracle
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r4
+          go version
+          go test ./cmd/temporal
+          go vet ./cmd/temporal
+          go run ./cmd/temporal > receipt.json
+          echo '44897a994c148f878d811ddb1c3ea5a2e9eaa9a032e92366bf85108f3dd0364c  receipt.json' | sha256sum -c -
+          cat receipt.json
+  information:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Replay information oracle
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r4
+          go version
+          go test ./cmd/information
+          go vet ./cmd/information
+          go run ./cmd/information > receipt.json
+          echo '9a14ff99b845d3088d180303ad12280c47c4f1f12daf313fcd78658814aa36de  receipt.json' | sha256sum -c -
+          cat receipt.json
+  feedback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Replay delayed feedback controls
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r4
+          go version
+          go test ./cmd/feedback
+          go vet ./cmd/feedback
+          go run ./cmd/feedback > receipt.json
+          echo '817e1b8d273e20414dd4dd9bfb0c218387ad60b3d6e49b3ae1d2eff0aabaa11b  receipt.json' | sha256sum -c -
+          cat receipt.json

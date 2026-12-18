@@ -1,0 +1,10 @@
+{
+  "schema":"oxce.world-systems.r13.method-plan.v1",
+  "authority":"owning private research DLE; public draft is not acceptance authority",
+  "status":"source-safe synthetic execution only",
+  "invariants":["existing R12 source must remain unchanged","no protected media or private histories on public CI","no native gameplay claims","one writer per branch"],
+  "workcells":[
+    {"id":"R13-A","source":"original R12 public Go+Python 2240-case priority receipt","question":"Can a reduced state projection predict all one-step outcomes?","treatment":"remove lowFuel, excessFuel, weapon-rearming indicators singly and jointly","control":"complete input factors must have zero alias pairs","primary_response":"pairs of identical projected input with distinct visible outcome","negative_controls":["wrong canonical input SHA","duplicate JSON keys","missing records"],"falsifier":"all reduced projections preserve visible outcomes","evidence":"synthetic-only, source trace not native"},
+    {"id":"R13-B","source":"public Craft::reuseItem excerpt, original Go and Python implementations","question":"Can arriving items alter maintenance state or only total inventory?","treatment":"ordered Fuel/Ammo arrival and blocked/eligible statuses","control":"REPAIRS/OUT unchanged; item not matching fuel/ammo unchanged","experimental_unit":"540 unique artificial finite state-event combinations","primary_response":"status transitions and full ordered event journal","negative_controls":["mutation","missing/duplicate case","illegal event","unknown factor"],"falsifier":"no READY->REFUELLING or READY->REARMING transitions","evidence":"synthetic-only, source trace not native"}
+  ]
+}

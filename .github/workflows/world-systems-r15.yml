@@ -1,0 +1,77 @@
+name: World systems R15 independent policy and actor-information qualification
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r15/**'
+      - '.github/workflows/world-systems-r15.yml'
+permissions:
+  contents: read
+concurrency:
+  group: world-systems-r15-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  allocation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Actual independent complete three-actor policy and offline oracle
+        working-directory: rdte/world-systems/r15
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version; go version
+          go test ./cmd/allocation
+          go vet ./cmd/allocation
+          go test -count=1 -race ./cmd/allocation
+          python3 -m unittest -v tools.test_compare
+          go run ./cmd/allocation > "${RUNNER_TEMP}/allocation-go.jsonl"
+          python3 tools/allocation_oracle.py > "${RUNNER_TEMP}/allocation-python.jsonl"
+          python3 -O tools/allocation_oracle.py > "${RUNNER_TEMP}/allocation-python-optimized.jsonl"
+          cmp "${RUNNER_TEMP}/allocation-python.jsonl" "${RUNNER_TEMP}/allocation-python-optimized.jsonl"
+          python3 tools/compare.py allocation "${RUNNER_TEMP}/allocation-go.jsonl" "${RUNNER_TEMP}/allocation-python.jsonl" > "${RUNNER_TEMP}/allocation.json"
+          cmp "${RUNNER_TEMP}/allocation.json" receipts/allocation.json
+          cat "${RUNNER_TEMP}/allocation.json"
+          python3 - "${RUNNER_TEMP}/allocation.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x['status']=='PASS' and x['rows']==1728
+          assert x['canonical_sha256']=='c3b74da84e69a1885d33997ba2fea6b4ad368c43d265c73068b598b5cedffb84'
+          assert x['policies']['ratio']['total_below_oracle']==152 and x['policies']['slack']['total_below_oracle']==21
+          assert x['policies']['ratio']['fairness_lt_fixed']==27
+          print('R15_A_INDEPENDENT_POLICY_ORACLE_PASS')
+          PY
+  information:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Actual independent demand-privacy and actor-observation audit
+        working-directory: rdte/world-systems/r15
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version; go version
+          go test ./cmd/information
+          go vet ./cmd/information
+          go test -count=1 -race ./cmd/information
+          python3 -m unittest -v tools.test_compare
+          go run ./cmd/information > "${RUNNER_TEMP}/information-go.jsonl"
+          python3 tools/information_oracle.py > "${RUNNER_TEMP}/information-python.jsonl"
+          python3 -O tools/information_oracle.py > "${RUNNER_TEMP}/information-python-optimized.jsonl"
+          cmp "${RUNNER_TEMP}/information-python.jsonl" "${RUNNER_TEMP}/information-python-optimized.jsonl"
+          python3 tools/compare.py information "${RUNNER_TEMP}/information-go.jsonl" "${RUNNER_TEMP}/information-python.jsonl" > "${RUNNER_TEMP}/information.json"
+          cmp "${RUNNER_TEMP}/information.json" receipts/information.json
+          cat "${RUNNER_TEMP}/information.json"
+          python3 - "${RUNNER_TEMP}/information.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x['status']=='PASS' and x['rows']==8748
+          assert x['canonical_sha256']=='05d1d7ec07d99b04887b4443d07351f0581f2ba62ca64d26304863312848e6e1'
+          p=x['policy_leakage']
+          assert p['fixed']['ambiguous_public_observation_classes']==0 and p['absolute']['ambiguous_public_observation_classes']==0
+          assert p['ratio']['ambiguous_public_observation_classes']==192 and p['slack']['ambiguous_public_observation_classes']==672
+          print('R15_B_ACTOR_OBSERVATION_CLOSURE_PASS')
+          PY

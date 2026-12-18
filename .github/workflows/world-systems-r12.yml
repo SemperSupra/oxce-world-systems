@@ -1,0 +1,67 @@
+name: World systems R12 source-informed refuel method controls
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r12/**'
+      - '.github/workflows/world-systems-r12.yml'
+permissions:
+  contents: read
+concurrency:
+  group: world-systems-r12-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-refuel-sequence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Independent Go and Python multi-tick source-informed parity
+        shell: bash
+        working-directory: rdte/world-systems/r12
+        run: |
+          set -euo pipefail
+          go version; python3 --version
+          go test ./cmd/refuel
+          go vet ./cmd/refuel
+          python3 -m unittest -v tools.test_compare
+          go run ./cmd/refuel > "${RUNNER_TEMP}/go.jsonl"
+          python3 tools/refuel_oracle.py > "${RUNNER_TEMP}/oracle.jsonl"
+          python3 tools/compare.py refuel "${RUNNER_TEMP}/go.jsonl" "${RUNNER_TEMP}/oracle.jsonl" > "${RUNNER_TEMP}/receipt.json"
+          cat "${RUNNER_TEMP}/receipt.json"
+          python3 - "${RUNNER_TEMP}/receipt.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r['status']=='PASS' and r['rows']==7200 and r['order_affected_pairs']==674
+          assert r['arrival_phase_affected_pairs']==962 and r['no_arrival_phase_control_failures']==0
+          assert r['canonical_sha256']=='de7cfab9351ccd94e898ce9e016ce5a7ecbabe428220a22e703003ed00efb8a8'
+          print('R12_REFUEL_SEQUENCE_SOURCE_INFORMED_PARITY_PASS')
+          PY
+  source-refuel-accounting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Independent Go and Python single-call refuel accounting
+        shell: bash
+        working-directory: rdte/world-systems/r12
+        run: |
+          set -euo pipefail
+          go version; python3 --version
+          go test -count=1 -race ./cmd/priority
+          go vet ./cmd/priority
+          python3 -m unittest -v tools.test_compare
+          go run ./cmd/priority > "${RUNNER_TEMP}/go.jsonl"
+          python3 tools/priority_oracle.py > "${RUNNER_TEMP}/oracle.jsonl"
+          python3 tools/compare.py priority "${RUNNER_TEMP}/go.jsonl" "${RUNNER_TEMP}/oracle.jsonl" > "${RUNNER_TEMP}/receipt.json"
+          cat "${RUNNER_TEMP}/receipt.json"
+          python3 - "${RUNNER_TEMP}/receipt.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r['status']=='PASS' and r['rows']==2240
+          assert r['partial_ready']==120 and r['rearming_status']==830
+          assert r['refund_events']==420 and r['zero_fuel_low_suppressed']==80
+          assert r['canonical_sha256']=='bcf4ef4502b213764dfef31a63641bfa166f5327b732f6945df87a27960ff2c1'
+          print('R12_SINGLE_REFUEL_ARITHMETIC_SOURCE_INFORMED_PARITY_PASS')
+          PY

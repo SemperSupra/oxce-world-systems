@@ -1,0 +1,67 @@
+name: World systems R6 spatial model parity
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r6/**'
+      - '.github/workflows/world-systems-r6.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-systems-r6-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  go-oracle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Exact independent mathematical comparison
+        shell: bash
+        working-directory: rdte/world-systems/r6
+        run: |
+          set -euo pipefail
+          go version; python3 --version
+          go test ./...
+          go vet ./...
+          python3 -m unittest -v tools.test_compare
+          go run ./cmd/spatial > "${RUNNER_TEMP}/go.jsonl"
+          python3 tools/independent_oracle.py > "${RUNNER_TEMP}/oracle.jsonl"
+          python3 tools/compare.py "${RUNNER_TEMP}/go.jsonl" "${RUNNER_TEMP}/oracle.jsonl" > "${RUNNER_TEMP}/result.json"
+          cat "${RUNNER_TEMP}/result.json"
+          python3 - "${RUNNER_TEMP}/result.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x['status']=='PASS' and x['rows']==4374
+          assert x['canonical_rows_sha256']=='f94ec0774a41ef6013c906f0b24a19543d0f78e2ec1725d5868a383119010da0'
+          assert x['order_changed_by_radius']['0']==0
+          print('exact R6 Go mathematical oracle digest verified')
+          PY
+  mesa-spatial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - name: Pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Actual pinned Mesa discrete space and AgentSet execution
+        shell: bash
+        working-directory: rdte/world-systems/r6
+        run: |
+          set -euo pipefail
+          python3 -m venv "${RUNNER_TEMP}/mesa-venv"
+          "${RUNNER_TEMP}/mesa-venv/bin/python" -m pip download --only-binary=:all: --no-deps 'mesa==3.5.4' -d "${RUNNER_TEMP}/mesawheel"
+          echo '1c570ecc027c09f028beb6d92d2bcb2651d3d51ad97a6b7b2c6711a7d0c37251  '${RUNNER_TEMP}'/mesawheel/mesa-3.5.4-py3-none-any.whl' | sha256sum --check
+          "${RUNNER_TEMP}/mesa-venv/bin/python" -m pip install "${RUNNER_TEMP}/mesawheel/mesa-3.5.4-py3-none-any.whl"
+          "${RUNNER_TEMP}/mesa-venv/bin/python" -c 'import mesa; assert mesa.__version__=="3.5.4"; print("ACTUAL Mesa",mesa.__version__,mesa.__file__)'
+          go run ./cmd/spatial > "${RUNNER_TEMP}/go.jsonl"
+          "${RUNNER_TEMP}/mesa-venv/bin/python" tools/mesa_spatial.py > "${RUNNER_TEMP}/mesa.jsonl"
+          "${RUNNER_TEMP}/mesa-venv/bin/python" tools/compare.py "${RUNNER_TEMP}/go.jsonl" "${RUNNER_TEMP}/mesa.jsonl" > "${RUNNER_TEMP}/result.json"
+          cat "${RUNNER_TEMP}/result.json"
+          python3 - "${RUNNER_TEMP}/result.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x['status']=='PASS' and x['rows']==4374
+          assert x['canonical_rows_sha256']=='f94ec0774a41ef6013c906f0b24a19543d0f78e2ec1725d5868a383119010da0'
+          print('Mesa 3.5.4 spatial API exactly matched original Go cases')
+          PY

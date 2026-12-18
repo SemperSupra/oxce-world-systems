@@ -1,0 +1,1 @@
+{"actions": 2, "canonical_sha256": "19c42eca378c22f108a312cc7bcd2334a35c689c8b83e0ad1313fc4fdda98ecc", "cells": 192, "native_oxce": false, "schema": "oxce.synthetic.r14.transition-parity.v1", "scientific_result": false, "states": 96, "status": "PASS"}

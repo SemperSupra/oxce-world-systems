@@ -1,0 +1,56 @@
+OXCE World Systems
+Copyright SemperSupra contributors.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE) for
+SemperSupra-authored code and documents in this repository.
+
+----------------------------------------------------------------------
+NASA Exoplanet Archive (data source; no data rows committed here)
+----------------------------------------------------------------------
+
+Some experiments in this repository (workcells R17, R19, R21, R22)
+fetch planetary parameters live from the NASA Exoplanet Archive
+PSCompPars table via its TAP service at experiment time. Receipts in
+those workcells pin the query and the SHA-256 of the fetched CSV; the
+data itself is not vendored in this repository.
+
+This research has made use of the NASA Exoplanet Archive, which is
+operated by the California Institute of Technology, under contract with
+the National Aeronautics and Space Administration under the Exoplanet
+Exploration Program.
+
+Citation: Christiansen et al. (2025), PSJ 6, 186.
+DOI: 10.3847/PSJ/ade3c2.
+PSCompPars dataset DOI: 10.26133/NEA13.
+Acknowledgment source: "Acknowledging the NASA Exoplanet Archive in
+Publications", https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html
+(last updated 13 August 2025).
+
+----------------------------------------------------------------------
+Third-party software (pinned by the workcells; not vendored here)
+----------------------------------------------------------------------
+
+- Mesa 3.5.4 — Apache License 2.0.
+- OpenSpiel 2.0.2 — Apache License 2.0.
+- PettingZoo 1.28.0 — MIT License.
+- NetworkX 3.6.1 — BSD 3-Clause License.
+
+External tools used for cross-engine qualification, not vendored and
+not redistributed here (the .nlogox/.jl files in this repository are
+original SemperSupra models/adapters):
+
+- NetLogo 7.0.4 — GNU General Public License v2.0 or later
+  (GPL-2.0-or-later), external tool only.
+- Agents.jl 7.0.3 — MIT License, external tool only.
+
+----------------------------------------------------------------------
+Upstream reference (no source copied)
+----------------------------------------------------------------------
+
+Workcells R11–R13 document behaviour traced from OpenXcom / OXCE
+source at pinned commit 668880bb756852f0734cfe92e438e400080a2f4d via
+SOURCE_TRACE documents linking upstream line ranges. A file-by-file
+excerpt check on 2026-12-18 found no copied GPL source, headers, or
+matching lines in the extracted set; the implementations here are
+original synthetic reimplementations. OpenXcom/OXCE remains under its
+own GPL terms; nothing in this repository relicenses it.

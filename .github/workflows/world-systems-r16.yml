@@ -1,0 +1,53 @@
+name: World Systems R16 public synthetic 3D geometry
+on:
+  push:
+    branches: [rdte/world-systems-r16-3d-geometry-20261212]
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r16/**'
+      - '.github/workflows/world-systems-r16.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-systems-r16-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  geometry-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Read-only public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Qualify synthetic 3D graph and independent oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r16
+          go version
+          python3 --version
+          go test -count=1 ./...
+          go vet ./...
+          python3 -m unittest -v test_oracle
+          go run ./cmd/route fixtures/geometry.json > "$RUNNER_TEMP/r16-go.json"
+          python3 oracle.py fixtures/geometry.json > "$RUNNER_TEMP/r16-python.json"
+          python3 compare.py fixtures/geometry.json "$RUNNER_TEMP/r16-go.json" "$RUNNER_TEMP/r16-python.json" > "$RUNNER_TEMP/r16-receipt.json"
+          cat "$RUNNER_TEMP/r16-receipt.json"
+          echo "R16_PUBLIC_3D_GEOMETRY_PARITY_PASS"
+          printf '%s\n' '## R16 public geometry qualification' '' 'Independent Go and Python implementations agree on all fixture fields; synthetic only.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve short-lived public-safe evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r16-synthetic-geometry
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/r16-go.json
+            ${{ runner.temp }}/r16-python.json
+            ${{ runner.temp }}/r16-receipt.json

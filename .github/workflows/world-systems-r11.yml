@@ -1,0 +1,63 @@
+name: World systems R11 bounded logistics and readiness synthetic controls
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r11/**'
+      - '.github/workflows/world-systems-r11.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-systems-r11-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  independent-mathematical-oracle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Actual Go and Python independent bounded microfixture
+        shell: bash
+        working-directory: rdte/world-systems/r11
+        run: |
+          set -euo pipefail
+          go version; python3 --version
+          go test ./...
+          go vet ./...
+          python3 -m unittest -v tools.test_compare
+          go run ./cmd/logistics > "${RUNNER_TEMP}/logistics.go.jsonl" & pid1=$!
+          python3 tools/oracle.py > "${RUNNER_TEMP}/logistics.oracle.jsonl" & pid2=$!
+          wait "$pid1"; wait "$pid2"
+          python3 tools/compare.py "${RUNNER_TEMP}/logistics.go.jsonl" "${RUNNER_TEMP}/logistics.oracle.jsonl" > "${RUNNER_TEMP}/logistics.result.json"
+          cat "${RUNNER_TEMP}/logistics.result.json"
+          python3 - "${RUNNER_TEMP}/logistics.result.json" <<'PY'
+          import json,sys
+          v=json.load(open(sys.argv[1]))
+          assert v['status']=='PASS' and v['rows']==17496
+          assert v['canonical_rows_sha256']=='de5c67fec1130cc95e973e73e69dda25ef20b853002bce21e0132967d96b6419'
+          assert v['order_changed_fuel_pairs']==1332 and v['phase_changed_fuel_pairs']==1080
+          assert v['undelivered_phase_control_failures']==0
+          print('ORIGINAL_R11_INDEPENDENT_ORACLE_PASS')
+          PY
+  optimization-and-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Optimized and unoptimized independent replay
+        shell: bash
+        working-directory: rdte/world-systems/r11
+        run: |
+          set -euo pipefail
+          go version; python3 --version
+          go test -count=1 -race ./...
+          go run ./cmd/logistics > "${RUNNER_TEMP}/normal.go.jsonl"
+          go run -gcflags='all=-N -l' ./cmd/logistics > "${RUNNER_TEMP}/debug.go.jsonl"
+          cmp "${RUNNER_TEMP}/normal.go.jsonl" "${RUNNER_TEMP}/debug.go.jsonl"
+          python3 tools/oracle.py > "${RUNNER_TEMP}/normal.py.jsonl"
+          python3 -O tools/oracle.py > "${RUNNER_TEMP}/optimized.py.jsonl"
+          cmp "${RUNNER_TEMP}/normal.py.jsonl" "${RUNNER_TEMP}/optimized.py.jsonl"
+          python3 tools/compare.py "${RUNNER_TEMP}/normal.go.jsonl" "${RUNNER_TEMP}/normal.py.jsonl"
+          echo 'ORIGINAL_R11_INDEPENDENT_OPTIMIZATION_PASS'

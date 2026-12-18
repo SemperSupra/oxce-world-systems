@@ -1,0 +1,13 @@
+{
+  "schema":"oxce.world-systems.r6.pins.v1",
+  "authority":"governing research DLE (not shipped)",
+  "integration":"separate product DLE (not shipped)",
+  "third_party":{
+    "mesa":{"version":"3.5.4","license":"Apache-2.0","pypi_wheel_sha256":"1c570ecc027c09f028beb6d92d2bcb2651d3d51ad97a6b7b2c6711a7d0c37251"},
+    "oxce":{"repository":"MeridianOXC/OpenXcom","commit":"668880bb756852f0734cfe92e438e400080a2f4d","evidence":"source excerpts only","native_qualified":false}
+  },
+  "owned_original_code":true,
+  "release_admitted":false,
+  "synthetic_only":true,
+  "test_design":{"domain":"three non-toroidal linear sites, stocks and demands in [0,2]","treatments":["transfer_radius=0,1,2","agent_order=F,R"],"case_rows":4374,"experimental_units":"factorial case tuples, not stochastic replications","falsifiers":["illegal out-of-radius item movement","inconsistent resource conservation","missing or divergent event trace","local-only order dependence"],"stop":"fail closed on any oracle mismatch; do not promote to native engine"}
+}

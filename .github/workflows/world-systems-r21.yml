@@ -1,0 +1,54 @@
+name: World Systems R21 NASA properties and conditional life envelopes
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r21/**'
+      - '.github/workflows/world-systems-r21.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Catalog provenance and negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r21
+          python3 -m unittest -v test_properties
+          python3 -m py_compile properties.py conditional.py
+          python3 properties.py --offline fixtures/planet_params.csv --targets fixtures/targets.json --out "$RUNNER_TEMP/r21-offline"
+          (cd ../r20 && go test ./... && go vet ./...)
+          (cd ../r20 && go build -o "$RUNNER_TEMP/r21-go" ./cmd/envelope)
+          python3 conditional.py --manifest "$RUNNER_TEMP/r21-offline/manifest.json" --go "$RUNNER_TEMP/r21-go" --out "$RUNNER_TEMP/r21-offline/conditional.json"
+          echo R21_OFFLINE_PLANET_PROPERTY_CONTROLS_PASS
+  nasa-conditional:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: NASA physical records and independent conditional environment DOE
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r21
+          python3 properties.py --fetch --targets ../r17/targets.json --out "$RUNNER_TEMP/r21-live"
+          (cd ../r20 && go build -o "$RUNNER_TEMP/r21-go" ./cmd/envelope)
+          python3 conditional.py --manifest "$RUNNER_TEMP/r21-live/manifest.json" --go "$RUNNER_TEMP/r21-go" --out "$RUNNER_TEMP/r21-live/first.json"
+          python3 conditional.py --manifest "$RUNNER_TEMP/r21-live/manifest.json" --go "$RUNNER_TEMP/r21-go" --out "$RUNNER_TEMP/r21-live/second.json"
+          cmp "$RUNNER_TEMP/r21-live/first.json" "$RUNNER_TEMP/r21-live/second.json"
+          echo R21_NASA_CONDITIONAL_BIOSPHERE_SCREEN_PASS
+      - name: Capture public-only evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r21-nasa-planet-conditional
+          retention-days: 3
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/r21-live/

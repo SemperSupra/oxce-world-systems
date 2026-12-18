@@ -1,0 +1,43 @@
+{
+  "schema": "oxce.world-systems.r12.synthetic-source-conditional.v1",
+  "evidence_tier": "SYNTHETIC_METHOD",
+  "authority": "existing Computational World Systems Engineering DLE #39",
+  "source": {
+    "repository": "MeridianOXC/OpenXcom",
+    "revision": "668880bb756852f0734cfe92e438e400080a2f4d",
+    "license": "GPL-3.0-or-later",
+    "source_copy": false,
+    "scope": "source excerpt state-transition/parity only, not stock runtime"
+  },
+  "cells": [
+    {
+      "id": "R12-A",
+      "hypothesis": "Craft maintenance order and cargo-credit phase can change source-informed per-craft eligibility and partial-ready outcomes",
+      "alternatives": ["Complete availability alone determines readiness", "Low-fuel state/history and processing order are necessary"],
+      "treatments": ["craft-order F/R", "synthetic cargo-credit before/after tick-1 maintenance"],
+      "controls": ["cargo=0 must be phase-invariant", "exact fuel-item equivalent conservation", "status and event-journal parity"],
+      "experimental_unit": "single two-craft deterministic factorial configuration, not a population sample",
+      "cases": 7200,
+      "evidence_claim": "synthetic only",
+      "stop_rule": "any missing/duplicate/failing pair, unsupported status, nonconservation or comparator mismatch"
+    },
+    {
+      "id": "R12-B",
+      "hypothesis": "A one-variable fuel threshold does not preserve refuel-notification, refund, latch and rearming status semantics",
+      "alternatives": ["Single scalar readiness captures all results", "History/latch and excess-fuel state are necessary"],
+      "treatments": ["synthetic max/rate/fuel/stock/excess/low/rearming bounded factorial"],
+      "controls": ["algebraic fuel conservation", "missing-item shortage", "full-fuel rearming", "mutant and malformed record rejection"],
+      "experimental_unit": "single synthetic item-backed refuel case, not a campaign",
+      "cases": 2240,
+      "evidence_claim": "synthetic only",
+      "stop_rule": "any incomplete factorial, unknown branch, illegal status, arithmetic or field mismatch"
+    }
+  ],
+  "execution": {
+    "venue": "interactive source-safe and standard free public GitHub Actions Ubuntu CPU",
+    "independent_oracles": ["Go 1.22+ standard library", "Python 3.12+ standard library"],
+    "public_no_secret": true,
+    "private_ci_minutes": 0
+  },
+  "gates_unchanged": ["native OXCE", "installed licensed corpus", "B1 typed world interventions", "human acceptance", "game release"]
+}

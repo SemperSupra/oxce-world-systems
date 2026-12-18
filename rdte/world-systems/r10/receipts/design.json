@@ -1,0 +1,98 @@
+{
+  "schema": "oxce.synthetic.r10.preregistered-performance.v1",
+  "study": "Process-level resource/time comparison of qualified 3-site resource-allocation toy model",
+  "status": "PREREGISTERED_NOT_EXECUTED",
+  "source": "Public R6 Go reference and independent Python oracle, R9 native Mesa/NetLogo/Agents implementations",
+  "source_base_commit": "bae8c071b1dd6eb9ac161e4a96a0dbf19fab9015",
+  "rights": "Original public-safe synthetic source, no game/engine content or licensed media",
+  "frameworks": [
+    {
+      "name": "go",
+      "role": "compiled reference binary",
+      "identity": "R6 Go source"
+    },
+    {
+      "name": "mesa",
+      "role": "actual Python ABM",
+      "version": "3.5.4",
+      "wheel_sha256": "1c570ecc027c09f028beb6d92d2bcb2651d3d51ad97a6b7b2c6711a7d0c37251"
+    },
+    {
+      "name": "netlogo",
+      "role": "actual BehaviorSpace JVM ABM",
+      "version": "7.0.4",
+      "archive_sha256": "75636b8469ea4995ec051cfbc91e525f171be84b8f959b86bc080fbff702dfbc"
+    },
+    {
+      "name": "agents",
+      "role": "actual Julia Agents.jl",
+      "version": "7.0.3",
+      "julia": "1.13.4"
+    }
+  ],
+  "experiment": {
+    "unit": "one fresh process execution of the full 4374-case deterministic model and its journal",
+    "fixed_scenarios": 4374,
+    "oracle_digest_sha256": "f94ec0774a41ef6013c906f0b24a19543d0f78e2ec1725d5868a383119010da0",
+    "truth": "exact per-site allocation and ordered event-journal parity required for every measured run",
+    "repetition": "4 full process executions per framework on one standard ubuntu-24.04 hosted runner",
+    "balanced_order": "deterministic shuffled Latin square, each engine appears once in each ordinal position",
+    "order_seed": 20261209,
+    "response_primary": "Nanosecond-resolution monotonic elapsed seconds around a fresh process, including wrapper launch/wait overhead, JIT/startup and serial trace serialization",
+    "responses_secondary": [
+      "user_cpu_seconds",
+      "system_cpu_seconds",
+      "peak_resident_set_size_KiB",
+      "gnu_time_wall_hundredth_seconds_as_coarse_crosscheck"
+    ],
+    "installation": "separate untimed setup; environment package and runtime versions printed",
+    "analysis": "report all raw observations, median, q1, q3 and IQR for each framework; no globally valid speed ranking",
+    "falsifiers": [
+      "any inconsistent field or event",
+      "noncanonical hash",
+      "incomplete 4374 scenario set",
+      "missing/duplicate measurement cell",
+      "zero/negative/nonfinite metrics",
+      "unqualified package",
+      "timeout",
+      "wrong source/runtime identity",
+      "nonpositive high-resolution elapsed seconds",
+      "incompatible GNU and monotonic wall-clock reports"
+    ],
+    "negative_controls": [
+      "rejected missing cell",
+      "rejected duplicate cell",
+      "rejected wrong digest",
+      "rejected incomplete cases",
+      "rejected nan wall metric",
+      "rejected nonexistent/zero RSS",
+      "rejected failed process exit",
+      "deterministic balanced order"
+    ],
+    "timeout_seconds_per_execution": 540,
+    "max_runner_minutes": 55,
+    "expected_runtime": "variable, no result claimed until complete"
+  },
+  "triz": {
+    "contradiction": "fast low-level execution versus high-level, inspectable agent semantics",
+    "blue": "compare equal laws under one host; preserve true trace and measured process costs as multiple axes",
+    "red": "do not confound process startup/JIT and journal serialization with raw in-process model-step performance"
+  },
+  "audiences": {
+    "human": "README plus GH job summary has comparison table, limitations and first failure",
+    "automation": "read-only workflow emits machine JSON and short retention artifact with 16 parity receipts",
+    "agent": "--help and explicit CLI contract, fail-closed exit, no ambient private credentials"
+  },
+  "evidence": {
+    "completed": null,
+    "known_limits": [
+      "not a stock OXCE model",
+      "no human playability/fun test",
+      "no steady-state throughput or hardware normalization",
+      "transitive dependencies not globally pinned",
+      "public hosted runner may have noisy neighbors",
+      "Go micro-run smaller than 0.01 sec in prior observed GNU-time sample; monotonic wrapper adds launch overhead"
+    ],
+    "owning_dle": "Research decision and promotion are governed outside this public candidate"
+  }
+}

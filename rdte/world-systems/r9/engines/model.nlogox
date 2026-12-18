@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+ <code><![CDATA[
+globals [events]
+patches-own [stockv demandv servedv]
+turtles-own [site-id]
+
+to consume-stock [max-radius]
+  let destination site-id
+  let needed [demandv] of (patch destination 0)
+  let dist 0
+  while [dist <= max-radius and needed > 0] [
+    foreach [0 1 2] [ src ->
+      if abs (src - destination) = dist and needed > 0 [
+        let quantity min (list needed ([stockv] of (patch src 0)))
+        if quantity > 0 [
+          ask (patch src 0) [set stockv stockv - quantity]
+          ask (patch destination 0) [set servedv servedv + quantity]
+          set needed needed - quantity
+          set events lput (word destination "<-" src ":" quantity) events
+        ]
+      ]
+    ]
+    set dist dist + 1
+  ]
+end
+
+to execute-case [ss dd radius ord]
+  ask turtles [die]
+  set events []
+  foreach [0 1 2] [ j ->
+    ask (patch j 0) [
+      set stockv item j ss
+      set demandv item j dd
+      set servedv 0
+    ]
+    create-turtles 1 [set site-id j setxy j 0]
+  ]
+  let sequence [0 1 2]
+  if ord = "R" [ set sequence [2 1 0] ]
+  foreach sequence [ j ->
+    ask turtles with [site-id = j] [consume-stock radius]
+  ]
+  let served-list (list ([servedv] of (patch 0 0)) ([servedv] of (patch 1 0)) ([servedv] of (patch 2 0)))
+  let remain-list (list ([stockv] of (patch 0 0)) ([stockv] of (patch 1 0)) ([stockv] of (patch 2 0)))
+  let rowid (word (item 0 ss) (item 1 ss) (item 2 ss) "/" (item 0 dd) (item 1 dd) (item 2 dd) "/r" radius "/" ord)
+  let evtext ""
+  foreach events [ ev ->
+    if evtext != "" [set evtext (word evtext ";")]
+    set evtext (word evtext ev)
+  ]
+  file-print (word rowid "|" (item 0 served-list) "," (item 1 served-list) "," (item 2 served-list) "|" (item 0 remain-list) "," (item 1 remain-list) "," (item 2 remain-list) "|" evtext)
+end
+
+to setup
+  clear-all
+  file-open "r9-netlogo-output.txt"
+  let combination 0
+  while [combination < 729] [
+    let x combination
+    let digits []
+    repeat 6 [
+      set digits lput (x mod 3) digits
+      set x floor (x / 3)
+    ]
+    let ss (sublist digits 0 3)
+    let dd (sublist digits 3 6)
+    foreach [0 1 2] [ radius ->
+      foreach ["F" "R"] [ ord -> execute-case ss dd radius ord ]
+    ]
+    set combination combination + 1
+  ]
+  file-close
+  reset-ticks
+end
+
+to go
+  tick
+end
+
+]]></code>
+ <widgets><view x="10" y="10" width="230" height="100" minPxcor="0" maxPxcor="2" minPycor="0" maxPycor="0" patchSize="20.0" wrappingAllowedX="false" wrappingAllowedY="false" fontSize="12" updateMode="1" showTickCounter="true" frameRate="30.0"/></widgets>
+ <info>Original bounded spatial resource-allocation model for cross-engine RDT&amp;E. Not stock OXCE.</info>
+ <turtleShapes/><linkShapes/><previewCommands>setup</previewCommands>
+ <experiments><experiment name="r9" repetitions="1" sequentialRunOrder="true" runMetricsEveryStep="false" timeLimit="1"><setup>setup</setup><go>go</go><metrics><metric>ticks</metric></metrics></experiment></experiments>
+</model>

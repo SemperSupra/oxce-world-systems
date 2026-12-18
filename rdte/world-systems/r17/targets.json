@@ -1,0 +1,13 @@
+{
+  "schema": "public-astro-target-list.v1",
+  "planet_names": [
+    "Proxima Cen b",
+    "Ross 128 b",
+    "TRAPPIST-1 e",
+    "LHS 1140 b",
+    "TOI-700 d",
+    "Kepler-186 f",
+    "Kepler-442 b",
+    "Kepler-62 f"
+  ]
+}

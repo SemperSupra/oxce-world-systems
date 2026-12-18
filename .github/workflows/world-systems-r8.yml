@@ -1,0 +1,65 @@
+name: World systems R8 specialist game-tool qualification
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r8/**'
+      - '.github/workflows/world-systems-r8.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-systems-r8-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  open-spiel-game-theory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Pinned OpenSpiel real matrix game and Go R7 oracle comparison
+        shell: bash
+        working-directory: rdte/world-systems/r8
+        run: |
+          set -euo pipefail
+          python3 -V
+          python3 -m venv "${RUNNER_TEMP}/spiel-venv"
+          "${RUNNER_TEMP}/spiel-venv/bin/python" -m pip download --only-binary=:all: --no-deps 'open-spiel==2.0.2' -d "${RUNNER_TEMP}/spiel-wheel"
+          echo '73532021e2990595157e58bc7b744b1997ba705ecf21bf1d5474b51d10196318  '${RUNNER_TEMP}'/spiel-wheel/open_spiel-2.0.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl' | sha256sum --check
+          "${RUNNER_TEMP}/spiel-venv/bin/python" -m pip install "${RUNNER_TEMP}/spiel-wheel/open_spiel-2.0.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+          PYTHONPATH=tools "${RUNNER_TEMP}/spiel-venv/bin/python" -m unittest -v tools/test_reference.py
+          PYTHONPATH=tools "${RUNNER_TEMP}/spiel-venv/bin/python" tools/open_spiel_matrix.py > "${RUNNER_TEMP}/open-spiel-result.json"
+          cat "${RUNNER_TEMP}/open-spiel-result.json"
+          python3 - "${RUNNER_TEMP}/open-spiel-result.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x['status']=='PASS' and x['rows']==12 and x['weak_nash_profiles']==9
+          assert x['pareto_dominated_profiles']==3 and x['engine']=='actual_pyspiel_MatrixGame'
+          print('OPEN_SPIEL_ACTUAL_MATRIX_ORACLE_PASS')
+          PY
+          "${RUNNER_TEMP}/spiel-venv/bin/python" -m pip freeze | sort
+  pettingzoo-policy-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Pinned PettingZoo real AEC and Parallel interface comparison
+        shell: bash
+        working-directory: rdte/world-systems/r8
+        run: |
+          set -euo pipefail
+          python3 -V
+          python3 -m venv "${RUNNER_TEMP}/pz-venv"
+          "${RUNNER_TEMP}/pz-venv/bin/python" -m pip download --only-binary=:all: --no-deps 'pettingzoo==1.28.0' -d "${RUNNER_TEMP}/pz-wheel"
+          echo '0fb11a6c708061e50e1f588440e5a3335e437bee3ae9eaf490afa830d50431b0  '${RUNNER_TEMP}'/pz-wheel/pettingzoo-1.28.0-py3-none-any.whl' | sha256sum --check
+          "${RUNNER_TEMP}/pz-venv/bin/python" -m pip install "${RUNNER_TEMP}/pz-wheel/pettingzoo-1.28.0-py3-none-any.whl"
+          PYTHONPATH=tools "${RUNNER_TEMP}/pz-venv/bin/python" -m unittest -v tools/test_reference.py
+          PYTHONPATH=tools "${RUNNER_TEMP}/pz-venv/bin/python" tools/pettingzoo_contract.py > "${RUNNER_TEMP}/pz-result.json"
+          cat "${RUNNER_TEMP}/pz-result.json"
+          python3 - "${RUNNER_TEMP}/pz-result.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x['status']=='PASS' and x['parallel_matches']==12 and x['aec_matches']==12
+          assert x['negative_controls']==2
+          print('PETTINGZOO_REAL_AEC_PARALLEL_CONTRACT_PASS')
+          PY
+          "${RUNNER_TEMP}/pz-venv/bin/python" -m pip freeze | sort

@@ -1,0 +1,9 @@
+# R19 — first integrated NASA-position / branching expansion DOE
+
+R19 composes public R17 source-pinned NASA TAP positions with R18 independent Go/Python 3D event scheduling. It is an isolated source-safe integration branch under existing World Systems #39, not a new simulation engine or canon authority. Parent R18 head and R17 public blob SHAs retained; neither original draft PR is changed.
+
+Factors: operational departure epoch 2440/2460/2480; speed 10/20/50c; maximum transit leg 35/150/500/1300 light-years; colonial launch maturation 15/30/50 years; launch interval 2/10 years; central versus branching. Full factorial: 432 matched scenario units, each checked Go Cartesian against independent Python spherical model, with source CSV SHA readback and zero-leg control. Results report counts of settled and mature *selected* systems and Kepler-442 candidate arrival/maturation. No percentage of actual known or habitable planets is inferred.
+
+R17's targets include eight confirmed exoplanets and host positions from NASA PSCompPars. This sparse sample omits many stars (including systems without known planets), uncertain HZ classifications and potential refueling/industrial hubs. Distances are current nominal estimates, not propagated to 2580; Gaia independent crossmatch remains pending. Model imposes no energy, freight, shipbuilding, planetary-protection or settlement failure constraints. Successful chronological feasibility is not canon, real future prediction or FTL physics qualification.
+
+Reproducible public CI: standard Ubuntu, anonymous bounded NASA GET, exact raw CSV SHA, R17 validation and independent R16 geometry, R18 Go/Python paired full-ledger DOE, 432-cell summary and exact replay; fail closed on missing source, malformed records, contradictory results or invalid cases. Retain short-lived public evidence; persistent scientific/canon decisions remain private DLE/CPE.

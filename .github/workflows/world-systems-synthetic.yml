@@ -1,0 +1,46 @@
+name: World systems synthetic controls
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'rdte/world-systems/**'
+      - '.github/workflows/world-systems-synthetic.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - fixture: abstraction
+            expected: '42e4e9a5fb9b732b4525a6621a4d1f9d2ea50b9ffc79dfce0c90f838711e0fb2'
+          - fixture: policy_mix
+            expected: '8a15d3ffa89323bc6623299cad4c3c1fb817040e2d773bae117e2c73ecd96ddb'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Replay original deterministic controls
+        shell: bash
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+          EXPECTED: ${{ matrix.expected }}
+          SOURCE_HEAD: ${{ github.event.pull_request.head.sha }}
+          PYTHONHASHSEED: '0'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD"
+          python3 --version
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          python3 "rdte/world-systems/$FIXTURE.py" > "$scratch/normal.json"
+          python3 -O "rdte/world-systems/$FIXTURE.py" > "$scratch/optimized.json"
+          cmp "$scratch/normal.json" "$scratch/optimized.json"
+          printf '%s  %s\n' "$EXPECTED" "$scratch/normal.json" | sha256sum -c -
+          cat "$scratch/normal.json"

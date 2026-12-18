@@ -1,0 +1,52 @@
+name: World Systems R19 NASA-driven branching expansion
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r19/**'
+      - '.github/workflows/world-systems-r19.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Confirm synthetic cross-lane compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r19
+          python3 -m unittest -v test_sweep
+          (cd ../r17 && python3 -m unittest -v test_catalog)
+          (cd ../r18 && go test ./... && go vet ./...)
+          (cd ../r16 && go test ./... && go vet ./...)
+          echo R19_OFFLINE_COMPOSITION_CONTROLS_PASS
+  nasa-sweep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Acquire one public NASA snapshot and 432 matched runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems
+          python3 r17/catalog.py --fetch --targets r17/targets.json --out "$RUNNER_TEMP/r19-nasa"
+          (cd r18 && go build -o "$RUNNER_TEMP/r19-go" ./cmd/expansion)
+          python3 r19/sweep.py --go "$RUNNER_TEMP/r19-go" --geometry "$RUNNER_TEMP/r19-nasa/geometry.json" --manifest "$RUNNER_TEMP/r19-nasa/manifest.json" --raw "$RUNNER_TEMP/r19-nasa/source.csv" --target "Kepler-442" --out "$RUNNER_TEMP/r19-nasa/expansion.json"
+          python3 r19/sweep.py --go "$RUNNER_TEMP/r19-go" --geometry "$RUNNER_TEMP/r19-nasa/geometry.json" --manifest "$RUNNER_TEMP/r19-nasa/manifest.json" --raw "$RUNNER_TEMP/r19-nasa/source.csv" --target "Kepler-442" --out "$RUNNER_TEMP/r19-nasa/expansion-replay.json"
+          cmp "$RUNNER_TEMP/r19-nasa/expansion.json" "$RUNNER_TEMP/r19-nasa/expansion-replay.json"
+          echo R19_PUBLIC_NASA_EXPANSION_PARITY_PASS
+      - name: Retain limited public evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r19-public-nasa-expansion
+          retention-days: 3
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/r19-nasa/

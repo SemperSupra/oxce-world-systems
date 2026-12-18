@@ -1,0 +1,51 @@
+name: World Systems R20 parametric planet envelope DOE
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r20/**'
+      - '.github/workflows/world-systems-r20.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Independent Go and Python regression and negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r20
+          go test -count=1 ./...
+          go vet ./...
+          python3 -m unittest -v test_oracle
+          python3 -m py_compile oracle.py sweep.py
+          echo R20_NEGATIVE_CONTROLS_PASS
+  factorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: 900 synthetic planetary scenarios, complete independent output parity and replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r20
+          go build -o "$RUNNER_TEMP/r20-model" ./cmd/envelope
+          python3 sweep.py "$RUNNER_TEMP/r20-model" "$RUNNER_TEMP/r20-first.json"
+          python3 sweep.py "$RUNNER_TEMP/r20-model" "$RUNNER_TEMP/r20-second.json"
+          cmp "$RUNNER_TEMP/r20-first.json" "$RUNNER_TEMP/r20-second.json"
+          echo R20_INDEPENDENT_PLANET_ENVELOPE_DOE_PASS
+      - name: Short-lived original source-only receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r20-planetary-assumption-doe
+          retention-days: 3
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/r20-*.json

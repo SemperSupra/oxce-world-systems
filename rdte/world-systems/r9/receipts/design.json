@@ -1,0 +1,43 @@
+{
+  "authority": "existing controlling research DLE (private)",
+  "cases": 4374,
+  "expected_sha256": "f94ec0774a41ef6013c906f0b24a19543d0f78e2ec1725d5868a383119010da0",
+  "factor_grid": {
+    "demand_per_site": [
+      0,
+      1,
+      2
+    ],
+    "order": [
+      "F",
+      "R"
+    ],
+    "radius": [
+      0,
+      1,
+      2
+    ],
+    "stock_per_site": [
+      0,
+      1,
+      2
+    ]
+  },
+  "fixture": "original R6 3-site resource allocator",
+  "not_claimed": [
+    "ABM throughput",
+    "stock OXCE native",
+    "human playability",
+    "scientific population inference",
+    "product/release admission"
+  ],
+  "parent_source_head": "ab319fcdc441a857dfdfc3d0a2f2e20b96640ed9",
+  "platforms": {
+    "agentsjl": "7.0.3 actual runtime pending",
+    "go": "existing accepted R6 source",
+    "mesa": "3.5.4 actual R6 CellAgent",
+    "netlogo": "7.0.4 actual runtime pending"
+  },
+  "schema": "oxce.world-systems.r9.protocol.v1",
+  "status": "PREREGISTERED_NOT_RUNTIME_VERIFIED"
+}

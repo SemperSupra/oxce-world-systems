@@ -1,0 +1,66 @@
+name: World systems R13 source-informed abstraction and reentry
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r13/**'
+      - '.github/workflows/world-systems-r13.yml'
+permissions:
+  contents: read
+concurrency:
+  group: world-systems-r13-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  abstraction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Review-pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Exact R12 Go/Python source model and R13 projection falsifier
+        working-directory: rdte/world-systems/r12
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version; go version
+          go test ./...
+          go run ./cmd/priority > "${RUNNER_TEMP}/r12-go.jsonl"
+          python3 tools/priority_oracle.py > "${RUNNER_TEMP}/r12-py.jsonl"
+          python3 tools/compare.py priority "${RUNNER_TEMP}/r12-go.jsonl" "${RUNNER_TEMP}/r12-py.jsonl"
+          (cd ../r13 && python3 -m unittest -v tools.test_abstraction)
+          python3 ../r13/tools/abstraction.py "${RUNNER_TEMP}/r12-go.jsonl" > "${RUNNER_TEMP}/r13-abstraction.json"
+          cmp "${RUNNER_TEMP}/r13-abstraction.json" ../r13/receipts/abstraction.json
+          python3 - "${RUNNER_TEMP}/r13-abstraction.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x['status']=='PASS' and x['baseline_cases']==2240
+          assert x['projections']['fuel_and_supply']['ambiguous_visible_pairs']==7548
+          assert x['projections']['complete']['ambiguous_full_state_pairs']==0
+          print('R13_ABSTRACTION_SOURCE_BOUND_PASS')
+          PY
+  reentry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Review-pinned public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Independent Go/Python arrival-triggered reentry controls
+        working-directory: rdte/world-systems/r13
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version; go version
+          go test ./...
+          go vet ./...
+          go test -count=1 -race ./...
+          python3 -m unittest -v tools.test_compare_reentry
+          go run ./cmd/reentry > "${RUNNER_TEMP}/r13-go.jsonl"
+          python3 tools/reentry_oracle.py > "${RUNNER_TEMP}/r13-py.jsonl"
+          python3 tools/compare_reentry.py "${RUNNER_TEMP}/r13-go.jsonl" "${RUNNER_TEMP}/r13-py.jsonl" > "${RUNNER_TEMP}/r13-reentry.json"
+          cmp "${RUNNER_TEMP}/r13-reentry.json" receipts/reentry.json
+          python3 - "${RUNNER_TEMP}/r13-reentry.json" <<'PY'
+          import json,sys
+          x=json.load(open(sys.argv[1]))
+          assert x['status']=='PASS' and x['rows']==540
+          assert x['counts']['ready_to_refuel']==28 and x['counts']['held_status_changes']==0
+          print('R13_REENTRY_SOURCE_BOUND_PASS')
+          PY

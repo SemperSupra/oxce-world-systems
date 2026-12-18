@@ -1,0 +1,44 @@
+{
+  "schema": "oxce.synthetic.r15.experiment.v1",
+  "authority": "existing Computational World Systems Engineering research DLE",
+  "evidence_tier": "SYNTHETIC_METHOD",
+  "source": "original Go and independent Python standard-library implementations",
+  "jobs": [
+    {
+      "cell_id": "R15-A",
+      "hypothesis": "Rotating or demand-adaptive allocation may dominate fixed order for both throughput and need-normalized fairness",
+      "alternative": "No policy dominates because arrivals, eligibility and finite processing opportunities cause conflicting outcomes",
+      "falsifier": "A complete valid counterexample where a policy falls below fixed fairness or total service",
+      "factor_levels": {"demand_per_actor": [1,2,3], "arrival_per_tick": [0,1,2,3], "steps": 3, "policy": ["fixed", "rotate", "ratio", "slack"]},
+      "experimental_unit": "single demand-arrival tuple; nested policies are matched, not independent samples",
+      "n_unique_tuples": 1728,
+      "control": "independent offline future-aware exhaustive subset frontier and fixed policy",
+      "primary_response": "total service and minimum 12x served / actor demand, lexicographic only for oracle",
+      "missing_data_policy": "fail closed on any missing or duplicate record",
+      "holdout": "none; deterministic finite full enumeration",
+      "budget": "two standard hosted CPU jobs total across R15; no private hosted resources",
+      "stop_rule": "first incorrect state/event, oracle violation or invalid contract",
+      "privileged_inputs": ["all future arrivals in offline oracle", "true demand in demand-aware policies"]
+    },
+    {
+      "cell_id": "R15-B",
+      "hypothesis": "Demand-aware policies remain executable when true actor demands are hidden",
+      "alternative": "They violate observation closure even when current served counts and active flags are visible",
+      "falsifier": "Two full states with identical declared public observation but different next action ordering",
+      "factor_levels": {"demand_per_actor": [1,2,3], "served_per_actor": "0..demand", "time": [0,1,2], "stock": [0,1,2,3]},
+      "experimental_unit": "full-state function input; hidden alternatives within one public-observation class are not independent experimental replications",
+      "n_full_states": 8748,
+      "control": "fixed/rotating/least-served public-only policies must be observation invariant",
+      "primary_response": "ambiguous public-observation class count and first-action ambiguity",
+      "missing_data_policy": "fail closed on any missing or duplicate record",
+      "holdout": "none; deterministic finite full enumeration",
+      "budget": "standard CPU only",
+      "stop_rule": "first public-only policy hidden-state leakage, oracle mismatch or invalid record",
+      "public_observation": ["time", "stock", "served counts", "active mask"],
+      "hidden_state": ["exact individual demands"],
+      "reachability": "not demonstrated for all enumerated states in any live game"
+    }
+  ],
+  "promotion": "Only original synthetic method evidence; no native, gameplay, B1 adoption or human claim",
+  "audiences": ["human", "automation", "agent"]
+}

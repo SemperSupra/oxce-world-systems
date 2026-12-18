@@ -1,0 +1,27 @@
+{
+  "schema":"oxce.world-systems.synthetic-doe-r11.v1",
+  "authority":"existing owning DLE; this public file is not an admission authority",
+  "evidence_tier":"SYNTHETIC_METHOD",
+  "claim":"Artificial two-base/three-craft resource allocation and transfer schedule interactions",
+  "hypotheses":[
+    "Actor processing order sometimes changes which craft obtains scarce fuel even at conserved resource totals.",
+    "Transfer arrival before vs after maintenance sometimes changes per-craft fuel after two ticks.",
+    "ETA=2 transfers not arrived during two-tick horizon produce no before/after phase effect."
+  ],
+  "independent_oracle":"tools/oracle.py",
+  "reference_impl":"cmd/logistics/main.go",
+  "factor_levels":{
+    "on_hand_by_base":"integers 0..2, two bases",
+    "initial_fuel_by_craft":"integers 0..2, three craft",
+    "cargo_quantity":[0,1,2],"arrival_tick":[0,1,2],
+    "destination_base":[0,1],"arrival_phase":["before","after"],"actor_order":["F","R"]
+  },
+  "experimental_unit":"complete initial-state and scheduling factor tuple; no independent stochastic sampling",
+  "cases":17496,"paired_contrasts":8748,
+  "negative_controls":["ETA=2 transfer arrival phase must not change per-craft fuel","complete row/unique IDs required","no resource creation/destruction","readiness recomputed from per-craft fuel","reject falsified event journal"],
+  "readiness_definition":"fuel>=1 (synthetic only)",
+  "runner":"public standard Ubuntu CPU, no private assets or paid minutes",
+  "native_oxce":false,"human_quality":false,
+  "stop":"any mismatched full event journal, incomplete factor cells, invalid conservation or negative-control failure",
+  "expected_canonical_rows_sha256":"de5c67fec1130cc95e973e73e69dda25ef20b853002bce21e0132967d96b6419"
+}

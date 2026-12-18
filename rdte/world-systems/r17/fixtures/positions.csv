@@ -1,0 +1,4 @@
+pl_name,hostname,ra,dec,sy_dist,sy_disterr1,sy_disterr2
+Fictional-A b,Fictional-A,0,0,10,0.2,-0.2
+Fictional-B b,Fictional-B,180,0,10,0.2,-0.2
+Fictional-C b,Fictional-C,90,90,20,,

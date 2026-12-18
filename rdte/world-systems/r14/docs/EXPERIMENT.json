@@ -1,0 +1,64 @@
+{
+  "schema": "oxce.synthetic.r14.design.v1",
+  "authority": "existing computational world systems research DLE (private governing authority)",
+  "integration": "existing portfolio integration DLE (private governing authority)",
+  "scope": "Independent source-informed synthetic multi-step abstraction and actor-information qualification; no native OXCE",
+  "source": {
+    "upstream_repo": "MeridianOXC/OpenXcom",
+    "upstream_commit": "668880bb756852f0734cfe92e438e400080a2f4d",
+    "craft_git_blob": "177232bb17bde471f43bdc4ea2332ba36e184652",
+    "rights": "Independent original synthetic source; linked upstream GPL excerpts not copied"
+  },
+  "world_model": {
+    "maximum_fuel": 3,
+    "item_refuel_rate": 2,
+    "stock_levels": [0,1,2],
+    "fuel_levels": [0,1,2,3],
+    "low_latch": [false,true],
+    "excess_levels": [0,1],
+    "statuses": ["REFUELLING","READY"],
+    "actions": ["tick","deliver"],
+    "factorial_states": 96,
+    "factorial_transition_records": 192,
+    "synthetic_initial_states_may_be_unreachable": true
+  },
+  "cells": [
+    {
+      "id": "R14-A",
+      "hypothesis": "The 24-group visible projection is not a sufficient state representation for all bounded intervention sequences.",
+      "alternatives": ["Current actor-visible state and all event outputs suffice for all action sequences.", "A low-latch and excess remainder are necessary only for specific allowed actions."],
+      "observer": "(fuel,stock,status) plus event results",
+      "method": "Go independent transition table versus Python independently coded oracle, then product-graph BFS shortest counterexamples versus independent partition refinement",
+      "control": "Passive tick-only compared against active tick+delivery on identical 96-state universe",
+      "experimental_unit": "unordered distinct state pair within an identical synthetic visible state",
+      "primary_response": "minimal observational equivalence classes and shortest distinguishable action sequence",
+      "falsifier": "all projected aliases equivalent under every allowed action sequence; or BFS and partition refinement disagree",
+      "holdout": "None: exhaustive deterministic finite-state method witness, not inferential replication",
+      "max_actions_to_distinguish": 96
+    },
+    {
+      "id": "R14-B",
+      "hypothesis": "A diagnostic-state-aware policy can select different actions for identical actor observations, violating the assumed actor information boundary.",
+      "alternatives": ["All named policies are observation-consistent", "Privileged policies differ only in outcome, not in action legitimacy"],
+      "observer": "(fuel,stock,status); hidden=(low,excess)",
+      "method": "Complete 96-state two-action decisions; 3-step closed-loop deterministic rollouts for four preregistered policies; strict same-observation action alias rejection",
+      "control": "Constant-tick and public-supply legitimate policies versus hidden-low and hidden-excess intentionally invalid policies",
+      "experimental_unit": "initial synthetic state and three subsequent decisions",
+      "primary_response": "leaking identical-observation pairs and complete event journal hash per policy",
+      "falsifier": "legitimate policies leak, privileged policies do not leak, or Go/Python independent transition tables differ",
+      "holdout": "None: deterministic exhaustive structural qualification; no empirical AI or player inference"
+    }
+  ],
+  "execution": {
+    "venue": "local Go/Python and standard free public GitHub Actions Ubuntu CPU",
+    "separate_jobs": ["state-abstraction", "actor-information"],
+    "max_minutes_per_job": 5,
+    "external_dependencies": false,
+    "standard_library_only": true,
+    "publication": "original safe research source only; no private, GPL engine source, licensed game data or credentials"
+  },
+  "evidence_tier": "SYNTHETIC_METHOD",
+  "native_oxce": "NOT_RUN",
+  "independent_human_validation": "NOT_RUN",
+  "stop_rule": "Any oracle mismatch, invalid/missing/duplicate case, mutation control failure, impossible source-level account, or unexpected partial output fails closed; no release promotion"
+}

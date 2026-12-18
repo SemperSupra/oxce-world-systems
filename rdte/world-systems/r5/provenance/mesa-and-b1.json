@@ -1,0 +1,21 @@
+{
+  "schema": "oxce.world-systems.r5-external-pins.v1",
+  "mesa": {
+    "project": "https://github.com/mesa/mesa",
+    "pypi": "https://pypi.org/project/Mesa/3.5.4/",
+    "version": "3.5.4",
+    "release_date": "2026-11-26",
+    "license": "Apache-2.0",
+    "publisher_git_commit": "ff4951c78ed738a25fd6686562605a21eb00fe29",
+    "wheel": "mesa-3.5.4-py3-none-any.whl",
+    "wheel_sha256": "1c570ecc027c09f028beb6d92d2bcb2651d3d51ad97a6b7b2c6711a7d0c37251"
+  },
+  "b1": {
+    "project": "SemperSupra/model-mechanisms",
+    "commit": "f18e6e2504cb0050715502d71c9202f7ead38919",
+    "schema_path": "schemas/doe-cell.schema.json",
+    "schema_git_blob": "1258feddc5d2a56f91fad80d17a765ec29f3e85a",
+    "published_schema_only": true,
+    "domain_treatment_admission": false
+  }
+}

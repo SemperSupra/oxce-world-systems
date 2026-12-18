@@ -1,0 +1,53 @@
+name: World Systems R17 public NASA geometry
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r17/**'
+      - '.github/workflows/world-systems-r17.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Synthetic schema and geometry controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r17
+          python3 -m unittest -v test_catalog
+          python3 catalog.py --offline fixtures/positions.csv --targets fixtures/targets.json --out "$RUNNER_TEMP/r17-offline"
+          (cd ../r16 && go test ./... && go vet ./...)
+          (cd ../r16 && go run ./cmd/route "$RUNNER_TEMP/r17-offline/geometry.json") > "$RUNNER_TEMP/r17-offline/go.json"
+          python3 ../r16/oracle.py "$RUNNER_TEMP/r17-offline/geometry.json" > "$RUNNER_TEMP/r17-offline/python.json"
+          python3 compare.py "$RUNNER_TEMP/r17-offline/go.json" "$RUNNER_TEMP/r17-offline/python.json" "$RUNNER_TEMP/r17-offline/geometry.json" "$RUNNER_TEMP/r17-offline/manifest.json"
+          echo R17_OFFLINE_CONTROL_PASS
+  nasa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: NASA TAP exact public snapshot and independent geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r17
+          python3 catalog.py --fetch --targets targets.json --out "$RUNNER_TEMP/r17-live"
+          (cd ../r16 && go run ./cmd/route "$RUNNER_TEMP/r17-live/geometry.json") > "$RUNNER_TEMP/r17-live/go.json"
+          python3 ../r16/oracle.py "$RUNNER_TEMP/r17-live/geometry.json" > "$RUNNER_TEMP/r17-live/python.json"
+          python3 compare.py "$RUNNER_TEMP/r17-live/go.json" "$RUNNER_TEMP/r17-live/python.json" "$RUNNER_TEMP/r17-live/geometry.json" "$RUNNER_TEMP/r17-live/manifest.json" | tee "$RUNNER_TEMP/r17-live/receipt.json"
+          echo R17_LIVE_NASA_GEOMETRY_PASS
+      - name: Save short-lived public evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r17-public-nasa-snapshot
+          retention-days: 3
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/r17-live/

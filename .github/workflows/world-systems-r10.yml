@@ -1,0 +1,116 @@
+name: World systems R10 matched-host process benchmark
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r10/**'
+      - '.github/workflows/world-systems-r10.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-systems-r10-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  matched-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Read-only public checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Negative controls, independent R6 oracle and compiled baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version; go version; lscpu | head -30; free -h
+          (cd rdte/world-systems/r10 && python3 -m unittest -v tools.test_bench && python3 -m py_compile tools/*.py)
+          (cd rdte/world-systems/r6 && go test ./... && go vet ./... && go build -o "${RUNNER_TEMP}/r10-go" ./cmd/spatial)
+          (cd rdte/world-systems/r6 && python3 tools/independent_oracle.py) > "${RUNNER_TEMP}/r10-oracle.jsonl"
+          (cd rdte/world-systems/r6 && "${RUNNER_TEMP}/r10-go") > "${RUNNER_TEMP}/r10-go.jsonl"
+          python3 rdte/world-systems/r6/tools/compare.py "${RUNNER_TEMP}/r10-oracle.jsonl" "${RUNNER_TEMP}/r10-go.jsonl" | tee "${RUNNER_TEMP}/r10-contract.json"
+          python3 - "${RUNNER_TEMP}/r10-contract.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r['status']=='PASS' and r['rows']==4374
+          assert r['canonical_rows_sha256']=='f94ec0774a41ef6013c906f0b24a19543d0f78e2ec1725d5868a383119010da0'
+          print('R10_INDEPENDENT_GO_ORACLE_PASS')
+          PY
+      - name: Install SHA-qualified Mesa 3.5.4 (not timed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "${RUNNER_TEMP}/r10-mesa"
+          "${RUNNER_TEMP}/r10-mesa/bin/python" -m pip download --only-binary=:all: --no-deps mesa==3.5.4 -d "${RUNNER_TEMP}/r10-wheels"
+          echo "1c570ecc027c09f028beb6d92d2bcb2651d3d51ad97a6b7b2c6711a7d0c37251  ${RUNNER_TEMP}/r10-wheels/mesa-3.5.4-py3-none-any.whl" | sha256sum --check
+          "${RUNNER_TEMP}/r10-mesa/bin/python" -m pip install "${RUNNER_TEMP}/r10-wheels/mesa-3.5.4-py3-none-any.whl"
+          "${RUNNER_TEMP}/r10-mesa/bin/python" -c 'import mesa; assert mesa.__version__=="3.5.4"; print("R10_MESA_PIN",mesa.__version__)'
+      - name: Install official SHA-qualified NetLogo 7.0.4 (not timed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/r10-netlogo"
+          curl --fail --location --retry 1 --max-time 240 --silent --show-error \
+            'https://github.com/NetLogo/NetLogo/releases/download/v7.0.4/NetLogo-7.0.4-64.tgz' \
+            -o "${RUNNER_TEMP}/NetLogo-7.0.4-64.tgz"
+          echo "75636b8469ea4995ec051cfbc91e525f171be84b8f959b86bc080fbff702dfbc  ${RUNNER_TEMP}/NetLogo-7.0.4-64.tgz" | sha256sum --check
+          tar xzf "${RUNNER_TEMP}/NetLogo-7.0.4-64.tgz" -C "${RUNNER_TEMP}/r10-netlogo"
+          mapfile -d '' found < <(find "${RUNNER_TEMP}/r10-netlogo" -name NetLogo_Console -print0)
+          test "${#found[@]}" -eq 1
+          test -x "${found[0]}"
+          printf '%s\n' "${found[0]}" > "${RUNNER_TEMP}/r10-netlogo-path"
+      - name: Select Julia 1.13.4
+        uses: julia-actions/setup-julia@v2.4.0
+        with:
+          version: '1.13.4'
+      - name: Install source-qualified Agents.jl 7.0.3 (not timed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JULIA_PROJECT="${RUNNER_TEMP}/r10-julia"
+          mkdir -p "$JULIA_PROJECT"
+          julia --version
+          julia -e 'using Pkg; Pkg.add(PackageSpec(name="Agents",version="7.0.3")); Pkg.status()'
+          julia --project="$JULIA_PROJECT" -e 'using Agents; @assert Base.pkgversion(Agents)==v"7.0.3"; println("R10_AGENTS_PIN_PASS")'
+      - name: Four-round balanced same-host whole-process executions
+        shell: bash
+        working-directory: rdte/world-systems/r10
+        run: |
+          set -euo pipefail
+          NETLOGO="$(cat "${RUNNER_TEMP}/r10-netlogo-path")"
+          python3 tools/bench.py \
+            --go-exe "${RUNNER_TEMP}/r10-go" \
+            --mesa-python "${RUNNER_TEMP}/r10-mesa/bin/python" \
+            --julia-exe "$(command -v julia)" \
+            --julia-project "${RUNNER_TEMP}/r10-julia" \
+            --netlogo-exe "$NETLOGO" \
+            --oracle "${RUNNER_TEMP}/r10-oracle.jsonl" \
+            --output "${RUNNER_TEMP}/r10-results" \
+            --timeout 540
+          python3 - "${RUNNER_TEMP}/r10-results/receipt.json" <<'PY'
+          import json,sys,os
+          receipt=json.load(open(sys.argv[1]))
+          assert receipt['status']=='PASS_CONTRACT_BOUND_WHOLE_PROCESS_ONLY'
+          assert len(receipt['measurements'])==16
+          print("R10_ALL_FOUR_SEMANTIC_ORACLES_PASS_16_TIMES")
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as summary:
+              summary.write('## R10 same-runner whole-process research receipts\n\n')
+              summary.write('All 16 executions passed the exact R6 full-trace canonical oracle.\n\n')
+              summary.write('| Runtime | Wall time median (s) | IQR (s) | Peak RSS median (KiB) |\n')
+              summary.write('|---|---:|---:|---:|\n')
+              for engine,metrics in sorted(receipt['summary'].items()):
+                  t=metrics['wall_seconds']; m=metrics['peak_rss_kib']
+                  print(engine, 'wall_sec_median', t['median'], 'IQR', t['iqr'], 'peak_RSS_KiB', m['median'])
+                  summary.write(f"| {engine} | {t['median']} | {t['iqr']} | {m['median']} |\n")
+              summary.write('\nStartup, JVM/Julia compilation and trace output included. Not steady-state agent throughput or native OXCE parity.\n')
+          PY
+      - name: Preserve public-safe timing/parity evidence for independent review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r10-process-metrics-and-parity
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/r10-contract.json
+            ${{ runner.temp }}/r10-results/receipt.json
+            ${{ runner.temp }}/r10-results/**/time.tsv
+            ${{ runner.temp }}/r10-results/**/parity.json

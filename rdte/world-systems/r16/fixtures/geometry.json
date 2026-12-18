@@ -1,0 +1,16 @@
+{
+  "schema": "synthetic.stellar-route.v1",
+  "max_leg_ly": 11,
+  "origin": "SOL",
+  "destination": "G",
+  "objects": [
+    {"id":"SOL","ra_deg":0,"dec_deg":0,"distance_ly":0},
+    {"id":"A","ra_deg":0,"dec_deg":0,"distance_ly":10},
+    {"id":"B","ra_deg":0,"dec_deg":0,"distance_ly":20},
+    {"id":"C","ra_deg":180,"dec_deg":0,"distance_ly":10},
+    {"id":"D","ra_deg":90,"dec_deg":0,"distance_ly":10},
+    {"id":"E","ra_deg":90,"dec_deg":90,"distance_ly":20},
+    {"id":"F","ra_deg":180,"dec_deg":0,"distance_ly":21},
+    {"id":"G","ra_deg":0,"dec_deg":0,"distance_ly":31}
+  ]
+}
