@@ -1,0 +1,54 @@
+name: World Systems R25 civilization layer DOE
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r25/**'
+      - '.github/workflows/world-systems-r25.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Independent Go/Python contract controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r25
+          python3 validate_civ.py
+          go test -count=1 ./...
+          go vet ./...
+          python3 -m unittest -v test_oracle
+          python3 -m py_compile oracle.py doe.py test_oracle.py validate_civ.py
+          echo R25_CONTRACT_NEGATIVE_CONTROLS_PASS
+  factorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: "Execute 18 paired DOE cells with backward-compat gate"
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r25
+          go build -o "$RUNNER_TEMP/r25-go" ./cmd/expansion
+          python3 doe.py --go "$RUNNER_TEMP/r25-go" --fixture ../r16/fixtures/geometry.json --profiles profiles.json --civ civ.json --out "$RUNNER_TEMP/r25-receipt.json"
+          python3 doe.py --go "$RUNNER_TEMP/r25-go" --fixture ../r16/fixtures/geometry.json --profiles profiles.json --civ civ.json --out "$RUNNER_TEMP/r25-replay.json"
+          cmp "$RUNNER_TEMP/r25-receipt.json" "$RUNNER_TEMP/r25-replay.json"
+          cmp "$RUNNER_TEMP/r25-receipt.json" results.json
+          echo R25_DOE_PARITY_REPLAY_PASS
+      - name: Short-lived public synthetic receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r25-synthetic-civilization-layer
+          retention-days: 3
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/r25-*.json

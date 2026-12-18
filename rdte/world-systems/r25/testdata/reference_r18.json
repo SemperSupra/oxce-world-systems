@@ -1,0 +1,94 @@
+{
+  "branching": true,
+  "colonies": [
+    {
+      "arrived": 2405,
+      "id": "A",
+      "mature": 2420,
+      "parent": "SOL"
+    },
+    {
+      "arrived": 2425,
+      "id": "B",
+      "mature": 2440,
+      "parent": "A"
+    },
+    {
+      "arrived": 2410,
+      "id": "C",
+      "mature": 2425,
+      "parent": "SOL"
+    },
+    {
+      "arrived": 2415,
+      "id": "D",
+      "mature": 2430,
+      "parent": "SOL"
+    },
+    {
+      "arrived": 2430.5,
+      "id": "F",
+      "mature": 2445.5,
+      "parent": "C"
+    },
+    {
+      "arrived": 2445.5,
+      "id": "G",
+      "mature": 2460.5,
+      "parent": "B"
+    },
+    {
+      "arrived": 2400,
+      "id": "SOL",
+      "mature": 2400,
+      "parent": ""
+    }
+  ],
+  "events": [
+    {
+      "arrive": 2405,
+      "depart": 2400,
+      "from": "SOL",
+      "mature": 2420,
+      "to": "A"
+    },
+    {
+      "arrive": 2410,
+      "depart": 2405,
+      "from": "SOL",
+      "mature": 2425,
+      "to": "C"
+    },
+    {
+      "arrive": 2415,
+      "depart": 2410,
+      "from": "SOL",
+      "mature": 2430,
+      "to": "D"
+    },
+    {
+      "arrive": 2425,
+      "depart": 2420,
+      "from": "A",
+      "mature": 2440,
+      "to": "B"
+    },
+    {
+      "arrive": 2430.5,
+      "depart": 2425,
+      "from": "C",
+      "mature": 2445.5,
+      "to": "F"
+    },
+    {
+      "arrive": 2445.5,
+      "depart": 2440,
+      "from": "B",
+      "mature": 2460.5,
+      "to": "G"
+    }
+  ],
+  "matured": 6,
+  "schema": "public.world-systems.expansion.r18.v1",
+  "settled": 6
+}
