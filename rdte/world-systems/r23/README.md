@@ -64,16 +64,17 @@ relativistic rocket equations apply, with rapidity `φ = atanh(β)`:
 - accel proper time `τ_a = (c/a)·φ`
 - cruise proper time = cruise coordinate time / γ
 
-If `2·d_a ≥ distance` there is no cruise phase: the ship flips at the midpoint
-and the formulas are solved for the midpoint distance instead (peak β is then
-below the cap). Deceleration mirrors acceleration for
-`propulsive-symmetric`.
+If `2·d_a ≥ distance` there is no cruise phase: the ship flips at the midpoint.
+With `φ_m = acosh(1 + (distance/2) / (c²/a))` the midpoint case is explicit:
+total coordinate time `= 2·(c/a)·sinh φ_m`, total proper time `= 2·(c/a)·φ_m`,
+peak `β = tanh φ_m` (below the cap by construction). Deceleration mirrors
+acceleration for `propulsive-symmetric`.
 
 | id | name | class | accel | cruise cap | decel |
 |---|---|---|---|---|---|
 | `chem-ion` | Chemical / Ion Near-Term | REALISTIC | ~0.001 g (negligible duration) | 0.0001 c | propulsive-budgeted |
 | `fusion-torch` | Fusion Torch (Daedalus-class) | ADVANCED-SPECULATIVE | 0.1 m/s² (0.0102 g) | 0.05 c | propulsive-symmetric |
-| `beam-sail` | Beamed Sail (Starshot-class) | ADVANCED-SPECULATIVE | 10,000 g, ~0.002 yr (ASSUMED) | 0.2 c | **none-flyby** |
+| `beam-sail` | Beamed Sail (Starshot-class) | ADVANCED-SPECULATIVE | 10,000 g, ~2×10⁻⁵ yr ≈ 10 min (ASSUMED) | 0.2 c | **none-flyby** |
 | `one-g-flip` | 1 g Continuous, Cruise-Capped | ADVANCED-SPECULATIVE | 1 g proper | 0.5 c | propulsive-symmetric |
 | `relativistic-cruise` | Relativistic High-Cruise | ADVANCED-SPECULATIVE | 0.3 g proper (ASSUMED) | 0.8 c | propulsive-symmetric |
 | `legacy-ftl` | Legacy Instant-Accel FTL | HYPOTHETICAL-FICTIONAL | instant | scenario `speed_c` (1–50 c) | instant |
@@ -237,11 +238,33 @@ doesn't enter the catalog.
 Verdicts: **OK** (no constraint binds), **CONSTRAINED** (runs, with a derived
 constraint or penalty stated in the cell), **INCOMPATIBLE** (the pairing
 cannot deliver a colony; the engine must refuse the leg, not silently clamp),
-**NOT_APPLICABLE** (meme ignores propulsion). The derived-constraint rule:
-effective cruise = min(profile cruise cap, payload cruise cap); effective
-accel = profile accel if ≤ payload accel cap, else INCOMPATIBLE; a leg whose
-travel time exceeds the payload transit cap is infeasible (same status as
-exceeding max leg range in R18).
+**NOT_APPLICABLE** (meme ignores propulsion). The derived-constraint rules,
+applied in order:
+
+- **D0 (nulls):** a null cap means unbounded / not applicable (legacy-ftl's
+  accel and cruise, meme's accel and transit).
+- **D1 (cruise):** effective cruise = min(profile cruise cap, payload cruise
+  cap); if the payload cap binds, the cell is CONSTRAINED and the profile
+  runs at the payload cap.
+- **D2 (accel):** if profile accel > payload accel cap, the cell is
+  INCOMPATIBLE — unless D4 applies.
+- **D3 (transit):** a leg whose travel time exceeds the payload transit cap
+  is infeasible (same status as exceeding max leg range in R18). Feasibility
+  is computed **per leg** by the engine; matrix verdicts are stated for the
+  reference band of legs (10–25 ly, the R18/R19 regime). This is why
+  generation × chem-ion is INCOMPATIBLE (infeasible for every leg in band)
+  while seed × chem-ion is CONSTRAINED (feasible below ~10 ly, infeasible at
+  the 11 ly reference leg).
+- **D4 (micro-payload exception):** a propulsion profile may declare
+  `micro_payload_exceptions` (beam-sail declares seed and robotic): for
+  those payloads the D2 accel check is waived in hardened micro-payload
+  form. Other binding constraints (decel, mass) still apply, which is why
+  those cells are CONSTRAINED rather than OK. Cyborg has no micro form and
+  stays INCOMPATIBLE with beam-sail until mind-uploading (§4).
+- **D5 (legacy waiver):** under `legacy-ftl`, payload accel/cruise/transit
+  caps are suspended — fictional coherence is waived by the profile's label.
+  Maturation derivations, failure and lifetime still apply. D5 does **not**
+  create FTL communication: meme transmission stays at exactly 1 c (§3.6).
 
 | payload ↓ / propulsion → | chem-ion | fusion-torch | beam-sail | one-g-flip | relativistic-cruise | legacy-ftl |
 |---|---|---|---|---|---|---|
@@ -271,27 +294,58 @@ R18's `Input` gains: `propulsion_profile`, `payload_profile`,
 `speed_c` is read **only** by `legacy-ftl`. All R18 validation stays;
 v2 adds: unknown profile/toggle ids fail closed; a payload whose
 `viability_requires` toggles are absent fails closed with NOT_VIABLE;
-INCOMPATIBLE matrix cells fail closed at scenario level.
+INCOMPATIBLE matrix cells fail closed at scenario level. The compat-only
+payload `legacy-unspecified` (defined in §6.5, catalogued in
+`profiles.json`) is exempt from viability and matrix checks; it exists only
+for the backward-compatibility acceptance test.
 
 ### 6.2 Travel time
 `arrival = round(depart + round(travel_time(distance, profile, payload)))`,
 mirroring R18's rounding structure. `travel_time` implements §2's piecewise
-function with the derived-constraint rule of §5 applied first (effective
-cruise/accel). Decel mode `none-flyby` produces a `FLYBY` event and no colony
+function with the derived-constraint rules of §5 applied first (effective
+cruise/accel), and **includes** the accel and decel phase durations, with
+two stated exceptions: for `chem-ion` the phase durations are inside the Δv
+budget note and travel time is exactly distance / cruise cap; for
+`beam-sail` the beamer phase happens before DEPART (ground preparation) and
+is excluded. Decel mode `none-flyby` produces a `FLYBY` event and no colony
 unless the payload's cell provides a delivery mode (directed panspermia).
 Legs with travel time > payload `max_transit_years` are infeasible and are
 skipped exactly as out-of-range legs are skipped in R18.
 
 ### 6.3 Failure (deterministic)
-Per-leg survival probability `p = exp(−λ × transit_years)`, λ from the
-payload (after breakthrough multipliers), transit years from §6.2. The draw
-must be identical in Go and Python, so it is specified, not library-dependent:
-`u = splitmix64(scenario_seed XOR splitmix64(hash of canonical leg key)) / 2^64`,
-leg key = `from|to|depart(rounded, 6dp)` in UTF-8; the ship survives iff
-`u < p`. A lost ship emits `SHIP_LOST` (arrival field = scheduled arrival,
-the earliest time the loss can be known without FTL communication), and the
-destination reservation is released at that time, so the leg can be retried
-on a later interval. λ = 0 reproduces legacy behaviour exactly.
+**λ pipeline (named steps, applied in order):**
+`λ_eff = λ_payload × Π(breakthrough multipliers) × context multiplier`,
+where the only context multiplier in v1 is the zero-g cruise penalty:
+`generation` payload on a profile whose cruise phase is not 1 g, transit
+> 10 yr → × 2, removed by `artificial-gravity`. Multipliers are taken from
+the breakthrough entries in `profiles.json`.
+
+**Survival:** per-leg survival probability `p = exp(−λ_eff × transit)`,
+where `transit` is the **rounded** travel time of §6.2 (the same value that
+produces the arrival year).
+
+**Draw (fully specified; identical in Go and Python):**
+1. Leg key string: `from + "|" + to + "|" + depart_str`, where `depart_str`
+   is the rounded departure year formatted with exactly 6 fractional digits
+   (e.g. `2445.500000`), encoded UTF-8.
+2. `h = FNV-1a-64(key bytes)` (offset basis 14695981039346656037, prime
+   1099511628211, arithmetic mod 2⁶⁴).
+3. `z = splitmix64_finalizer(uint64(scenario_seed) XOR h)`, where the
+   finalizer is exactly: `z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9`;
+   `z = (z ^ (z >> 27)) * 0x94D049BB133111EB`; `z = z ^ (z >> 31)`
+   (all arithmetic mod 2⁶⁴).
+4. `u = (z >> 11) * 2^-53` (a double in [0, 1)). The ship survives iff
+   `u < p`, compared in double precision.
+
+**SHIP_LOST semantics:** a lost ship emits `SHIP_LOST` with the arrival
+field = scheduled arrival (the earliest time the loss can be known without
+FTL communication). The launching colony's `Next` was already advanced at
+dispatch (R18 behaviour) and does not change. The destination reservation
+is released at the scheduled arrival time; the leg becomes eligible again
+at the colony's next launch opportunity under the unchanged greedy
+scheduler. λ = 0 reproduces legacy behaviour exactly (no draws affect the
+ledger: with λ = 0, `p = 1` and step 4 always survives, so implementations
+may skip the draw — the ledger is identical either way).
 
 ### 6.4 Settlement lifetime Ts
 A colony may launch only while `now − colony.arrived < Ts`. On expiry the
@@ -305,7 +359,8 @@ defaults are in `profiles.json` (`global_parameters`).
 
 ### 6.5 Backward compatibility (acceptance test)
 Under `legacy-ftl` + payload `legacy-unspecified` (a compat-only payload id,
-not a scenario payload) + λ = 0 + Ts = null, the engine must reproduce R18
+catalogued in `profiles.json` with null caps and λ = 0, not a scenario
+payload) + λ = 0 + Ts = null, the engine must reproduce R18
 ledgers **byte-for-byte**, including the reference cell: R18 fixture,
 branching, max leg 11 ly, speed 2 c, maturation 15 yr, interval 5 yr,
 2400–2470 → settled 6, target G arrival 2445.5 (R18 DOE harness result,
@@ -330,30 +385,43 @@ treatment. Set by payload profile: maturation derivation, accel/cruise caps,
 transit cap, default λ, viability gates. Set by breakthroughs: the modifiers
 of §4. New first-class scenario parameters: Ts, λ override, scenario seed.
 
+**Maturation derivation pipeline (order is normative):** (1) apply the
+payload's base derivation from §3's table, including its additive components
+(seed's +20 yr floor, sleeper's +10 yr fixed); (2) apply breakthrough
+multipliers to the result — multiple multipliers multiply together;
+(3) apply the payload's floor last (robotic's 2 yr). Worked check: seed with
+`synbio-bootstrap` at maturation 30 → (30 + 20) × 0.6 = 30 yr. Robotic with
+`synbio-bootstrap` at maturation 15 → max(2, 15 × 0.5 × 0.75) = 5.625 yr.
+
 ## 7. DOE plan — first implementation slice (bounded)
 
 Fixture: R18 fictional geometry (no NASA fetch; the slice tests the
 technology layer, not the catalog). Topology branching, maturation 15 yr
 throughout. All cells are Go/Python paired, as ever.
 
+Counts below are distinct scenario cells; every cell is executed twice
+(Go + Python) as a parity pair. Viability toggles are prerequisites, not
+experimental variables: seed cells run with `ai-childrearing` on (§3.3).
+
 - **Core grid (profile effect, λ = 0, Ts = ∞):** propulsion {legacy-ftl
   (control), fusion-torch, one-g-flip} × payload {generation, seed, robotic}
-  × range {11, 25} × interval {5, 10} = **72 cells**.
+  × range {11, 25} × interval {5, 10} = 3 × 3 × 2 × 2 = **72 cells**.
 - **Lifetime/failure overlay:** (fusion-torch, one-g-flip) × (generation,
-  seed) × range {11, 25} × interval {5} × Ts {300, ∞} × λ {0, payload
-  default}, minus the 8 already in the core grid = **≤ 56 additional cells**,
-  hard cap; trim Ts = ∞/λ = 0 duplicates first.
+  seed) × range {11, 25} × interval {5} = 8 base combinations × Ts {300, ∞}
+  × λ {0, payload default} = 32 runs, of which the 8 with Ts = ∞ and λ = 0
+  already appear in the core grid → **24 additional cells**.
 - **Breakthrough arm:** seed × beam-sail × {no toggle, +directed-panspermia}
   × range {11, 25} = 4 cells; generation × fusion-torch × {no toggle,
-  +artificial-gravity} × range {11} = 2 cells. **6 cells**, each testing a
-  named matrix flip.
+  +artificial-gravity} × range {11} × interval {5} = 2 cells. **6 cells**,
+  each testing a named matrix flip.
 - **Controls:** the §6.5 reference cell (byte-exact) and a zero-range cell
-  (settles 0), both mandatory.
+  (settles 0), both mandatory. **2 cells.**
 
-Total ≤ 134 paired cells plus 2 controls — the same order as R19's 432 and
-well inside R22's 1,584 precedent. Relativistic-cruise, sleeper, cyborg and
-meme enter in slice 2; meme in particular needs the §3.6 event vocabulary
-implemented and reviewed separately.
+Total: 72 + 24 + 6 + 2 = **104 scenario cells** (208 executions as parity
+pairs) — the same order as R19's 432 and well inside R22's 1,584 precedent.
+Relativistic-cruise, sleeper, cyborg and meme enter in slice 2; meme in
+particular needs the §3.6 event vocabulary implemented and reviewed
+separately.
 
 ## 8. Viewer implications
 
@@ -386,9 +454,11 @@ technology layer as its knob layer, in progressive disclosure order:
 
 `profiles.json` (schema `public.world-systems.r23.profiles.v1`) is the
 machine-readable form of §§2–5; the viewer and any implementation consume it
-instead of parsing this README. Top-level keys:
+instead of parsing this README. Top-level keys: `schema`, `title`,
+`authority`, and:
 
-- `constants` — c, g, ly and the ledger-time rule.
+- `constants` — c, g, ly (defined as c × 365.25 d exactly) and the
+  ledger-time rule.
 - `propulsion_profiles[]` — id, name, class, accel fields, `cruise_cap_c`,
   `decel_mode` ∈ {propulsive-symmetric, propulsive-budgeted, none-flyby,
   instant}, `relativistic`, delta-v/energy notes, anchor.
@@ -399,10 +469,13 @@ instead of parsing this README. Top-level keys:
   optional `viability_requires[]`, optional `ledger_variant` (`meme`).
 - `breakthroughs[]` — id, name, class, `changes` (mechanical effect incl.
   every matrix flip), anchor.
-- `interactions[]` — all 36 payload × propulsion cells: `payload`,
-  `propulsion`, `verdict` ∈ {OK, CONSTRAINED, INCOMPATIBLE,
-  NOT_APPLICABLE}, `note`, `relaxed_by[]` (breakthrough ids that change the
-  verdict).
+- `interactions[]` — all 36 payload × propulsion cells (the six scenario
+  payloads; `legacy-unspecified` has no matrix): `payload`, `propulsion`,
+  `verdict` ∈ {OK, CONSTRAINED, INCOMPATIBLE, NOT_APPLICABLE}, `note`,
+  `relaxed_by[]` (breakthrough ids that change the verdict **or** the
+  derived constraint for that cell — e.g. radiation-hardening on
+  generation × relativistic-cruise raises the derived cap without changing
+  the CONSTRAINED verdict).
 - `global_parameters` — Ts, λ, scenario seed: meaning, defaults, suggested
   per-payload Ts defaults.
 - `worked_examples[]` — §2.1's examples in machine form (leg, profile,
@@ -410,9 +483,11 @@ instead of parsing this README. Top-level keys:
 - `backward_compatibility` — the §6.5 reference cell and expected result.
 
 Consistency rule: every profile or breakthrough named in this README appears
-in `profiles.json` and vice versa; the PR that introduces this design
-includes a validation script run that checks exactly that, plus JSON
-validity and the worked-example arithmetic.
+in `profiles.json` and vice versa. `validate_profiles.py` in this directory
+checks exactly that, plus JSON validity, the 36-cell matrix coverage,
+reference resolution, and the worked-example arithmetic; the PR that
+introduces this design ran it, and any later edit to either file must re-run
+it.
 
 ## 10. NOT_COVERED / open questions
 
