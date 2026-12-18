@@ -1,0 +1,444 @@
+{
+ "schema": "public.world-systems.r26.carriers.v1",
+ "title": "R26 two-carrier diffusion: carriers, spreadable classes, events, parameters",
+ "authority": "SemperSupra/oxce-mods-private issue #39",
+ "status": "DESIGN ONLY - no implementation exists; nothing in this catalog has been run",
+ "carriers": [
+  {
+   "id": "transmission",
+   "speed": "exactly c under every propulsion profile",
+   "receiver_gate": true,
+   "failure_outcomes": [
+    "latent",
+    "rejected"
+   ],
+   "carries_absorptive_capacity": false,
+   "transit_failure_exposure": "none",
+   "section": "1.1"
+  },
+  {
+   "id": "carriage",
+   "speed": "ship profile travel time (R23 section 6.2)",
+   "receiver_gate": false,
+   "failure_outcomes": [],
+   "carries_absorptive_capacity": true,
+   "transit_failure_exposure": "the hull's R23 section 6.3 draw",
+   "section": "1.2"
+  },
+  {
+   "id": "stored-carriage",
+   "variant_of": "carriage",
+   "speed": "ship profile travel time (R23 section 6.2)",
+   "receiver_gate": false,
+   "failure_outcomes": [],
+   "carries_absorptive_capacity": true,
+   "transit_failure_exposure": "the hull's R23 section 6.3 draw",
+   "adoption": "deferred to maturation or the package's unpack lag - a lag, not a gate",
+   "section": "1.3"
+  }
+ ],
+ "classes": [
+  {
+   "id": "knowledge",
+   "carrier_gate_transmission": "prerequisite chain + absorptive maturity",
+   "carrier_gate_carriage": "prerequisite closure only (maturity cause waived)",
+   "failure_outcome": "latent",
+   "section": "2"
+  },
+  {
+   "id": "meme",
+   "carrier_gate_transmission": "receiver capability (R23 section 3.6 admission)",
+   "carrier_gate_carriage": "none (intrinsic at founding)",
+   "failure_outcome": "rejected",
+   "section": "3"
+  },
+  {
+   "id": "gene",
+   "carrier_gate_transmission": "genome-vault-synthesis unlocked and active at receiver",
+   "carrier_gate_carriage": "none (founder sampling instead)",
+   "failure_outcome": "held-no-synthesis",
+   "section": "4"
+  },
+  {
+   "id": "machine-design",
+   "carrier_gate_transmission": "receiver fabricator class >= package requires_fab",
+   "carrier_gate_carriage": "none (founder sampling instead)",
+   "failure_outcome": "held-no-fabricator",
+   "section": "5"
+  },
+  {
+   "id": "normative",
+   "subclass_of": "meme",
+   "carrier_gate_transmission": "meme admission; adherence set to codification on adoption",
+   "carrier_gate_carriage": "none (intrinsic at founding; adherence inherited from parent)",
+   "failure_outcome": "rejected",
+   "section": "6"
+  }
+ ],
+ "base_events": [
+  {
+   "id": "SETTLE",
+   "source": "R18/R23"
+  },
+  {
+   "id": "EXPIRE",
+   "source": "R23 section 6.4"
+  },
+  {
+   "id": "TRANSMIT",
+   "source": "R23 section 3.6 (meme slice, in flight)"
+  },
+  {
+   "id": "RECEIVE",
+   "source": "R23 section 3.6 (meme slice, in flight)"
+  },
+  {
+   "id": "REJECTED",
+   "source": "R23 section 3.6 (meme slice, in flight)"
+  },
+  {
+   "id": "DEPEND",
+   "source": "R25 section 2.5"
+  }
+ ],
+ "events": [
+  {
+   "id": "TECH_SEND",
+   "status": "modified",
+   "base": "R23 section 10.3",
+   "delta": "gains field carrier (= transmission, stated not defaulted)",
+   "section": "2.4"
+  },
+  {
+   "id": "TECH_RECEIVE",
+   "status": "modified",
+   "base": "R23 section 10.3",
+   "delta": "gains field carrier in {transmission, carriage}; carrier=carriage receipts occur only on the dependency channel - founding carriage emits no TECH_RECEIVE (inheritance bookkeeping unchanged)",
+   "section": "2.4"
+  },
+  {
+   "id": "TECH_UNLOCK",
+   "status": "modified",
+   "base": "R23 section 10.3",
+   "delta": "cause enum gains carriage (non-founding embodied activation); inheritance and transfer unchanged",
+   "section": "2.4"
+  },
+  {
+   "id": "GENE_CARRY",
+   "status": "new",
+   "section": "4.4",
+   "fields": [
+    "from",
+    "to",
+    "depart",
+    "arrive",
+    "via in {founding, dependency, probe}",
+    "packages_carried",
+    "packages_total"
+   ]
+  },
+  {
+   "id": "GENE_SEND",
+   "status": "new",
+   "section": "4.4",
+   "fields": [
+    "from",
+    "to",
+    "package",
+    "depart"
+   ]
+  },
+  {
+   "id": "GENE_RECEIVE",
+   "status": "new",
+   "section": "4.4",
+   "fields": [
+    "from",
+    "to",
+    "package",
+    "arrive",
+    "outcome in {integrated, held-no-synthesis}"
+   ]
+  },
+  {
+   "id": "GENE_INTEGRATE",
+   "status": "new",
+   "section": "4.4",
+   "fields": [
+    "colony",
+    "package",
+    "at",
+    "cause in {carriage, transmission, gene-flow, directed-edit}"
+   ]
+  },
+  {
+   "id": "DESIGN_CARRY",
+   "status": "new",
+   "section": "5.6",
+   "fields": [
+    "from",
+    "to",
+    "depart",
+    "arrive",
+    "via",
+    "packages_carried",
+    "packages_total",
+    "critical_missing[]"
+   ]
+  },
+  {
+   "id": "DESIGN_SEND",
+   "status": "new",
+   "section": "5.6",
+   "fields": [
+    "from",
+    "to",
+    "package",
+    "depart"
+   ]
+  },
+  {
+   "id": "DESIGN_RECEIVE",
+   "status": "new",
+   "section": "5.6",
+   "fields": [
+    "from",
+    "to",
+    "package",
+    "arrive",
+    "outcome in {integrated, held-no-fabricator, held-corrupt}"
+   ]
+  },
+  {
+   "id": "DESIGN_INTEGRATE",
+   "status": "new",
+   "section": "5.6",
+   "fields": [
+    "colony",
+    "package",
+    "at",
+    "cause in {carriage, transmission, gene-flow, fork, merge}"
+   ]
+  },
+  {
+   "id": "DESIGN_FORK",
+   "status": "new",
+   "section": "5.6",
+   "fields": [
+    "colony",
+    "package",
+    "from_version",
+    "to_version",
+    "at"
+   ]
+  },
+  {
+   "id": "DESIGN_MERGE",
+   "status": "new",
+   "section": "5.6",
+   "fields": [
+    "colony",
+    "package",
+    "parents[]",
+    "at"
+   ]
+  },
+  {
+   "id": "ADOPT",
+   "status": "modified",
+   "base": "R23 section 3.6 (meme slice, in flight)",
+   "delta": "for kind=normative packages, gains field adherence (the holding's initial adherence, section 6.2)",
+   "section": "6.2"
+  },
+  {
+   "id": "BELIEF_FORK",
+   "status": "modified",
+   "base": "R25 section 4",
+   "delta": "for packages with codification > 0, gains field text_version (the codified text the fork revises)",
+   "section": "6.3"
+  },
+  {
+   "id": "REFUSE",
+   "status": "modified",
+   "base": "R25 sections 3.4/5",
+   "delta": "reason enum gains normative - BY DESIGN REFERENCE ONLY: this design does not edit civ.json; the implementing slice extends the enum",
+   "section": "6.4"
+  }
+ ],
+ "parameters": [
+  {
+   "id": "gene_founder_carry_p",
+   "assumed": true,
+   "section": "4.2",
+   "value": {
+    "generation": 1.0,
+    "sleeper": 1.0,
+    "cyborg": 0.9,
+    "seed": 0.5
+   },
+   "unit": "probability per package in the parent pool, drawn independently at departure"
+  },
+  {
+   "id": "design_founder_carry_p",
+   "assumed": true,
+   "section": "5.5",
+   "value": {
+    "replication_critical": 0.95,
+    "non_critical": 0.7
+   },
+   "unit": "probability per design package / tooling variant at departure"
+  },
+  {
+   "id": "fab_classes",
+   "assumed": true,
+   "section": "5.2",
+   "value": [
+    "F0",
+    "F1",
+    "F2",
+    "F3"
+   ],
+   "unit": "ordered fabricator generality ladder; a package declares requires_fab"
+  },
+  {
+   "id": "fab_lag_years_default",
+   "assumed": true,
+   "section": "5.3",
+   "value": 1.0,
+   "unit": "years from package receipt to a working instantiation when the fab gate passes; per-package override allowed"
+  },
+  {
+   "id": "fab_defect_rate",
+   "assumed": true,
+   "section": "5.4",
+   "value": {
+    "F1": 0.05,
+    "F2": 0.02,
+    "F3": 0.005
+   },
+   "unit": "probability an instantiation is degraded; recorded against the phenotype, never the package"
+  },
+  {
+   "id": "adherence_contact_step",
+   "assumed": true,
+   "section": "6.2",
+   "value": 0.05,
+   "unit": "adherence step toward the sender's adherence per received same-variant transmission"
+  },
+  {
+   "id": "normative_gate_threshold",
+   "assumed": true,
+   "section": "6.4",
+   "value": 0.5,
+   "unit": "minimum adherence at which a normative package gates behaviour (protection, normative REFUSE)"
+  },
+  {
+   "id": "normative_transmission_adherence_rule",
+   "assumed": true,
+   "section": "6.2",
+   "value": "a0 = codification",
+   "unit": "initial adherence on adoption by transmission; adoption by carriage inherits the parent's adherence"
+  },
+  {
+   "id": "corruption_rate",
+   "assumed": true,
+   "section": "5.4",
+   "value": 0.05,
+   "unit": "probability per unit R20 radiation index; p_corrupt = min(1, corruption_rate x radiation_index at the receiving system)"
+  }
+ ],
+ "draw_keys": [
+  {
+   "segment": "gene",
+   "template": "gene|<from>|<to>|<package>|<time_str>",
+   "used_by": "4.2 founder sampling"
+  },
+  {
+   "segment": "design",
+   "template": "design|<from>|<to>|<package>|<time_str>",
+   "used_by": "5.5 founder sampling"
+  },
+  {
+   "segment": "geneflow",
+   "template": "geneflow|<from>|<to>|<package>|<cycle>|<time_str>",
+   "used_by": "4.3 gene flow on DEPEND edges"
+  },
+  {
+   "segment": "corrupt",
+   "template": "corrupt|<from>|<to>|<package>|<time_str>",
+   "used_by": "5.4 radiation bit-error draw at receipt"
+  },
+  {
+   "segment": "fab",
+   "template": "fab|<colony>|<package>|<time_str>",
+   "used_by": "5.4 fabrication defect draw at instantiation"
+  }
+ ],
+ "reconciliation_items": [
+  {
+   "id": "R-1",
+   "summary": "Latency is class-specific, not universal: knowledge holds latent, memes reject. The general model promises a gate, never one gate mechanics.",
+   "section": "3"
+  },
+  {
+   "id": "R-2",
+   "summary": "The meme slice chooses the founding-carriage record shape (SETTLE fields vs dedicated event); R26 adopts it by reference when it lands.",
+   "section": "3"
+  },
+  {
+   "id": "R-3",
+   "summary": "Meme re-transmission lag (adoption lag) has no knowledge analog; TECH_SEND is immediate on gain. Class property, not inconsistency.",
+   "section": "3"
+  }
+ ],
+ "backward_compatibility": {
+  "input": "spread_mode in {legacy, two-carrier}, default legacy when omitted",
+  "statement": "In legacy mode: no carrier fields, no GENE_* or DESIGN_* events, no dependency carriage; founding inheritance behaves exactly as R23 slice 2. The R23 section 6.5 acceptance test and the slice-1 (68-cell) and slice-2 (29-cell) DOE regenerations must reproduce byte-for-byte. two-carrier with gene/design/normative layers disabled and no DEPEND edges differs from slice 2 in the TECH_* stream only by the stated carrier fields (the field-only delta)."
+ },
+ "doe": {
+  "status": "sketch - sized, NOT run",
+  "arms": [
+   {
+    "id": "A",
+    "name": "knowledge carriers",
+    "cells": 6
+   },
+   {
+    "id": "B",
+    "name": "founder effect ensemble",
+    "cells": 24
+   },
+   {
+    "id": "C",
+    "name": "synthesis gate",
+    "cells": 4
+   },
+   {
+    "id": "D",
+    "name": "machine founder",
+    "cells": 4
+   },
+   {
+    "id": "E",
+    "name": "normative spread",
+    "cells": 2
+   }
+  ],
+  "total_cells": 40,
+  "executions": 80
+ },
+ "declarations": [
+  {
+   "id": "replication_critical",
+   "section": "5.5",
+   "meaning": "boolean field on a design package's scenario-catalog entry; a robotic founding missing a replication-critical element never matures until it is supplied. DESIGN_CARRY records the missing names in critical_missing[]."
+  }
+ ],
+ "draw_probability_sources": {
+  "gene": "gene_founder_carry_p",
+  "geneflow": "gene_founder_carry_p",
+  "design": "design_founder_carry_p",
+  "corrupt": "corruption_rate",
+  "fab": "fab_defect_rate"
+ }
+}
