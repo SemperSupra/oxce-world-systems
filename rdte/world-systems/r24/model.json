@@ -1,0 +1,223 @@
+{
+ "accrual": {
+  "base_rate_points_per_year": 1.0,
+  "basis": "ASSUMED: R23 section 10.3 base rate 1.0 pt/yr per mature colony x payload multiplier; the fixture origin (a whole homeworld civilisation, not one colony) accrues at x10. Colonies and breakaway origins accrue at x1 - their advantage is position and inheritance, not rate.",
+  "homeworld_site_factor": 10.0,
+  "other_site_factor": 1.0
+ },
+ "admission_gates": {
+  "basis": "Design section 1/3: an aerial Venus habitat is a closed system from day one; free-space settlement is conditional on the spin-gravity node. Gate = launching origin must hold the node at departure.",
+  "free-space": [
+   "spin-gravity"
+  ],
+  "venus-cloud": [
+   "closed-loop-eclss"
+  ]
+ },
+ "aerocapture_absent_penalty_km_s": 3.0,
+ "breakaway_sets": {
+  "basis": "Design section 4 launch-enabling sets (Mars: isru-propellant + closed-loop-eclss; Callisto: fission-power-scale for outer-system legs), restricted to sol.json origins.breakaway_candidates.",
+  "callisto": [
+   "closed-loop-eclss",
+   "fission-power-scale"
+  ],
+  "ganymede": [
+   "closed-loop-eclss",
+   "fission-power-scale"
+  ],
+  "mars": [
+   "closed-loop-eclss",
+   "isru-propellant"
+  ],
+  "moon": [
+   "closed-loop-eclss"
+  ],
+  "titan": [
+   "closed-loop-eclss",
+   "fission-power-scale"
+  ]
+ },
+ "excluded_targets": {
+  "belt-general": "industrial class node only; per-object fixtures deferred (design section 7)",
+  "enceladus": "roles carry no settlement (science/industrial only)",
+  "europa": "surface settlement excluded by physics (~5.4 Sv/day); science-only",
+  "mercury": "roles carry no settlement (industrial/science only)"
+ },
+ "leg_overrides": {
+  "belt-general": {
+   "basis": "ASSUMED: Ceres-class budget (9.5, tabled). Belt-general is excluded from settlement targets regardless; the entry keeps the leg table total.",
+   "dv_km_s": 9.5
+  },
+  "callisto": {
+   "basis": "ASSUMED: as europa.",
+   "dv_km_s": 6.3
+  },
+  "enceladus": {
+   "aerocapture_dependent": true,
+   "basis": "ASSUMED: sol.json departure-to-transfer to saturn-system (7.3); Saturn capture treated as aerocapture-dependent like Titan. Enceladus is excluded from settlement targets regardless.",
+   "dv_km_s": 7.3
+  },
+  "europa": {
+   "basis": "ASSUMED: sol.json departure-to-transfer to jupiter-system (6.3); moon insertion not tabled. Europa is excluded from settlement targets regardless.",
+   "dv_km_s": 6.3
+  },
+  "free-space": {
+   "basis": "ASSUMED: TLI-class departure (3.1, tabled Moon departure); transfer pinned at 91 days to Lagrange-class destinations.",
+   "dv_km_s": 3.1,
+   "transfer_days": 91
+  },
+  "ganymede": {
+   "basis": "ASSUMED: as europa.",
+   "dv_km_s": 6.3
+  },
+  "note": "Destinations not listed here take the end-to-end (surface/orbit) budget from sol.json dv_budgets_km_s_from_leo. Aerocapture-dependent tabled budgets (titan 7.3, triton 10.5) price propulsive at +3.0 km/s (ASSUMED delta, design section 3) when the launching origin lacks aerocapture-routine.",
+  "venus-cloud": {
+   "basis": "ASSUMED: sol.json tables only the departure-to-transfer budget (3.5); aerial arrival needs no surface insertion burn.",
+   "dv_km_s": 3.5
+  }
+ },
+ "maturation_gates": {
+  "basis": "Design section 3: closed-loop-eclss is 'required for settlement role anywhere beyond Moon' - implemented as a maturation gate (a colony that arrives without it is an expedition: settled, not matured, no accrual, no launches) until the colony holds it. Titan/Triton additionally need fission-power-scale (design section 3: ~1% solar flux makes fission load-bearing). Moon is exempt (resupply-close).",
+  "default_beyond_moon": [
+   "closed-loop-eclss"
+  ],
+  "titan": [
+   "closed-loop-eclss",
+   "fission-power-scale"
+  ],
+  "triton": [
+   "closed-loop-eclss",
+   "fission-power-scale"
+  ]
+ },
+ "payloads": {
+  "cyborg": {
+   "accrual_multiplier": 1.5,
+   "failure_rate_per_year": 0.001,
+   "lag_rule": "0.75*lag"
+  },
+  "generation": {
+   "accrual_multiplier": 1.0,
+   "failure_rate_per_year": 0.002,
+   "lag_rule": "identity"
+  },
+  "note": "Lag rules, failure rates and accrual multipliers are R23 section 6.7 / 10.3 values carried unchanged. The R24 DOE flies generation only; other payloads are implemented for unit-test coverage of the carried semantics.",
+  "robotic": {
+   "accrual_multiplier": 2.0,
+   "failure_rate_per_year": 0.0005,
+   "lag_rule": "0.5*lag, floor 2"
+  },
+  "seed": {
+   "accrual_multiplier": 0.5,
+   "failure_rate_per_year": 0.001,
+   "lag_rule": "lag + 20"
+  },
+  "sleeper": {
+   "accrual_multiplier": 1.0,
+   "failure_rate_per_year": 0.003,
+   "lag_rule": "10 + 0.5*lag"
+  }
+ },
+ "pre_unlocked_at_origin": [
+  "reusable-heavy-lift"
+ ],
+ "propulsion": {
+  "chem": {
+   "basis": "ASSUMED capability: 6.0 covers the tabled end-to-end budgets for Moon surface (5.9), Mars surface aerobraked (4.9) and Venus departure (3.5) without refuelling; orbital-refuelling raises it to 13.1 (the fixture's largest tabled budget, Mercury orbit) per the design section 3 node effect 'unlocks full LEO departure budgets'.",
+   "dv_capability_km_s": 6.0,
+   "dv_capability_with_orbital_refuelling_km_s": 13.1,
+   "gating_node": null,
+   "payloads": [
+    "generation",
+    "sleeper",
+    "seed",
+    "robotic",
+    "cyborg"
+   ],
+   "relaxed_transfer_multiplier": 1.5,
+   "tier": "T1",
+   "transfer_multiplier": 1.0,
+   "window_behaviour": "strict"
+  },
+  "fusion-in-system": {
+   "basis": "ASSUMED per sol.json: windows largely irrelevant, routine outer-system access; transfer pinned at x0.25 Hohmann.",
+   "dv_capability_km_s": 99.0,
+   "gating_node": "fusion-propulsion",
+   "payloads": [
+    "generation",
+    "sleeper",
+    "seed",
+    "robotic",
+    "cyborg"
+   ],
+   "tier": "T3",
+   "transfer_multiplier": 0.25,
+   "window_behaviour": "none"
+  },
+  "nep": {
+   "basis": "ASSUMED capability and cargo-only class (no flown system above kWe class); long thrust arcs as sep-ion x1.5.",
+   "dv_capability_km_s": 12.0,
+   "gating_node": "fission-power-scale",
+   "payloads": [
+    "seed",
+    "robotic"
+   ],
+   "tier": "T2",
+   "transfer_multiplier": 1.5,
+   "window_behaviour": "soft"
+  },
+  "ntp": {
+   "basis": "ASSUMED: capability covers all tabled budgets; faster transits (sol.json window_rule) pinned as x0.75 transfer time, windows still bind.",
+   "dv_capability_km_s": 13.1,
+   "gating_node": "nuclear-thermal-flight",
+   "payloads": [
+    "generation",
+    "sleeper",
+    "seed",
+    "robotic",
+    "cyborg"
+   ],
+   "relaxed_transfer_multiplier": 1.125,
+   "tier": "T2",
+   "transfer_multiplier": 0.75,
+   "window_behaviour": "strict"
+  },
+  "sep-ion": {
+   "basis": "Capability = Dawn's sourced mission delta-v ~11.5 km/s. Cargo class: crewed payloads excluded (design section 2: crew use requires power scaling, T2). Soft windows per sol.json window_rule (off-window departures at time cost, ASSUMED x1.5 transfer).",
+   "dv_capability_km_s": 11.5,
+   "gating_node": null,
+   "payloads": [
+    "seed",
+    "robotic"
+   ],
+   "tier": "T1",
+   "transfer_multiplier": 1.5,
+   "window_behaviour": "soft"
+  }
+ },
+ "schema": "public.world-systems.r24.model.v1",
+ "status": "Implementation-pinned constants for the R24 first slice (owner-authorized 2026-12-18). Fixture data (bodies, windows, dv budgets, tech nodes with tiers+prereqs, propulsion classes) is read from sol.json at runtime - the same file validate_sol.py checks. Everything in THIS file is ASSUMED by the implementation slice under the design's explicit deferral (README sections 3 and 5: accrual rates/costs and low-thrust/fusion travel-time forms are 'to be pinned by the implementation slice'). Recorded here so every pinned constant is visible and owner-overridable in one place.",
+ "tech_costs_research_points": {
+  "aerocapture-routine": 250,
+  "basis": "ASSUMED magnitudes in mature colony-years at the base rate (R23 section 10.2 convention), scaled so demonstrated-adjacent T2 nodes land decades after programme start at the homeworld accrual rate, and fusion/terraforming stay far-future. terraforming unlock is a flag only (design section 6): it emits TECH_UNLOCK and changes no transport or envelope rule.",
+  "closed-loop-eclss": 250,
+  "fission-power-scale": 400,
+  "fusion-propulsion": 1500,
+  "in-space-construction": 200,
+  "isru-propellant": 200,
+  "nuclear-thermal-flight": 350,
+  "orbital-refuelling": 150,
+  "radiation-shielding-scale": 300,
+  "reusable-heavy-lift": 0,
+  "spin-gravity": 300,
+  "terraforming": 5000
+ },
+ "time": {
+  "days_per_year": 365.25,
+  "launch_interval_years": 2,
+  "maturation_years": 15,
+  "note": "Maturation lag and failure rate carry R23 generation-payload semantics (R23 doe common: lag 15; R23 profiles.json generation failure_rate_per_year 0.002).",
+  "scenario_seed": 0,
+  "start_year": 2025.0
+ }
+}

@@ -1,0 +1,3124 @@
+{
+  "cells": 36,
+  "control": {
+    "cell": "main-t1-chem-2200",
+    "mars_mature": null,
+    "settled_bodies": [
+      "mars",
+      "moon"
+    ]
+  },
+  "deltas": {
+    "breakaway": [
+      {
+        "matured_delta": 0,
+        "outer": {
+          "callisto": {
+            "off": 2043.031485,
+            "on": 2043.031485
+          },
+          "ceres": {
+            "off": 2048.030801,
+            "on": 2048.030801
+          },
+          "ganymede": {
+            "off": 2045.21629,
+            "on": 2045.21629
+          },
+          "titan": {
+            "off": 2050.713895,
+            "on": 2050.713895
+          },
+          "triton": {
+            "off": 2135.965092,
+            "on": 2135.965092
+          }
+        },
+        "pair": "t12/2150: breakaway on vs off (outer-system first settlement)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "outer": {
+          "callisto": {
+            "off": 2043.031485,
+            "on": 2043.031485
+          },
+          "ceres": {
+            "off": 2048.030801,
+            "on": 2048.030801
+          },
+          "ganymede": {
+            "off": 2045.21629,
+            "on": 2045.21629
+          },
+          "titan": {
+            "off": 2050.713895,
+            "on": 2050.713895
+          },
+          "triton": {
+            "off": 2135.965092,
+            "on": 2135.965092
+          }
+        },
+        "pair": "t12/2200: breakaway on vs off (outer-system first settlement)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "outer": {
+          "callisto": {
+            "off": 2043.031485,
+            "on": 2043.031485
+          },
+          "ceres": {
+            "off": 2048.030801,
+            "on": 2048.030801
+          },
+          "ganymede": {
+            "off": 2045.21629,
+            "on": 2045.21629
+          },
+          "titan": {
+            "off": 2050.713895,
+            "on": 2050.713895
+          },
+          "triton": {
+            "off": 2135.965092,
+            "on": 2135.965092
+          }
+        },
+        "pair": "t123/2150: breakaway on vs off (outer-system first settlement)",
+        "settled_delta": 0
+      },
+      {
+        "matured_delta": 0,
+        "outer": {
+          "callisto": {
+            "off": 2043.031485,
+            "on": 2043.031485
+          },
+          "ceres": {
+            "off": 2048.030801,
+            "on": 2048.030801
+          },
+          "ganymede": {
+            "off": 2045.21629,
+            "on": 2045.21629
+          },
+          "titan": {
+            "off": 2050.713895,
+            "on": 2050.713895
+          },
+          "triton": {
+            "off": 2135.965092,
+            "on": 2135.965092
+          }
+        },
+        "pair": "t123/2200: breakaway on vs off (outer-system first settlement)",
+        "settled_delta": 0
+      }
+    ],
+    "diffusion": [
+      {
+        "colonies_holding": 9,
+        "pair": "t12: isru-propellant unlock-year spread, diffusion on",
+        "spread_years": 110.24914399999989,
+        "years": {
+          "callisto": 2130.000082,
+          "ceres": 2130.00004,
+          "earth": 2080,
+          "free-space": 2190.249144,
+          "ganymede": 2130.000082,
+          "mars": 2130.000024,
+          "moon": 2080.000002,
+          "triton": 2135.965092,
+          "venus-cloud": 2130.927447
+        }
+      },
+      {
+        "colonies_holding": 4,
+        "pair": "t12: isru-propellant unlock-year spread, diffusion off",
+        "spread_years": 110.24914399999989,
+        "years": {
+          "earth": 2080,
+          "free-space": 2190.249144,
+          "triton": 2135.965092,
+          "venus-cloud": 2130.927447
+        }
+      },
+      {
+        "colonies_holding": 9,
+        "pair": "t123: isru-propellant unlock-year spread, diffusion on",
+        "spread_years": 110.24914399999989,
+        "years": {
+          "callisto": 2130.000082,
+          "ceres": 2130.00004,
+          "earth": 2080,
+          "free-space": 2190.249144,
+          "ganymede": 2130.000082,
+          "mars": 2130.000024,
+          "moon": 2080.000002,
+          "triton": 2135.965092,
+          "venus-cloud": 2130.927447
+        }
+      },
+      {
+        "colonies_holding": 4,
+        "pair": "t123: isru-propellant unlock-year spread, diffusion off",
+        "spread_years": 110.24914399999989,
+        "years": {
+          "earth": 2080,
+          "free-space": 2190.249144,
+          "triton": 2135.965092,
+          "venus-cloud": 2130.927447
+        }
+      }
+    ],
+    "tiers": [
+      {
+        "pair": "chem/2100: settled by tier set",
+        "t1": 2,
+        "t12": 6,
+        "t123": 6,
+        "t123_matured": 1,
+        "t12_matured": 1,
+        "t1_matured": 1
+      },
+      {
+        "pair": "chem/2150: settled by tier set",
+        "t1": 2,
+        "t12": 8,
+        "t123": 8,
+        "t123_matured": 6,
+        "t12_matured": 6,
+        "t1_matured": 1
+      },
+      {
+        "pair": "chem/2200: settled by tier set",
+        "t1": 2,
+        "t12": 9,
+        "t123": 9,
+        "t123_matured": 6,
+        "t12_matured": 6,
+        "t1_matured": 1
+      },
+      {
+        "pair": "best/2100: settled by tier set",
+        "t1": 2,
+        "t12": 6,
+        "t123": 6,
+        "t123_matured": 1,
+        "t12_matured": 1,
+        "t1_matured": 1
+      },
+      {
+        "pair": "best/2150: settled by tier set",
+        "t1": 2,
+        "t12": 8,
+        "t123": 8,
+        "t123_matured": 6,
+        "t12_matured": 6,
+        "t1_matured": 1
+      },
+      {
+        "pair": "best/2200: settled by tier set",
+        "t1": 2,
+        "t12": 9,
+        "t123": 9,
+        "t123_matured": 6,
+        "t12_matured": 6,
+        "t1_matured": 1
+      }
+    ],
+    "window": [
+      {
+        "arrival_delta_years": 0.219028,
+        "pair": "t1: Mars first settlement, window relaxed vs strict",
+        "relaxed_arrival": 2028.063655,
+        "strict_arrival": 2027.844627
+      },
+      {
+        "arrival_delta_years": 0.219028,
+        "pair": "t12: Mars first settlement, window relaxed vs strict",
+        "relaxed_arrival": 2028.063655,
+        "strict_arrival": 2027.844627
+      },
+      {
+        "arrival_delta_years": 0.219028,
+        "pair": "t123: Mars first settlement, window relaxed vs strict",
+        "relaxed_arrival": 2028.063655,
+        "strict_arrival": 2027.844627
+      }
+    ]
+  },
+  "parity_executions": 72,
+  "rows": [
+    {
+      "cell": "main-t1-chem-2100",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 2,
+        "TECH_UNLOCK": 2
+      },
+      "isru_unlock_year_by_colony": {},
+      "ledger_sha256": "03094d58e1ca129d5754815083abf3d625f239e011c037984c16d274ccc52352",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        }
+      },
+      "scenario": {
+        "end_year": 2100,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1"
+        ]
+      },
+      "settled": 2
+    },
+    {
+      "cell": "main-t1-best-2100",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 2,
+        "TECH_UNLOCK": 2
+      },
+      "isru_unlock_year_by_colony": {},
+      "ledger_sha256": "03094d58e1ca129d5754815083abf3d625f239e011c037984c16d274ccc52352",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        }
+      },
+      "scenario": {
+        "end_year": 2100,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1"
+        ]
+      },
+      "settled": 2
+    },
+    {
+      "cell": "main-t1-chem-2150",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 2,
+        "TECH_UNLOCK": 2
+      },
+      "isru_unlock_year_by_colony": {},
+      "ledger_sha256": "aa928d491dd8c4bdd0e73c0950fe92a746f32f09cdd69ea5f59bc59ac4f8121e",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        }
+      },
+      "scenario": {
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1"
+        ]
+      },
+      "settled": 2
+    },
+    {
+      "cell": "main-t1-best-2150",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 2,
+        "TECH_UNLOCK": 2
+      },
+      "isru_unlock_year_by_colony": {},
+      "ledger_sha256": "aa928d491dd8c4bdd0e73c0950fe92a746f32f09cdd69ea5f59bc59ac4f8121e",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        }
+      },
+      "scenario": {
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1"
+        ]
+      },
+      "settled": 2
+    },
+    {
+      "cell": "main-t1-chem-2200",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 2,
+        "TECH_UNLOCK": 2
+      },
+      "isru_unlock_year_by_colony": {},
+      "ledger_sha256": "e8356d73f5968302ba7855db0d855b6fd92265937f3081f11aa6c8de6d5494ca",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1"
+        ]
+      },
+      "settled": 2
+    },
+    {
+      "cell": "main-t1-best-2200",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 2,
+        "TECH_UNLOCK": 2
+      },
+      "isru_unlock_year_by_colony": {},
+      "ledger_sha256": "e8356d73f5968302ba7855db0d855b6fd92265937f3081f11aa6c8de6d5494ca",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1"
+        ]
+      },
+      "settled": 2
+    },
+    {
+      "cell": "main-t12-chem-2100",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 6,
+        "TECH_RECEIVE": 14,
+        "TECH_SEND": 14,
+        "TECH_UNLOCK": 16
+      },
+      "isru_unlock_year_by_colony": {
+        "earth": 2080,
+        "moon": 2080.000002
+      },
+      "ledger_sha256": "d8215a6be86cf3101c4f39dbf6f2552c240a09ad9facfa983958a56e62543b0a",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": null
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": null
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": null
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        }
+      },
+      "scenario": {
+        "end_year": 2100,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 6
+    },
+    {
+      "cell": "main-t12-best-2100",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 6,
+        "TECH_RECEIVE": 14,
+        "TECH_SEND": 14,
+        "TECH_UNLOCK": 16
+      },
+      "isru_unlock_year_by_colony": {
+        "earth": 2080,
+        "moon": 2080.000002
+      },
+      "ledger_sha256": "d8215a6be86cf3101c4f39dbf6f2552c240a09ad9facfa983958a56e62543b0a",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": null
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": null
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": null
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        }
+      },
+      "scenario": {
+        "end_year": 2100,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 6
+    },
+    {
+      "cell": "main-t12-chem-2150",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 8,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 26,
+        "TECH_UNLOCK": 49
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "bf59bf8c51d9d9e89a6166662c8cb76c4eeb8dfccd19f23846ef9a6516d54d61",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 8
+    },
+    {
+      "cell": "main-t12-best-2150",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 8,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 26,
+        "TECH_UNLOCK": 49
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "bf59bf8c51d9d9e89a6166662c8cb76c4eeb8dfccd19f23846ef9a6516d54d61",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 8
+    },
+    {
+      "cell": "main-t12-chem-2200",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "main-t12-best-2200",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "main-t123-chem-2100",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 6,
+        "TECH_RECEIVE": 14,
+        "TECH_SEND": 14,
+        "TECH_UNLOCK": 16
+      },
+      "isru_unlock_year_by_colony": {
+        "earth": 2080,
+        "moon": 2080.000002
+      },
+      "ledger_sha256": "d8215a6be86cf3101c4f39dbf6f2552c240a09ad9facfa983958a56e62543b0a",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": null
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": null
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": null
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        }
+      },
+      "scenario": {
+        "end_year": 2100,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 6
+    },
+    {
+      "cell": "main-t123-best-2100",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 6,
+        "TECH_RECEIVE": 14,
+        "TECH_SEND": 14,
+        "TECH_UNLOCK": 16
+      },
+      "isru_unlock_year_by_colony": {
+        "earth": 2080,
+        "moon": 2080.000002
+      },
+      "ledger_sha256": "d8215a6be86cf3101c4f39dbf6f2552c240a09ad9facfa983958a56e62543b0a",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": null
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": null
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": null
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        }
+      },
+      "scenario": {
+        "end_year": 2100,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 6
+    },
+    {
+      "cell": "main-t123-chem-2150",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 8,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 26,
+        "TECH_UNLOCK": 49
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "bf59bf8c51d9d9e89a6166662c8cb76c4eeb8dfccd19f23846ef9a6516d54d61",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 8
+    },
+    {
+      "cell": "main-t123-best-2150",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 8,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 26,
+        "TECH_UNLOCK": 49
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "bf59bf8c51d9d9e89a6166662c8cb76c4eeb8dfccd19f23846ef9a6516d54d61",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 8
+    },
+    {
+      "cell": "main-t123-chem-2200",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "main-t123-best-2200",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "window-t1-chem-strict",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 2,
+        "TECH_UNLOCK": 2
+      },
+      "isru_unlock_year_by_colony": {},
+      "ledger_sha256": "e8356d73f5968302ba7855db0d855b6fd92265937f3081f11aa6c8de6d5494ca",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1"
+        ],
+        "window_mode": "strict"
+      },
+      "settled": 2
+    },
+    {
+      "cell": "window-t1-chem-relaxed",
+      "events": {
+        "MATURE": 1,
+        "SETTLE": 2,
+        "TECH_UNLOCK": 2
+      },
+      "isru_unlock_year_by_colony": {},
+      "ledger_sha256": "7727813bc8ebf50dd57e658728c3280e7cd5292984b38b7fa27402f6d1cc18d2",
+      "matured": 1,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "mars": {
+          "arrived": 2028.063655,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.01232,
+          "is_origin": false,
+          "mature": 2040.01232
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1"
+        ],
+        "window_mode": "relaxed"
+      },
+      "settled": 2
+    },
+    {
+      "cell": "window-t12-chem-strict",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ],
+        "window_mode": "strict"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "window-t12-chem-relaxed",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.373717,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2150.87269,
+        "venus-cloud": 2130.599589
+      },
+      "ledger_sha256": "d5cbf930dd373d01c87df239f80d5fb86f6db5a55e7bc9401673fa370c393093",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2046.106776,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2041.942505,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.373717,
+          "is_origin": false,
+          "mature": 2205.373717
+        },
+        "ganymede": {
+          "arrived": 2048.106776,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2028.063655,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.01232,
+          "is_origin": true,
+          "mature": 2040.01232
+        },
+        "titan": {
+          "arrived": 2055.075975,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2150.87269,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.599589,
+          "is_origin": false,
+          "mature": 2145.599589
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ],
+        "window_mode": "relaxed"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "window-t123-chem-strict",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "window_mode": "strict"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "window-t123-chem-relaxed",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.373717,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2150.87269,
+        "venus-cloud": 2130.599589
+      },
+      "ledger_sha256": "d5cbf930dd373d01c87df239f80d5fb86f6db5a55e7bc9401673fa370c393093",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2046.106776,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2041.942505,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.373717,
+          "is_origin": false,
+          "mature": 2205.373717
+        },
+        "ganymede": {
+          "arrived": 2048.106776,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2028.063655,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.01232,
+          "is_origin": true,
+          "mature": 2040.01232
+        },
+        "titan": {
+          "arrived": 2055.075975,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2150.87269,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.599589,
+          "is_origin": false,
+          "mature": 2145.599589
+        }
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "chem",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "window_mode": "relaxed"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "breakaway-on-t12-2150",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 8,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 26,
+        "TECH_UNLOCK": 49
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "bf59bf8c51d9d9e89a6166662c8cb76c4eeb8dfccd19f23846ef9a6516d54d61",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "breakaway": true,
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 8
+    },
+    {
+      "cell": "breakaway-on-t12-2200",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "breakaway": true,
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "breakaway-on-t123-2150",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 8,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 26,
+        "TECH_UNLOCK": 49
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "bf59bf8c51d9d9e89a6166662c8cb76c4eeb8dfccd19f23846ef9a6516d54d61",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "breakaway": true,
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 8
+    },
+    {
+      "cell": "breakaway-on-t123-2200",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "breakaway": true,
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "breakaway-off-t12-2150",
+      "events": {
+        "MATURE": 6,
+        "SETTLE": 8,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 26,
+        "TECH_UNLOCK": 49
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "673e1642a9b9340efc6bf1f3d08ba4d2dbc54bd769a14237d35cec969eb5ff7e",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "breakaway": false,
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 8
+    },
+    {
+      "cell": "breakaway-off-t12-2200",
+      "events": {
+        "MATURE": 6,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "1b9332ad67653f50c9f4bebe826ff18d74b944990ab5b671a2a4eefce59c716e",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "breakaway": false,
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "breakaway-off-t123-2150",
+      "events": {
+        "MATURE": 6,
+        "SETTLE": 8,
+        "TECH_RECEIVE": 26,
+        "TECH_SEND": 26,
+        "TECH_UNLOCK": 49
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "673e1642a9b9340efc6bf1f3d08ba4d2dbc54bd769a14237d35cec969eb5ff7e",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "breakaway": false,
+        "end_year": 2150,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 8
+    },
+    {
+      "cell": "breakaway-off-t123-2200",
+      "events": {
+        "MATURE": 6,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "1b9332ad67653f50c9f4bebe826ff18d74b944990ab5b671a2a4eefce59c716e",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "breakaway": false,
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "diffusion-on-t12",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "diffusion": true,
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "diffusion-on-t123",
+      "events": {
+        "MATURE": 6,
+        "ORIGIN": 2,
+        "SETTLE": 9,
+        "TECH_RECEIVE": 42,
+        "TECH_SEND": 42,
+        "TECH_UNLOCK": 71
+      },
+      "isru_unlock_year_by_colony": {
+        "callisto": 2130.000082,
+        "ceres": 2130.00004,
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "ganymede": 2130.000082,
+        "mars": 2130.000024,
+        "moon": 2080.000002,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "0dc68a2277b2bc52b6a270585344f793aa5f763608c5cb25cbda3dd2199fb629",
+      "matured": 6,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        },
+        {
+          "became_origin_at": 2130.000024,
+          "body": "mars",
+          "origin_id": "mars"
+        },
+        {
+          "became_origin_at": 2130.000002,
+          "body": "moon",
+          "origin_id": "moon"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": 2130.00004
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": 2130.000082
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": true,
+          "mature": 2130.000024
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": true,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "diffusion": true,
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "diffusion-off-t12",
+      "events": {
+        "MATURE": 2,
+        "SETTLE": 9,
+        "TECH_UNLOCK": 37
+      },
+      "isru_unlock_year_by_colony": {
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "f1c82181eaad0bd899b3e6fa0b3abedc68c974428868a216bae66ec3d6dd9783",
+      "matured": 2,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": null
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": null
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": null
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "diffusion": false,
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2"
+        ]
+      },
+      "settled": 9
+    },
+    {
+      "cell": "diffusion-off-t123",
+      "events": {
+        "MATURE": 2,
+        "SETTLE": 9,
+        "TECH_UNLOCK": 37
+      },
+      "isru_unlock_year_by_colony": {
+        "earth": 2080,
+        "free-space": 2190.249144,
+        "triton": 2135.965092,
+        "venus-cloud": 2130.927447
+      },
+      "ledger_sha256": "f1c82181eaad0bd899b3e6fa0b3abedc68c974428868a216bae66ec3d6dd9783",
+      "matured": 2,
+      "origins": [
+        {
+          "became_origin_at": 2025,
+          "body": "earth",
+          "origin_id": "earth"
+        }
+      ],
+      "per_body": {
+        "callisto": {
+          "arrived": 2043.031485,
+          "is_origin": false,
+          "mature": null
+        },
+        "ceres": {
+          "arrived": 2048.030801,
+          "is_origin": false,
+          "mature": null
+        },
+        "free-space": {
+          "arrived": 2190.249144,
+          "is_origin": false,
+          "mature": 2205.249144
+        },
+        "ganymede": {
+          "arrived": 2045.21629,
+          "is_origin": false,
+          "mature": null
+        },
+        "mars": {
+          "arrived": 2027.844627,
+          "is_origin": false,
+          "mature": null
+        },
+        "moon": {
+          "arrived": 2025.008214,
+          "is_origin": false,
+          "mature": 2040.008214
+        },
+        "titan": {
+          "arrived": 2050.713895,
+          "is_origin": false,
+          "mature": null
+        },
+        "triton": {
+          "arrived": 2135.965092,
+          "is_origin": false,
+          "mature": null
+        },
+        "venus-cloud": {
+          "arrived": 2130.927447,
+          "is_origin": false,
+          "mature": 2145.927447
+        }
+      },
+      "scenario": {
+        "diffusion": false,
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "propulsion": "best",
+        "tech_mode": "emergent",
+        "tech_tiers_enabled": [
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "settled": 9
+    }
+  ],
+  "schema": "public.world-systems.r24-doe.v1",
+  "status": "R24_DOE_PASS"
+}

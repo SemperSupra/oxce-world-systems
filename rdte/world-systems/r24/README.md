@@ -1,6 +1,6 @@
 # R24 — Solar System Expansion: a measured fixture, a delta-v transport model, and an in-system tech tree
 
-Status: DESIGN ONLY (owner-commissioned 2026-12-18). No engine implementation in this workcell yet; implementation is a separate slice. Authority: SemperSupra/oxce-mods-private#39. Pattern: R23 (`rdte/world-systems/r23/`). Research basis: `~/workspace/research_notes/r24-solar-system-20261218/` (`transport-and-technology.md`, `bodies-and-resources.md`, `key-sources.md`). Machine-readable fixture: `sol.json` (schema `public.world-systems.r24.sol.v1`), consistency-checked by `validate_sol.py`. Every number below is either in `sol.json` with a research source or labelled ASSUMED. Assertion tier: measured where NASA/mission sources measure; ASSUMED where they do not — the design never upgrades an assumption by repeating it.
+Status: DESIGN + FIRST IMPLEMENTATION SLICE LANDED (owner-commissioned 2026-12-18; implementation owner-authorized 2026-12-18, "Implement Sol first"). The engine (`cmd/sol`, Go + independent Python oracle `oracle.py`), pinned ASSUMED constants (`model.json`), and the 36-cell DOE (`doe.py`, `results.json`, `RESULTS.md`) implement §§2–5 below; the design text is unchanged. Implemented vs NOT_RUN is listed in RESULTS.md. Authority: SemperSupra/oxce-mods-private#39. Pattern: R23 (`rdte/world-systems/r23/`). Research basis: `~/workspace/research_notes/r24-solar-system-20261218/` (`transport-and-technology.md`, `bodies-and-resources.md`, `key-sources.md`). Machine-readable fixture: `sol.json` (schema `public.world-systems.r24.sol.v1`), consistency-checked by `validate_sol.py` and loaded directly by both engines. Every number below is either in `sol.json` with a research source or labelled ASSUMED. Assertion tier: measured where NASA/mission sources measure; ASSUMED where they do not — the design never upgrades an assumption by repeating it.
 
 ## 0. Why this exists
 
@@ -83,7 +83,7 @@ Earth is origin 0. A settled node becomes a **breakaway origin** when (a) its se
 
 ## 7. NOT_COVERED / open questions for Mark
 
-- **Implementation is a separate slice** (engine changes §5 + DOE §6 execution) — not authorized by this design.
+- **Implementation was a separate slice** — authorized 2026-12-18 and landed with this workcell (engine §5 + DOE §6 executed; see RESULTS.md). The exoplanet-fixture and viewer items below remain unauthorized.
 - **Terraforming is a T3 node/flag only**, not a modelled process; modelling it is a future design question, not a parameter.
 - **Economics and politics are out of scope**: no cost curves, no governance model beyond the mechanical origin/divergence definitions of §4. The research surfaced no load-bearing exception that forces economics into the physics layer; if Mark wants a cost axis, it should be its own workcell.
 - Per-object belt fixtures (named asteroids) deferred; `belt-general` is a class node only.
