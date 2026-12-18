@@ -134,10 +134,24 @@ func TestFailClosed(t *testing.T) {
 	}{
 		{"incompatible", func(i *Input) { i.Propulsion, i.Payload, i.Speed = "chem-ion", "generation", 0 }, "INCOMPATIBLE"},
 		{"not viable", func(i *Input) { i.Propulsion, i.Payload, i.Speed = "fusion-torch", "seed", 0 }, "NOT_VIABLE"},
-		{"meme with tech mode", func(i *Input) { i.Payload = "meme"; i.TechMode = "emergent" }, "NOT_RUN"},
+		{"meme with tech mode", func(i *Input) {
+			i.Payload = "meme"
+			i.TechMode = "emergent"
+			i.Lambda = nil
+		}, "NOT_RUN"},
 		{"meme with breakthroughs", func(i *Input) {
 			i.Payload = "meme"
 			i.Toggles = []string{"longevity"}
+			i.Lambda = nil
+		}, "NOT_RUN"},
+		{"meme with lifetime overlay", func(i *Input) {
+			i.Payload = "meme"
+			i.Ts = fptr(250)
+			i.Lambda = nil
+		}, "NOT_RUN"},
+		{"meme with failure overlay", func(i *Input) {
+			i.Payload = "meme"
+			i.Lambda = fptr(0.001)
 		}, "NOT_RUN"},
 		{"capability out of range", func(i *Input) { i.ReceiverCap = fptr(1.5) }, "outside [0,1]"},
 		{"carriers without package", func(i *Input) { i.MemeCarriers = &[]string{"carriage"} }, "no meme_package in play"},

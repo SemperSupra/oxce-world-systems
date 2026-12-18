@@ -522,6 +522,9 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		if len(in.Toggles) > 0 {
 			return nil, fmt.Errorf("payload meme with breakthroughs: NOT_RUN (no catalogued mechanical effect on meme transmission)")
 		}
+		if in.Ts != nil || in.Lambda != nil {
+			return nil, fmt.Errorf("payload meme with settlement_lifetime_years/failure_rate_per_year overlays: NOT_RUN (section 3.6: failure lives entirely in admission; expiry of meme-founded colonies is unspecified)")
+		}
 	}
 	toggles := map[string]bool{}
 	knownToggles := map[string]bool{}

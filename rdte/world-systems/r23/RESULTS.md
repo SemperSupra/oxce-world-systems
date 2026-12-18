@@ -259,8 +259,11 @@ status R23_DOE_V3_PASS).
   is recorded in the SETTLE event's fields (`meme_package`,
   `meme_variant`) and in the colony's `memes[]` holding, whose
   variant id and issuer stamp follow R25 §4's model (root variant
-  `<package>@<origin-system-id>`, issuer = the colony that conferred
-  the holding) so the R25 belief arm can consume it without rework.
+  `<package>@<origin-system-id>`; the issuer stamp names the colony
+  that issued the *variant* — the origin system for the root variant —
+  and carriage preserves the variant, and with it the issuer stamp,
+  rather than re-stamping at each founding) so the R25 belief arm can
+  consume it without rework.
   Data/genome-vault-style physical carriage is the same mechanism —
   carriage is carriage, whether the carrier is people or media — and
   has no separate mechanics.

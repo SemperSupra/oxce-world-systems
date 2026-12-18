@@ -209,6 +209,8 @@ def compute(inp, profs):
             raise ValueError("payload meme with tech_mode %s: NOT_RUN (section 10.3: meme does not discover; tech tree over meme colonies unspecified)" % mode)
         if inp["breakthroughs"]:
             raise ValueError("payload meme with breakthroughs: NOT_RUN (no catalogued mechanical effect on meme transmission)")
+        if inp.get("settlement_lifetime_years") is not None or inp.get("failure_rate_per_year") is not None:
+            raise ValueError("payload meme with settlement_lifetime_years/failure_rate_per_year overlays: NOT_RUN (section 3.6: failure lives entirely in admission; expiry of meme-founded colonies is unspecified)")
     known_toggles = {b["id"] for b in profs["breakthroughs"]}
     toggles = set()
     for t in inp["breakthroughs"]:

@@ -188,6 +188,10 @@ class TestR23Meme(unittest.TestCase):
             compute(meme_input(tech_mode="emergent"), PROFS)
         with self.assertRaisesRegex(ValueError, "NOT_RUN"):
             compute(meme_input(breakthroughs=["longevity"]), PROFS)
+        with self.assertRaisesRegex(ValueError, "NOT_RUN"):
+            compute(meme_input(settlement_lifetime_years=250), PROFS)
+        with self.assertRaisesRegex(ValueError, "NOT_RUN"):
+            compute(meme_input(failure_rate_per_year=0.001), PROFS)
         with self.assertRaisesRegex(ValueError, "outside \\[0,1\\]"):
             compute(meme_input(receiver_capability=1.5), PROFS)
         with self.assertRaisesRegex(ValueError, "unknown meme carrier"):
