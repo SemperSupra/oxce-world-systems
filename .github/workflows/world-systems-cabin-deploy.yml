@@ -1,0 +1,49 @@
+name: World Systems Cabin Cloudflare Pages deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Build deterministic Cabin bundle and verify SHA-256 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 rdte/world-systems/cabin/build_cabin.py --self-test
+          python3 rdte/world-systems/cabin/build_cabin.py --out-dir rdte/world-systems/cabin/dist
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          dist = Path("rdte/world-systems/cabin/dist")
+          manifest = json.loads((dist / "cabin-manifest.json").read_text(encoding="utf-8"))
+          for name, meta in manifest["files"].items():
+              actual = hashlib.sha256((dist / name).read_bytes()).hexdigest()
+              assert actual == meta["sha256"], f"SHA-256 mismatch for {name}"
+          print("VERIFIED:", len(manifest["files"]), "files match cabin-manifest.json")
+          PY
+      - name: Upload Cabin dist artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: oxce-world-systems-cabin-dist
+          path: rdte/world-systems/cabin/dist
+          retention-days: 7
+      - name: Deploy to Cloudflare Pages (when credentials are provisioned)
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@3 pages deploy rdte/world-systems/cabin/dist --project-name oxce-world-systems-cabin
+      - name: Report missing Cloudflare credentials
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || secrets.CLOUDFLARE_ACCOUNT_ID == '' }}
+        shell: bash
+        run: |
+          echo "SKIP: CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not configured; Cabin dist artifact verified and uploaded only."
