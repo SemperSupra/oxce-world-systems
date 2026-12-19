@@ -13,12 +13,16 @@ multiple political, economic, and belief systems starting from earth
 where there's different progress on the techies in each one too —
 cultures and nations can overlap."*
 
-> **Implementation status: SLICES 1–3 LANDED (2026-12-19).**
+> **Implementation status: SLICES 1–4 LANDED (2026-12-19).**
 > Founding polities + per-polity tech (slice 1), overlapping
-> memberships with the §3.4 turnover law (slice 2), and emergent
+> memberships with the §3.4 turnover law (slice 2), emergent
 > polities (slice 3: SCHISM / SECEDE threshold evaluation and
 > POLITY_FOUNDED with the §7 trait derivation, initial R_pol, and
-> the secession membership transfer) are implemented in the R24
+> the secession membership transfer), and economic postures
+> (slice 4: `economic_posture` validated, and the §5 commons
+> exception to the §3.2 competition driver live — the §2-law
+> parameters remain NOT_RUN in this engine, which carries no
+> resource laws) are implemented in the R24
 > Sol engine (`../r24/`, Go + Python oracle) behind `polity_mode`:
 > polity seats on Earth with asymmetric tech states, carriage
 > inheritance, the inter-polity diffusion gate (REFUSE case 5
@@ -27,9 +31,11 @@ cultures and nations can overlap."*
 > composition, and the §11 single-polity reduction verified
 > byte-for-byte as a gate. The §12 DOE's Arms A, B and D
 > (in-system realisation; D's belief axis NOT_RUN) have run
-> (6 + 7 + 2 cells plus a quiet control); Arms C and E and
-> everything beyond — economic postures (§5), belief parameters
-> (§8) — remain designed, not implemented. See `RESULTS.md` in
+> (6 + 7 + 2 cells plus a quiet control), and Arm E has run in
+> the in-system realisation slice 4 defines (8 cells; the
+> cascade form on the R25 engine remains NOT_RUN). Arm C and
+> belief parameters (§8) remain designed, not implemented.
+> See `RESULTS.md` in
 > this directory for findings, interpretations, and the full
 > NOT_RUN list. R26's implementation is a separate lane and is not
 > disturbed by this design. Where this design extends an enum or

@@ -1207,12 +1207,23 @@ func (s *sim) nextLaunch() *launchCand {
 // and the target gains the polity-affinity term +0.3 * Rbar_pol(a,b)
 // over the previous step's R_pol. The belief term is 0 here (belief
 // is NOT_RUN in this engine); competition is the launch clause only
-// (no dependency edges exist in this engine).
+// (no dependency edges exist in this engine). R27 slice 4 (design
+// section 5): the commons exception zeroes that competition step
+// for a pair whose PRIMARY polities both hold the commons posture -
+// posture is read from the primary membership polity (section 3.4:
+// a primary flip is a posture flip). The section 5 parameters that
+// target R25 section 2 laws (production multipliers, stock cap,
+// export margin, local fraction, supplier selection) remain
+// NOT_RUN in this engine: no resource laws exist here.
 func (s *sim) relationsTarget(a, b *colony) float64 {
 	comp := 0.0
 	if a.hasLastLaunch && b.hasLastLaunch && a.lastLaunchTo == b.lastLaunchTo &&
 		math.Abs(a.lastLaunchDep-b.lastLaunchDep) <= s.interval {
 		comp = 0.3
+		if s.polByID[a.polity].economicPosture == "commons" &&
+			s.polByID[b.polity].economicPosture == "commons" {
+			comp = 0.0
+		}
 	}
 	dd := math.Abs(a.drift - b.drift)
 	kin := 0.0
@@ -1811,7 +1822,19 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				return nil, fmt.Errorf("polity %s bad establishment: %s", d.ID, est)
 			}
 			pol.establishment = est
-			pol.economicPosture = d.Traits.EconomicPosture
+			// R27 slice 4: economic_posture is a live parameter
+			// (the section 5 commons exception reads it); validate
+			// it like the other traits. Absent means neutral.
+			econ := d.Traits.EconomicPosture
+			if econ == "" {
+				econ = "neutral"
+			}
+			switch econ {
+			case "market", "planned", "autarkic", "commons", "neutral":
+			default:
+				return nil, fmt.Errorf("polity %s bad economic_posture: %s", d.ID, econ)
+			}
+			pol.economicPosture = econ
 			if d.Belief != nil && d.Belief.OfficialPackage != nil {
 				pol.officialPackage = *d.Belief.OfficialPackage
 			}

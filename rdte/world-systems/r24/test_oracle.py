@@ -297,7 +297,7 @@ def test_foundings_validation_fails_closed():
         raise AssertionError("foundings accepted without polity_mode")
 
 def _pol3(pid, unlocked, policy="open", posture="neutral", mult=1.0,
-          drift=0.0):
+          drift=0.0, econ="market"):
     """Slice-3 polity with the full trait surface."""
     return {"id": pid, "seat": "earth", "drift_offset": drift,
             "tech": {"unlocked": list(unlocked),
@@ -310,7 +310,7 @@ def _pol3(pid, unlocked, policy="open", posture="neutral", mult=1.0,
                        "secession_posture": posture,
                        "launch_authority": "federal",
                        "establishment": "plural",
-                       "economic_posture": "market"}}
+                       "economic_posture": econ}}
 
 
 _MERIDIAN_SET = ["reusable-heavy-lift", "orbital-refuelling",
@@ -398,6 +398,74 @@ def test_secession_confederal_floor():
     pair = next(p for p in r2["polity_relations"]
                 if {p["a"], p["b"]} == {founded[0]["polity"], "pol-s"})
     assert pair["r"] >= -0.001, pair
+
+
+def _fixture_polity_list():
+    p = HERE.parent / "r27" / "polities.json"
+    return json.loads(p.read_text())["founding_fixture"]["polities"]
+
+
+def _helios_pair_r(r):
+    for x in r.get("relations", []):
+        if {x["a"], x["b"]} == {"earth", "ganymede"} \
+                and x["a_polity"] == "helios-directorate" \
+                and x["b_polity"] == "helios-directorate":
+            return x["r"]
+    raise AssertionError("helios seat-ganymede relations pair missing")
+
+
+def _fixture_run(econ, lam):
+    import copy
+    ps = copy.deepcopy(_fixture_polity_list())
+    for p in ps:
+        if p["id"] == "helios-directorate":
+            p["traits"]["economic_posture"] = econ
+    return compute({"end_year": 2200, "polity_mode": "on",
+                    "polities": ps, "failure_rate_per_year": lam}, fx)
+
+
+def test_economic_posture_validation_fails_closed():
+    # Slice 4: economic_posture is a live parameter now; an unknown
+    # value is rejected, and an absent one defaults to neutral.
+    bad = _pol3("pol-x", _MERIDIAN_SET, econ="bogus")
+    try:
+        compute({"end_year": 2100, "polity_mode": "on",
+                 "polities": [bad]}, fx)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("bad economic_posture accepted")
+    absent = _pol3("pol-x", _MERIDIAN_SET)
+    del absent["traits"]["economic_posture"]
+    compute({"end_year": 2100, "polity_mode": "on",
+             "polities": [absent]}, fx)
+
+
+def test_commons_exception_zeroes_competition():
+    # Slice 4 (design section 5): in the founding fixture at failure
+    # rate 0.25, ship losses free callisto for a re-launch and the
+    # helios seat / ganymede pair meets the section 3.2 launch
+    # competition clause. With helios planned the pair's relations
+    # carry the -0.3 competition step; with helios commons the
+    # exception zeroes it. Events and colonies are unchanged - the
+    # exception moves relations only.
+    planned = _fixture_run("planned", 0.25)
+    commons = _fixture_run("commons", 0.25)
+    assert _helios_pair_r(commons) > _helios_pair_r(planned)
+    assert commons["events"] == planned["events"]
+    assert commons["colonies"] == planned["colonies"]
+    # Control: no ship losses, the clause never fires, and the
+    # exception is inert - the two runs are identical outright.
+    assert _fixture_run("commons", 0.0) == _fixture_run("planned", 0.0)
+
+
+def test_section2_postures_indistinguishable_in_sol_engine():
+    # Slice 4 honesty check: market / planned / autarkic differ only
+    # in parameters on R25 section 2 laws, which this engine does
+    # not carry - in the Sol engine their runs are identical.
+    planned = _fixture_run("planned", 0.25)
+    assert _fixture_run("market", 0.25) == planned
+    assert _fixture_run("autarkic", 0.25) == planned
 
 
 if __name__ == "__main__":

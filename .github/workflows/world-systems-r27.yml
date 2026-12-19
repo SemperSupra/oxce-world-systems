@@ -26,7 +26,7 @@ jobs:
           go test -count=1 ./...
           go vet ./...
           python3 test_oracle.py
-          python3 -m py_compile oracle.py doe.py test_oracle.py validate_sol.py ../r27/doe_polities.py ../r27/doe_memberships.py ../r27/doe_emergent.py
+          python3 -m py_compile oracle.py doe.py test_oracle.py validate_sol.py ../r27/doe_polities.py ../r27/doe_memberships.py ../r27/doe_emergent.py ../r27/doe_economic.py
           echo R27_CONTRACT_NEGATIVE_CONTROLS_PASS
   factorial:
     runs-on: ubuntu-24.04
@@ -54,6 +54,10 @@ jobs:
           python3 doe_emergent.py --go "$RUNNER_TEMP/r27-go" --out "$RUNNER_TEMP/r27-emergent-replay.json"
           cmp "$RUNNER_TEMP/r27-emergent.json" "$RUNNER_TEMP/r27-emergent-replay.json"
           cmp "$RUNNER_TEMP/r27-emergent.json" results-emergent.json
+          python3 doe_economic.py --go "$RUNNER_TEMP/r27-go" --out "$RUNNER_TEMP/r27-economic.json"
+          python3 doe_economic.py --go "$RUNNER_TEMP/r27-go" --out "$RUNNER_TEMP/r27-economic-replay.json"
+          cmp "$RUNNER_TEMP/r27-economic.json" "$RUNNER_TEMP/r27-economic-replay.json"
+          cmp "$RUNNER_TEMP/r27-economic.json" results-economic.json
           echo R27_DOE_PARITY_REPLAY_PASS
       - name: Short-lived public synthetic receipt
         if: always()

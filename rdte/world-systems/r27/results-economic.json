@@ -1,0 +1,108 @@
+{
+  "cells": 8,
+  "gates": {
+    "control_inert": "all four postures canon-identical at failure 0.0",
+    "exception_bites": "econ-commons-f0.25 firing-pair relations above econ-planned-f0.25, events and colonies identical",
+    "section2_neutrality": "planned == market == autarkic canon-identical at failure 0.25"
+  },
+  "not_run": [
+    "Arm E as designed (R25 Arm C cascade: cascade size, RECOVER counts, DEPEND composition) - the R25 section 2 laws live in the R25 engine, where polities are NOT_RUN; no landed engine carries both",
+    "section 5 parameters on R25 section 2 laws (production multipliers, stock cap, life-support export margin, local-fraction bonus, supplier selection incl. planned's same-polity-first order and autarkic's cross-polity ban) in any engine",
+    "primary-flip posture change as a DOE cell (the posture is read from the colony's current primary at every relations evaluation, so a turnover flip changes it by construction; no committed fixture both flips a primary and meets the competition clause)",
+    "interstellar (R25-engine) posture application",
+    "reverse export control; belief/official-package parameters; warfare"
+  ],
+  "parity_executions": 16,
+  "rows": [
+    {
+      "cell": "econ-planned-f0.25",
+      "events_sha256": "0691a31f0d9785bfe1b4b30182767c01783f9bac1693d7ebd20851bb7fbd6105",
+      "failure_rate_per_year": 0.25,
+      "firing_pair_relations": 0.869062,
+      "ledger_sha256": "b168cd274b9e155d693865c2d7b3384faccfb03fb249c610bf597c270ca56ef8",
+      "polity_relations_sha256": "d1c00f38193064f3f6c922128b4c65a32769473005a2860664dc03be5660fdaa",
+      "posture": "planned",
+      "relations_sha256": "39b0268081e4e5c3c23a958dacb7c4b154fdf182bab9c9ed2ed80623e7a8bd2b",
+      "settled": 9
+    },
+    {
+      "cell": "econ-planned-f0.0",
+      "events_sha256": "034f650af458a8f331934d4b47fa210202d4295800b3f765c917ac4a9c6582e3",
+      "failure_rate_per_year": 0.0,
+      "firing_pair_relations": null,
+      "ledger_sha256": "39c9fb130f980077aea03a38a61ac0b0bc379a06f9dc3b0a3c63c9cb8b8aca4c",
+      "polity_relations_sha256": "30442f4eb112b37d57bac9e3f2272752ce92e72e1ea61dd45f321837f83a7fca",
+      "posture": "planned",
+      "relations_sha256": "4538fa2df39f25eb670662fc4cdf8301703b5809c663f1d8058de0772c7ae5df",
+      "settled": 9
+    },
+    {
+      "cell": "econ-market-f0.25",
+      "events_sha256": "0691a31f0d9785bfe1b4b30182767c01783f9bac1693d7ebd20851bb7fbd6105",
+      "failure_rate_per_year": 0.25,
+      "firing_pair_relations": 0.869062,
+      "ledger_sha256": "b168cd274b9e155d693865c2d7b3384faccfb03fb249c610bf597c270ca56ef8",
+      "polity_relations_sha256": "d1c00f38193064f3f6c922128b4c65a32769473005a2860664dc03be5660fdaa",
+      "posture": "market",
+      "relations_sha256": "39b0268081e4e5c3c23a958dacb7c4b154fdf182bab9c9ed2ed80623e7a8bd2b",
+      "settled": 9
+    },
+    {
+      "cell": "econ-market-f0.0",
+      "events_sha256": "034f650af458a8f331934d4b47fa210202d4295800b3f765c917ac4a9c6582e3",
+      "failure_rate_per_year": 0.0,
+      "firing_pair_relations": null,
+      "ledger_sha256": "39c9fb130f980077aea03a38a61ac0b0bc379a06f9dc3b0a3c63c9cb8b8aca4c",
+      "polity_relations_sha256": "30442f4eb112b37d57bac9e3f2272752ce92e72e1ea61dd45f321837f83a7fca",
+      "posture": "market",
+      "relations_sha256": "4538fa2df39f25eb670662fc4cdf8301703b5809c663f1d8058de0772c7ae5df",
+      "settled": 9
+    },
+    {
+      "cell": "econ-autarkic-f0.25",
+      "events_sha256": "0691a31f0d9785bfe1b4b30182767c01783f9bac1693d7ebd20851bb7fbd6105",
+      "failure_rate_per_year": 0.25,
+      "firing_pair_relations": 0.869062,
+      "ledger_sha256": "b168cd274b9e155d693865c2d7b3384faccfb03fb249c610bf597c270ca56ef8",
+      "polity_relations_sha256": "d1c00f38193064f3f6c922128b4c65a32769473005a2860664dc03be5660fdaa",
+      "posture": "autarkic",
+      "relations_sha256": "39b0268081e4e5c3c23a958dacb7c4b154fdf182bab9c9ed2ed80623e7a8bd2b",
+      "settled": 9
+    },
+    {
+      "cell": "econ-autarkic-f0.0",
+      "events_sha256": "034f650af458a8f331934d4b47fa210202d4295800b3f765c917ac4a9c6582e3",
+      "failure_rate_per_year": 0.0,
+      "firing_pair_relations": null,
+      "ledger_sha256": "39c9fb130f980077aea03a38a61ac0b0bc379a06f9dc3b0a3c63c9cb8b8aca4c",
+      "polity_relations_sha256": "30442f4eb112b37d57bac9e3f2272752ce92e72e1ea61dd45f321837f83a7fca",
+      "posture": "autarkic",
+      "relations_sha256": "4538fa2df39f25eb670662fc4cdf8301703b5809c663f1d8058de0772c7ae5df",
+      "settled": 9
+    },
+    {
+      "cell": "econ-commons-f0.25",
+      "events_sha256": "0691a31f0d9785bfe1b4b30182767c01783f9bac1693d7ebd20851bb7fbd6105",
+      "failure_rate_per_year": 0.25,
+      "firing_pair_relations": 1,
+      "ledger_sha256": "5719aed1ad2f75e3b02dc3e6ca236f9d9ab20a63af4b57dc59f1e2d1c09c8759",
+      "polity_relations_sha256": "0c27f37909bc78d2561e11a7227bf4da9076b428b22a3bb6421a7adf12cca61d",
+      "posture": "commons",
+      "relations_sha256": "23eba11309fc06b1a6c1d81f0f3ddc2513513c31fe0be954f8bd880d04ce346a",
+      "settled": 9
+    },
+    {
+      "cell": "econ-commons-f0.0",
+      "events_sha256": "034f650af458a8f331934d4b47fa210202d4295800b3f765c917ac4a9c6582e3",
+      "failure_rate_per_year": 0.0,
+      "firing_pair_relations": null,
+      "ledger_sha256": "39c9fb130f980077aea03a38a61ac0b0bc379a06f9dc3b0a3c63c9cb8b8aca4c",
+      "polity_relations_sha256": "30442f4eb112b37d57bac9e3f2272752ce92e72e1ea61dd45f321837f83a7fca",
+      "posture": "commons",
+      "relations_sha256": "4538fa2df39f25eb670662fc4cdf8301703b5809c663f1d8058de0772c7ae5df",
+      "settled": 9
+    }
+  ],
+  "schema": "public.world-systems.r27-doe-slice4.v1",
+  "status": "R27_SLICE4_DOE_PASS"
+}
