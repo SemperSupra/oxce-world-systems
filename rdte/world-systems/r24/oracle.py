@@ -65,6 +65,21 @@ POSTURE_MODS = {              # (schism_mod, secede_mod, floor)
     "suppressive": (0.05, 0.1, -0.25),
     "confederal": (-0.1, -0.2, 0.0),
 }
+STOCK_CAP_YEARS = 5.0         # civ.json resources.stock_cap_years
+DECLINE_DELTA = 0.2           # civ.json decline_model.delta_per_year
+P_MIN = 0.2                   # civ.json population_model.p_min
+ECON_POSTURES = {
+    "neutral":  {"ls_prod": 1.0, "prop_prod": 1.0, "ind_prod": 1.0, "cap_mult": 1.0,
+                 "export_margin": 0.2, "ls_bonus": 0.0, "dep_sel": "nearest", "commons_comp_zero": False},
+    "market":   {"ls_prod": 1.0, "prop_prod": 1.1, "ind_prod": 1.25, "cap_mult": 0.6,
+                 "export_margin": 0.2, "ls_bonus": 0.0, "dep_sel": "nearest", "commons_comp_zero": False},
+    "planned":  {"ls_prod": 1.15, "prop_prod": 1.0, "ind_prod": 1.0, "cap_mult": 1.5,
+                 "export_margin": 0.2, "ls_bonus": 0.05, "dep_sel": "same-first", "commons_comp_zero": False},
+    "autarkic": {"ls_prod": 1.0, "prop_prod": 0.9, "ind_prod": 0.9, "cap_mult": 1.25,
+                 "export_margin": 0.2, "ls_bonus": 0.0, "dep_sel": "same-only", "commons_comp_zero": False},
+    "commons":  {"ls_prod": 1.1, "prop_prod": 1.0, "ind_prod": 0.9, "cap_mult": 1.0,
+                 "export_margin": 0.3, "ls_bonus": 0.0, "dep_sel": "nearest", "commons_comp_zero": True},
+}
 
 
 def _clamp_thresh(x):
@@ -324,6 +339,16 @@ def compute(inp, fx, polities_data=None):
         if not _dm > 0:
             raise ValueError("drift_rate_multiplier must be > 0")
         drift_rate_eff = DRIFT_RATE * _dm
+    economic_mode = inp.get("economic_mode", "") or "off"
+    if economic_mode not in ("off", "on"):
+        raise ValueError("unknown economic_mode: " + str(economic_mode))
+    if economic_mode == "on" and inp.get("polity_mode", "off") != "on":
+        raise ValueError("economic_mode on requires polity_mode on")
+    economic_on = (economic_mode == "on")
+    local_fractions = inp.get("body_local_fractions") or {}
+    for _b, _lf in local_fractions.items():
+        if not (0.0 <= float(_lf) <= 1.0):
+            raise ValueError(f"body_local_fractions[{_b}] out of [0,1]: {_lf}")
 
     # --- R27 slices 1-2: founding polities (design: r27 README sections 2,
     # 3, 6; polities.json). Polity layer is OFF unless polity_mode == "on".
@@ -434,7 +459,9 @@ def compute(inp, fx, polities_data=None):
                    "post_floor": _pfloor,
                    "establishment": establishment,
                    "official_package": official_package,
-                   "economic_posture": traits.get("economic_posture", "")}
+                   "economic_posture": (traits.get("economic_posture") or "neutral")}
+            if pol["economic_posture"] not in ECON_POSTURES:
+                raise ValueError("polity " + pid + " bad economic_posture: " + str(pol["economic_posture"]))
             poldefs.append(pol)
             pol_by_id[pid] = pol
         if not poldefs:
@@ -544,7 +571,11 @@ def compute(inp, fx, polities_data=None):
              # attribution.
              "schismed": False, "seceded": False,
              "drift_ref_self": False, "seat_polity": "",
-             "emergent_parent": ""}
+             "emergent_parent": "",
+             # R27 slice 4 resource/dependency state
+             "pop": 1.0, "ls_stock": 0.0, "ls_coverage": 0.0,
+             "dep_supplier": None, "decline_cause": "",
+             "supplier_loss_pending": False}
         if not is_seat:
             colonies[body] = c
         colony_list.append(c)
@@ -820,6 +851,14 @@ def compute(inp, fx, polities_data=None):
         if la is not None and lb is not None and la["to"] == lb["to"] \
                 and abs(la["depart"] - lb["depart"]) <= interval:
             comp = 0.3
+        if economic_on:
+            if a["dep_supplier"] is not None and a["dep_supplier"] is b["dep_supplier"]:
+                comp = 0.3
+            pa, pb = pol_by_id.get(a["polity"]), pol_by_id.get(b["polity"])
+            if pa is not None and pb is not None and \
+                    ECON_POSTURES[pa["economic_posture"]]["commons_comp_zero"] and \
+                    ECON_POSTURES[pb["economic_posture"]]["commons_comp_zero"]:
+                comp = 0.0
         dd = abs(a["drift"] - b["drift"])
         kin = 0.0
         if dd <= 0.5 and shared_parentage(a, b):
@@ -842,6 +881,166 @@ def compute(inp, fx, polities_data=None):
         return max(-1.0, min(1.0, 0.8 - 1.6 * dd - comp + kin
                              + AFFINITY_COEF * aff))
 
+    def ls_rates(c):
+        pol = pol_by_id.get(c["polity"])
+        posture = ECON_POSTURES[pol["economic_posture"]] if pol else ECON_POSTURES["neutral"]
+        cons = c["pop"]
+        base_lf = 0.5
+        if c["is_seat"] or c["body"] == fx.origin or "closed-loop-eclss" in c["tech"]:
+            base_lf = 1.0
+        if c["body"] in local_fractions:
+            base_lf = float(local_fractions[c["body"]])
+        lf = max(0.0, min(1.0, base_lf + posture["ls_bonus"]))
+        if lf >= 1.0 - 1e-9:
+            prod = cons * (1.0 + posture["export_margin"]) * posture["ls_prod"]
+        else:
+            prod = cons * lf * posture["ls_prod"]
+        cap = STOCK_CAP_YEARS * posture["cap_mult"] * cons
+        return prod, cons, cap
+
+    def best_supplier(c, recs):
+        pol = pol_by_id.get(c["polity"])
+        dep_sel = ECON_POSTURES[pol["economic_posture"]]["dep_sel"] if pol else "nearest"
+        best = None
+        best_key = None
+        for r in recs:
+            if r is c or r["expired"]:
+                continue
+            rp, rc, _ = ls_rates(r)
+            if not (rp > rc + 1e-9):
+                continue
+            same = (r["polity"] == c["polity"])
+            if dep_sel == "same-only" and not same:
+                continue
+            dist = abs(fx.lag_min(c["body"]) - fx.lag_min(r["body"]))
+            if dep_sel == "same-first":
+                k = (0 if same else 1, dist, r["body"], r["polity"])
+            else:
+                k = (dist, r["body"], r["polity"])
+            if best is None or k < best_key:
+                best = r
+                best_key = k
+        return best
+
+    def economic_step(t, recs, dts):
+        for c in recs:
+            if c["expired"]:
+                continue
+            dt = dts.get(c["idx"], 0.0)
+            c["ls_coverage"] = 0.0
+            if dt > 0:
+                if c["decline_cause"] != "":
+                    c["pop"] = rnd(c["pop"] * math.exp(-DECLINE_DELTA * dt))
+                prod, cons, cap = ls_rates(c)
+                c["ls_stock"] = max(0.0, min(cap, rnd(c["ls_stock"] + (prod - cons) * dt)))
+        budgets = {}
+        for d in recs:
+            sup = d["dep_supplier"]
+            if d["expired"] or sup is None or sup["expired"]:
+                continue
+            dt = dts.get(d["idx"], 0.0)
+            if dt <= 0:
+                continue
+            dp, dc, dcap = ls_rates(d)
+            deficit = dc - dp
+            if deficit <= 1e-9:
+                continue
+            sp, sc, scap = ls_rates(sup)
+            if sup["idx"] not in budgets:
+                budgets[sup["idx"]] = max(0.0, sp - sc) * dt + sup["ls_stock"]
+            b = budgets[sup["idx"]]
+            cov = min(deficit, b / dt)
+            if cov <= 1e-9:
+                continue
+            amt = cov * dt
+            d["ls_stock"] = max(0.0, min(dcap, rnd(d["ls_stock"] + amt)))
+            sup["ls_stock"] = max(0.0, min(scap, rnd(sup["ls_stock"] - amt)))
+            budgets[sup["idx"]] = b - amt
+            d["ls_coverage"] = cov
+        for c in recs:
+            if c["expired"]:
+                continue
+            cp, cc, _ = ls_rates(c)
+            deficit = cp < cc - 1e-9
+            if c["dep_supplier"] is not None and c["dep_supplier"]["expired"]:
+                events.append({"type": "DEPEND_LOST", "colony": c["body"],
+                               "supplier": c["dep_supplier"]["body"],
+                               "resource": "life-support", "at": rnd(t),
+                               "cause": "supplier-expired"})
+                c["dep_supplier"] = None
+                c["supplier_loss_pending"] = True
+            if c["dep_supplier"] is not None and not deficit:
+                c["dep_supplier"] = None
+            elif c["dep_supplier"] is not None and deficit:
+                b = best_supplier(c, recs)
+                if b is None:
+                    events.append({"type": "DEPEND_LOST", "colony": c["body"],
+                                   "supplier": c["dep_supplier"]["body"],
+                                   "resource": "life-support", "at": rnd(t),
+                                   "cause": "no-source"})
+                    c["dep_supplier"] = None
+                elif b is not c["dep_supplier"]:
+                    c["dep_supplier"] = b
+                    events.append({"type": "DEPEND", "colony": c["body"],
+                                   "supplier": b["body"], "resource": "life-support",
+                                   "colony_polity": c["polity"],
+                                   "supplier_polity": b["polity"], "at": rnd(t)})
+            elif c["dep_supplier"] is None and deficit:
+                b = best_supplier(c, recs)
+                if b is not None:
+                    c["dep_supplier"] = b
+                    events.append({"type": "DEPEND", "colony": c["body"],
+                                   "supplier": b["body"], "resource": "life-support",
+                                   "colony_polity": c["polity"],
+                                   "supplier_polity": b["polity"], "at": rnd(t)})
+        while True:
+            progress = False
+            for c in recs:
+                if c["expired"]:
+                    continue
+                cp, cc, _ = ls_rates(c)
+                net_ls = cp + c["ls_coverage"] - cc
+                if c["decline_cause"] == "":
+                    if c["ls_stock"] == 0 and net_ls < -1e-9:
+                        cause = "supplier-loss" if (c["supplier_loss_pending"] and c["dep_supplier"] is None) else "starvation"
+                        c["decline_cause"] = cause
+                        events.append({"type": "DECLINE", "colony": c["body"],
+                                       "at": rnd(t), "cause": cause})
+                        progress = True
+                if c["decline_cause"] != "":
+                    if c["pop"] < P_MIN:
+                        recorded = c["decline_cause"]
+                        c["expired"] = True
+                        if colonies.get(c["body"]) is c:
+                            del colonies[c["body"]]
+                        events.append({"type": "EXPIRE", "colony": c["body"],
+                                       "at": rnd(t), "cause": recorded})
+                        for d in recs:
+                            if d["expired"] or d["dep_supplier"] is not c:
+                                continue
+                            events.append({"type": "DEPEND_LOST", "colony": d["body"],
+                                           "supplier": c["body"], "resource": "life-support",
+                                           "at": rnd(t), "cause": "supplier-expired"})
+                            d["dep_supplier"] = None
+                            d["supplier_loss_pending"] = True
+                            dp, dc, _ = ls_rates(d)
+                            if dp < dc - 1e-9:
+                                b = best_supplier(d, recs)
+                                if b is not None:
+                                    d["dep_supplier"] = b
+                                    events.append({"type": "DEPEND", "colony": d["body"],
+                                                   "supplier": b["body"], "resource": "life-support",
+                                                   "colony_polity": d["polity"],
+                                                   "supplier_polity": b["polity"], "at": rnd(t)})
+                        progress = True
+                    elif not (c["ls_stock"] == 0 and net_ls < -1e-9):
+                        c["decline_cause"] = ""
+                        c["supplier_loss_pending"] = False
+                        events.append({"type": "RECOVER", "colony": c["body"], "at": rnd(t)})
+                        progress = True
+            if not progress:
+                break
+
     def polity_step(t):
         dt_step = t - last_polity_t[0]
         last_polity_t[0] = t
@@ -859,6 +1058,8 @@ def compute(inp, fx, polities_data=None):
                     c["drift"] = max(0.0, min(1.0, rnd(
                         c["drift"] + drift_rate_eff * c["iso"] * dt)))
                 c["civ_last"] = t
+        if economic_on:
+            economic_step(t, recs, dts)
         # (ii) colony relations relaxation (R25 3.2 linear approach,
         # per-pair clock), reading R_pol from the previous step.
         for key in sorted(relations):
@@ -1184,6 +1385,16 @@ def compute(inp, fx, polities_data=None):
         bl = next_launch()
         if bl is not None:
             cand.append(bl[4])
+        if economic_on:
+            for c in holder_records():
+                if c["expired"]:
+                    continue
+                if c["decline_cause"] != "" and c["pop"] >= P_MIN:
+                    cand.append(c["civ_last"] + math.log(c["pop"] / P_MIN) / DECLINE_DELTA + 1e-6)
+                elif c["ls_stock"] > 0 and c["dep_supplier"] is None:
+                    p, cons, _ = ls_rates(c)
+                    if p < cons - 1e-9:
+                        cand.append(c["civ_last"] + c["ls_stock"] / (cons - p) + 1e-6)
         cand = [t for t in cand if t >= now - 1e-12]
         if not cand:
             break
@@ -1552,6 +1763,15 @@ def compute(inp, fx, polities_data=None):
                     "economic_posture": np["economic_posture"],
                     "accrual_rate_multiplier": np["acc_mult"],
                     "drift_offset": rnd(np["drift_offset"])}})
+    if economic_on:
+        out["dependencies"] = [
+            {"colony": c["body"], "colony_polity": c["polity"],
+             "supplier": c["dep_supplier"]["body"],
+             "supplier_polity": c["dep_supplier"]["polity"],
+             "resource": "life-support"}
+            for c in holder_records()
+            if not c["expired"] and c["dep_supplier"] is not None
+            and not c["dep_supplier"]["expired"]]
     if memberships_active:
         out["relations"] = [
             {"a": relations[k]["a"]["body"],

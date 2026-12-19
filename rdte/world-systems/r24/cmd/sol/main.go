@@ -391,7 +391,29 @@ const (
 	schismBase      = 0.6   // civ.json thresholds.schism
 	secedeBase      = 0.75  // civ.json thresholds.secede
 	secedeRelations = -0.25 // civ.json thresholds.secede_relations
+	stockCapYears   = 5.0   // civ.json resources.stock_cap_years
+	declineDelta    = 0.2   // civ.json decline_model.delta_per_year
+	pMin            = 0.2   // civ.json population_model.p_min
 )
+
+type econSpec struct {
+	lsProd          float64
+	propProd        float64
+	indProd         float64
+	capMult         float64
+	exportMargin    float64
+	lsBonus         float64
+	depSel          string // "nearest", "same-first", "same-only"
+	commonsCompZero bool
+}
+
+var econPostures = map[string]econSpec{
+	"neutral":  {1.0, 1.0, 1.0, 1.0, 0.2, 0.0, "nearest", false},
+	"market":   {1.0, 1.1, 1.25, 0.6, 0.2, 0.0, "nearest", false},
+	"planned":  {1.15, 1.0, 1.0, 1.5, 0.2, 0.05, "same-first", false},
+	"autarkic": {1.0, 0.9, 0.9, 1.25, 0.2, 0.0, "same-only", false},
+	"commons":  {1.1, 1.0, 0.9, 1.0, 0.3, 0.0, "nearest", true},
+}
 
 // postureMods is one secession_posture value's modifiers
 // (polities.json political_traits[secession_posture].values): the
@@ -656,6 +678,9 @@ type Input struct {
 	// the founding transit increment. Inert when omitted (x1.0 is
 	// exact in IEEE-754).
 	DriftRateMult *float64 `json:"drift_rate_multiplier"`
+	// R27 slice 4 additions (additive behind economic_mode)
+	EconomicMode   string             `json:"economic_mode"`
+	LocalFractions map[string]float64 `json:"body_local_fractions"`
 }
 
 type colony struct {
@@ -693,6 +718,13 @@ type colony struct {
 	// attribution for a record that founded a polity by secession.
 	schismed, seceded, driftRefSelf bool
 	seatPolity, emergentParent      string
+	// R27 slice 4 resource/dependency state (economic_mode only)
+	pop                 float64
+	lsStock             float64
+	lsCoverage          float64
+	depSupplier         *colony
+	declineCause        string
+	supplierLossPending bool
 }
 type shipT struct {
 	arrive, depart   float64
@@ -803,6 +835,8 @@ type sim struct {
 	driftRateEff  float64
 	emergentSeats []*colony
 	foundedCount  map[string]int
+	// R27 slice 4 state
+	economicOn bool
 }
 
 func fptr(x float64) *float64 { return &x }
@@ -812,7 +846,7 @@ func (s *sim) newColony(body, parent, originID string, arrived float64, tech map
 		tech: tech, latent: map[string]bool{}, tLast: arrived, next: arrived,
 		accMult: 1.0, priority: s.in.Priority, interval: s.interval,
 		memberships: map[string]float64{}, civLast: arrived,
-		latentSender: map[string]*colony{}, idx: len(s.colonyList)}
+		latentSender: map[string]*colony{}, idx: len(s.colonyList), pop: 1.0}
 	s.colonies[body] = c
 	s.colonyList = append(s.colonyList, c)
 	return c
@@ -826,7 +860,7 @@ func (s *sim) newSeat(originID string, arrived float64, tech map[string]bool, po
 		polity: pol.id, isSeat: true, tierAccess: pol.tierAccess,
 		accMult: pol.accMult, interval: s.interval,
 		memberships: map[string]float64{}, civLast: arrived,
-		latentSender: map[string]*colony{}, idx: len(s.colonyList)}
+		latentSender: map[string]*colony{}, idx: len(s.colonyList), pop: 1.0}
 	if len(pol.priority) > 0 {
 		c.priority = pol.priority
 	} else {
@@ -1214,6 +1248,17 @@ func (s *sim) relationsTarget(a, b *colony) float64 {
 		math.Abs(a.lastLaunchDep-b.lastLaunchDep) <= s.interval {
 		comp = 0.3
 	}
+	if s.economicOn {
+		if a.depSupplier != nil && a.depSupplier == b.depSupplier {
+			comp = 0.3
+		}
+		pa, pb := s.polByID[a.polity], s.polByID[b.polity]
+		if pa != nil && pb != nil &&
+			econPostures[pa.economicPosture].commonsCompZero &&
+			econPostures[pb.economicPosture].commonsCompZero {
+			comp = 0.0
+		}
+	}
 	dd := math.Abs(a.drift - b.drift)
 	kin := 0.0
 	if dd <= 0.5 && sharedParentage(a, b) {
@@ -1281,6 +1326,11 @@ func (s *sim) polityStep(t float64) {
 			}
 			c.civLast = t
 		}
+	}
+	// (ib) R27 slice 4: resource stocks, DEPEND routing, and
+	// decline/cascade/recover fixed point (economic_mode only).
+	if s.economicOn {
+		s.economicStep(t, recs, dts)
 	}
 	// (ii) colony relations relaxation (R25 3.2 linear approach,
 	// per-pair clock), reading R_pol from the previous step.
@@ -1451,6 +1501,226 @@ func relPairKey(a, b *colony) [2]int {
 		key[0], key[1] = key[1], key[0]
 	}
 	return key
+}
+
+func (s *sim) lsRates(c *colony) (prod, cons, cap float64) {
+	pol := s.polByID[c.polity]
+	posture := econPostures["neutral"]
+	if pol != nil {
+		if sp, ok := econPostures[pol.economicPosture]; ok {
+			posture = sp
+		}
+	}
+	cons = c.pop
+	baseLF := 0.5
+	if c.isSeat || c.body == s.fx.Origin || c.tech["closed-loop-eclss"] {
+		baseLF = 1.0
+	}
+	if v, ok := s.in.LocalFractions[c.body]; ok {
+		baseLF = v
+	}
+	lf := clampF(baseLF+posture.lsBonus, 0.0, 1.0)
+	if lf >= 1.0-1e-9 {
+		prod = cons * (1.0 + posture.exportMargin) * posture.lsProd
+	} else {
+		prod = cons * lf * posture.lsProd
+	}
+	cap = stockCapYears * posture.capMult * cons
+	return prod, cons, cap
+}
+
+func (s *sim) bestSupplier(c *colony, recs []*colony) *colony {
+	pol := s.polByID[c.polity]
+	depSel := "nearest"
+	if pol != nil {
+		depSel = econPostures[pol.economicPosture].depSel
+	}
+	var best *colony
+	bestSame := false
+	bestDist := 0.0
+	for _, r := range recs {
+		if r == c || r.expired {
+			continue
+		}
+		rProd, rCons, _ := s.lsRates(r)
+		if !(rProd > rCons+1e-9) {
+			continue
+		}
+		same := r.polity == c.polity
+		if depSel == "same-only" && !same {
+			continue
+		}
+		dist := math.Abs(s.fx.lagMin(c.body) - s.fx.lagMin(r.body))
+		if best == nil {
+			best, bestSame, bestDist = r, same, dist
+			continue
+		}
+		better := false
+		if depSel == "same-first" && same != bestSame {
+			better = same
+		} else if dist != bestDist {
+			better = dist < bestDist
+		} else if r.body != best.body {
+			better = r.body < best.body
+		} else {
+			better = r.polity < best.polity
+		}
+		if better {
+			best, bestSame, bestDist = r, same, dist
+		}
+	}
+	return best
+}
+
+func (s *sim) economicStep(t float64, recs []*colony, dts map[int]float64) {
+	for _, c := range recs {
+		if c.expired {
+			continue
+		}
+		dt := dts[c.idx]
+		c.lsCoverage = 0
+		if dt > 0 {
+			if c.declineCause != "" {
+				c.pop = rnd(c.pop * math.Exp(-declineDelta*dt))
+			}
+			prod, cons, cap := s.lsRates(c)
+			c.lsStock = clampF(rnd(c.lsStock+(prod-cons)*dt), 0.0, cap)
+		}
+	}
+	budgets := map[int]float64{}
+	for _, d := range recs {
+		if d.expired || d.depSupplier == nil || d.depSupplier.expired {
+			continue
+		}
+		dt := dts[d.idx]
+		if dt <= 0 {
+			continue
+		}
+		dProd, dCons, dCap := s.lsRates(d)
+		deficit := dCons - dProd
+		if deficit <= 1e-9 {
+			continue
+		}
+		sup := d.depSupplier
+		sProd, sCons, sCap := s.lsRates(sup)
+		b, ok := budgets[sup.idx]
+		if !ok {
+			b = math.Max(0.0, sProd-sCons)*dt + sup.lsStock
+		}
+		cov := math.Min(deficit, b/dt)
+		if cov <= 1e-9 {
+			continue
+		}
+		amt := cov * dt
+		d.lsStock = clampF(rnd(d.lsStock+amt), 0.0, dCap)
+		sup.lsStock = clampF(rnd(sup.lsStock-amt), 0.0, sCap)
+		budgets[sup.idx] = b - amt
+		d.lsCoverage = cov
+	}
+	for _, c := range recs {
+		if c.expired {
+			continue
+		}
+		cProd, cCons, _ := s.lsRates(c)
+		deficit := cProd < cCons-1e-9
+		if c.depSupplier != nil && c.depSupplier.expired {
+			s.emit(map[string]interface{}{"type": "DEPEND_LOST", "colony": c.body,
+				"supplier": c.depSupplier.body, "resource": "life-support",
+				"at": rnd(t), "cause": "supplier-expired"})
+			c.depSupplier = nil
+			c.supplierLossPending = true
+		}
+		if c.depSupplier != nil && !deficit {
+			c.depSupplier = nil
+		} else if c.depSupplier != nil && deficit {
+			b := s.bestSupplier(c, recs)
+			if b == nil {
+				s.emit(map[string]interface{}{"type": "DEPEND_LOST", "colony": c.body,
+					"supplier": c.depSupplier.body, "resource": "life-support",
+					"at": rnd(t), "cause": "no-source"})
+				c.depSupplier = nil
+			} else if b != c.depSupplier {
+				c.depSupplier = b
+				s.emit(map[string]interface{}{"type": "DEPEND", "colony": c.body,
+					"supplier": b.body, "resource": "life-support",
+					"colony_polity": c.polity, "supplier_polity": b.polity,
+					"at": rnd(t)})
+			}
+		} else if c.depSupplier == nil && deficit {
+			b := s.bestSupplier(c, recs)
+			if b != nil {
+				c.depSupplier = b
+				s.emit(map[string]interface{}{"type": "DEPEND", "colony": c.body,
+					"supplier": b.body, "resource": "life-support",
+					"colony_polity": c.polity, "supplier_polity": b.polity,
+					"at": rnd(t)})
+			}
+		}
+	}
+	for {
+		progress := false
+		for _, c := range recs {
+			if c.expired {
+				continue
+			}
+			cProd, cCons, _ := s.lsRates(c)
+			netLS := cProd + c.lsCoverage - cCons
+			if c.declineCause == "" {
+				if c.lsStock == 0 && netLS < -1e-9 {
+					cause := "starvation"
+					if c.supplierLossPending && c.depSupplier == nil {
+						cause = "supplier-loss"
+					}
+					c.declineCause = cause
+					s.emit(map[string]interface{}{"type": "DECLINE",
+						"colony": c.body, "at": rnd(t), "cause": cause})
+					progress = true
+				}
+			}
+			if c.declineCause != "" {
+				if c.pop < pMin {
+					recorded := c.declineCause
+					c.expired = true
+					if s.colonies[c.body] == c {
+						delete(s.colonies, c.body)
+					}
+					s.emit(map[string]interface{}{"type": "EXPIRE",
+						"colony": c.body, "at": rnd(t), "cause": recorded})
+					for _, d := range recs {
+						if d.expired || d.depSupplier != c {
+							continue
+						}
+						s.emit(map[string]interface{}{"type": "DEPEND_LOST",
+							"colony": d.body, "supplier": c.body,
+							"resource": "life-support", "at": rnd(t),
+							"cause": "supplier-expired"})
+						d.depSupplier = nil
+						d.supplierLossPending = true
+						dProd, dCons, _ := s.lsRates(d)
+						if dProd < dCons-1e-9 {
+							if b := s.bestSupplier(d, recs); b != nil {
+								d.depSupplier = b
+								s.emit(map[string]interface{}{"type": "DEPEND",
+									"colony": d.body, "supplier": b.body,
+									"resource": "life-support", "colony_polity": d.polity,
+									"supplier_polity": b.polity, "at": rnd(t)})
+							}
+						}
+					}
+					progress = true
+				} else if !(c.lsStock == 0 && netLS < -1e-9) {
+					c.declineCause = ""
+					c.supplierLossPending = false
+					s.emit(map[string]interface{}{"type": "RECOVER",
+						"colony": c.body, "at": rnd(t)})
+					progress = true
+				}
+			}
+		}
+		if !progress {
+			break
+		}
+	}
 }
 
 // foundPolity is design section 7: a SECEDE founds a polity in the
@@ -1720,6 +1990,22 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		s.driftRateEff = driftRate * *in.DriftRateMult
 	}
 	s.foundedCount = map[string]int{}
+	switch in.EconomicMode {
+	case "", "off":
+		s.economicOn = false
+	case "on":
+		if in.PolityMode != "on" {
+			return nil, fmt.Errorf("economic_mode on requires polity_mode on")
+		}
+		s.economicOn = true
+	default:
+		return nil, fmt.Errorf("unknown economic_mode: %s", in.EconomicMode)
+	}
+	for b, lf := range in.LocalFractions {
+		if !(lf >= 0 && lf <= 1) {
+			return nil, fmt.Errorf("body_local_fractions[%s] out of [0,1]: %v", b, lf)
+		}
+	}
 	if in.PolityMode != "" && in.PolityMode != "off" && in.PolityMode != "on" {
 		return nil, fmt.Errorf("unknown polity_mode: %s", in.PolityMode)
 	}
@@ -1811,7 +2097,14 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				return nil, fmt.Errorf("polity %s bad establishment: %s", d.ID, est)
 			}
 			pol.establishment = est
-			pol.economicPosture = d.Traits.EconomicPosture
+			econ := d.Traits.EconomicPosture
+			if econ == "" {
+				econ = "neutral"
+			}
+			if _, ok := econPostures[econ]; !ok {
+				return nil, fmt.Errorf("polity %s bad economic_posture: %s", d.ID, econ)
+			}
+			pol.economicPosture = econ
 			if d.Belief != nil && d.Belief.OfficialPackage != nil {
 				pol.officialPackage = *d.Belief.OfficialPackage
 			}
@@ -2063,6 +2356,21 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		bl := s.nextLaunch()
 		if bl != nil {
 			cand = append(cand, bl.dep)
+		}
+		if s.economicOn {
+			for _, c := range s.holderRecords() {
+				if c.expired {
+					continue
+				}
+				if c.declineCause != "" && c.pop >= pMin {
+					cand = append(cand, c.civLast+math.Log(c.pop/pMin)/declineDelta+1e-6)
+				} else if c.lsStock > 0 && c.depSupplier == nil {
+					p, cons, _ := s.lsRates(c)
+					if p < cons-1e-9 {
+						cand = append(cand, c.civLast+c.lsStock/(cons-p)+1e-6)
+					}
+				}
+			}
 		}
 		var filt []float64
 		for _, t := range cand {
@@ -2747,6 +3055,22 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 					"drift_offset":            rnd(np.driftOffset)}})
 		}
 		out["polities"] = outPols
+	}
+	if s.economicOn {
+		deps := []interface{}{}
+		for _, c := range s.holderRecords() {
+			if c.expired || c.depSupplier == nil || c.depSupplier.expired {
+				continue
+			}
+			deps = append(deps, map[string]interface{}{
+				"colony":          c.body,
+				"colony_polity":   c.polity,
+				"supplier":        c.depSupplier.body,
+				"supplier_polity": c.depSupplier.polity,
+				"resource":        "life-support",
+			})
+		}
+		out["dependencies"] = deps
 	}
 	if membershipsActive {
 		relKeys := make([][2]int, 0, len(s.relations))

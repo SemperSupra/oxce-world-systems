@@ -471,3 +471,44 @@ func TestScheduledVoidWarning(t *testing.T) {
 		t.Fatalf("warnings = %v", out["warnings"])
 	}
 }
+
+func TestEconomicPostureAutarkicZeroCrossPolityDepend(t *testing.T) {
+	fx := loadFx(t)
+	polA := `{"id":"pol-a","seat":"earth","drift_offset":0.0,` +
+		`"tech":{"unlocked":["reusable-heavy-lift","closed-loop-eclss"],"tier_access":["T1","T2","T3"],` +
+		`"accrual_rate_multiplier":1.0,"research_priority":[]},` +
+		`"traits":{"diffusion_policy":"open","membership_regime":"open","economic_posture":"autarkic"}}`
+	polB := `{"id":"pol-b","seat":"earth","drift_offset":0.0,` +
+		`"tech":{"unlocked":["reusable-heavy-lift","spin-gravity"],"tier_access":["T1","T2","T3"],` +
+		`"accrual_rate_multiplier":1.0,"research_priority":[]},` +
+		`"traits":{"diffusion_policy":"open","membership_regime":"open","economic_posture":"neutral"}}`
+	sc := `{"end_year":2100,"polity_mode":"on","economic_mode":"on","polities":[` + polA + `,` + polB + `],` +
+		`"foundings":[{"to":"mars","founded_by":[{"polity":"pol-a","weight":0.9},{"polity":"pol-b","weight":0.1}]}],` +
+		`"body_local_fractions":{"mars":0.3,"moon":0.3}}`
+	out := runJSON(t, fx, sc)
+	for _, d := range out["dependencies"].([]interface{}) {
+		dm := d.(map[string]interface{})
+		if dm["colony_polity"] == "pol-a" && dm["supplier_polity"] != "pol-a" {
+			t.Fatalf("autarkic colony formed cross-polity DEPEND: %v", dm)
+		}
+	}
+}
+
+func TestEconomicValidationFailsClosed(t *testing.T) {
+	fx := loadFx(t)
+	bad := []string{
+		`{"end_year":2100,"economic_mode":"on"}`,
+		`{"end_year":2100,"polity_mode":"on","economic_mode":"bogus","polities":[{"id":"p","seat":"earth","tech":{"unlocked":["reusable-heavy-lift"],"tier_access":["T1"],"accrual_rate_multiplier":1.0}}]}`,
+		`{"end_year":2100,"polity_mode":"on","body_local_fractions":{"mars":1.5},"polities":[{"id":"p","seat":"earth","tech":{"unlocked":["reusable-heavy-lift"],"tier_access":["T1"],"accrual_rate_multiplier":1.0}}]}`,
+		`{"end_year":2100,"polity_mode":"on","polities":[{"id":"p","seat":"earth","tech":{"unlocked":["reusable-heavy-lift"],"tier_access":["T1"],"accrual_rate_multiplier":1.0},"traits":{"economic_posture":"feudal"}}]}`,
+	}
+	for _, sc := range bad {
+		var in Input
+		if err := json.Unmarshal([]byte(sc), &in); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := compute(in, fx); err == nil {
+			t.Fatalf("invalid economic input accepted: %s", sc)
+		}
+	}
+}

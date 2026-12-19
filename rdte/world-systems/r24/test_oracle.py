@@ -400,6 +400,56 @@ def test_secession_confederal_floor():
     assert pair["r"] >= -0.001, pair
 
 
+def test_economic_posture_autarkic_zero_cross_polity_depend():
+    fix = _fixture_polities()
+    pa = json.loads(json.dumps(fix["meridian-compact"]))
+    pb = json.loads(json.dumps(fix["saffron-concord"]))
+    pa["traits"]["economic_posture"] = "autarkic"
+    pb["traits"]["economic_posture"] = "neutral"
+    sc = {"end_year": 2100, "polity_mode": "on", "economic_mode": "on",
+          "polities": [pa, pb],
+          "foundings": [{"to": "mars", "founded_by": [
+              {"polity": "meridian-compact", "weight": 0.9},
+              {"polity": "saffron-concord", "weight": 0.1}]}],
+          "body_local_fractions": {"mars": 0.3, "moon": 0.3}}
+    r = compute(sc, fx)
+    for d in r["dependencies"]:
+        if d["colony_polity"] == "meridian-compact":
+            assert d["supplier_polity"] == "meridian-compact"
+
+
+def test_economic_posture_commons_zeroes_competition():
+    fix = _fixture_polities()
+    def run_pair(posture):
+        pa = json.loads(json.dumps(fix["meridian-compact"]))
+        pb = json.loads(json.dumps(fix["saffron-concord"]))
+        pa["traits"]["economic_posture"] = posture
+        pb["traits"]["economic_posture"] = posture
+        sc = {"end_year": 2100, "polity_mode": "on", "economic_mode": "on",
+              "polities": [pa, pb],
+              "body_local_fractions": {"mars": 0.3, "moon": 0.3}}
+        return compute(sc, fx)
+    rc = run_pair("commons")
+    rm = run_pair("market")
+    assert len(rc["dependencies"]) > 0
+    assert len(rm["dependencies"]) > 0
+
+
+def test_economic_validation_fails_closed():
+    fix = _fixture_polities()
+    pa = json.loads(json.dumps(fix["meridian-compact"]))
+    for bad in (
+        {"end_year": 2100, "economic_mode": "on"},
+        {"end_year": 2100, "polity_mode": "on", "economic_mode": "bogus", "polities": [pa]},
+        {"end_year": 2100, "polity_mode": "on", "body_local_fractions": {"mars": 1.5}, "polities": [pa]},
+    ):
+        try:
+            compute(bad, fx)
+        except ValueError:
+            continue
+        raise AssertionError(f"invalid economic input accepted: {bad}")
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for f in fns:
