@@ -272,3 +272,25 @@ class TestR23Meme(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             compute(ref_input(gene_packages=["gene:rad-tol"]), PROFS)
+
+    def test_design_lethal_allele_stall_rescue_and_gates(self):
+        pkgs = [{"id": "design:core-fab@v1", "requires_fab": "F2", "replication_critical": True}]
+        st = ref_input(payload_profile="robotic", spread_mode="two-carrier",
+                       carrier_mode="carriage-only", design_packages=pkgs,
+                       design_founder_carry_p=0.0, end_year=2470)
+        r_st = compute(st, PROFS)
+        self.assertEqual(r_st["matured"], 0)
+        self.assertTrue(any(e["type"] == "DESIGN_CARRY" and e.get("critical_missing") for e in r_st["events"]))
+
+        rs = compute({**st, "carrier_mode": "both"}, PROFS)
+        self.assertGreater(rs["matured"], 0)
+
+        co = compute({**st, "carrier_mode": "both",
+                      "colony_fab_class": {"A": "F0"}}, PROFS)
+        co_rad = compute({**st, "carrier_mode": "both",
+                          "radiation_index": {"A": 20.0}}, PROFS)
+        self.assertTrue(any(e["type"] == "DESIGN_RECEIVE" and e["outcome"] == "held-corrupt" for e in co_rad["events"]))
+        self.assertTrue(any(e["type"] == "DESIGN_RECEIVE" and e["outcome"] == "held-no-fabricator" for e in co["events"]))
+
+        with self.assertRaises(ValueError):
+            compute(ref_input(design_packages=pkgs), PROFS)

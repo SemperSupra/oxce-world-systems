@@ -1,0 +1,48 @@
+{
+  "cells": 4,
+  "parity_executions": 8,
+  "rows": [
+    {
+      "cell": "armD-crit-present-unreach",
+      "critical_missing_total": 0,
+      "design_carries": 6,
+      "held_corrupt": 0,
+      "ledger_sha256": "8a50f928202fa1f2a35d8a9174dc479bbe197e57c4f76283bcf86fdc59b57f46",
+      "matured": 6,
+      "settled": 6,
+      "transmission_rescues": 0
+    },
+    {
+      "cell": "armD-crit-missing-unreach",
+      "critical_missing_total": 3,
+      "design_carries": 3,
+      "held_corrupt": 0,
+      "ledger_sha256": "017bced4c896b3958c654d6b40084901f9ab033fdc5c0da845bdda36c7608795",
+      "matured": 0,
+      "settled": 3,
+      "transmission_rescues": 0
+    },
+    {
+      "cell": "armD-crit-missing-rescue",
+      "critical_missing_total": 6,
+      "design_carries": 6,
+      "held_corrupt": 0,
+      "ledger_sha256": "0f3c6e0632c86dbb869fe2b033cc0d7fdd064b472453980659f781e0bae9f11d",
+      "matured": 5,
+      "settled": 6,
+      "transmission_rescues": 12
+    },
+    {
+      "cell": "armD-corrupt-stall",
+      "critical_missing_total": 3,
+      "design_carries": 3,
+      "held_corrupt": 6,
+      "ledger_sha256": "8a6cdc22d770854249d286fa7bd2b2dc976527a422c2c565b58ffd0f1c22c3f0",
+      "matured": 0,
+      "settled": 3,
+      "transmission_rescues": 0
+    }
+  ],
+  "schema": "public.world-systems.r26-doe-slice3.v1",
+  "status": "R26_SLICE3_DOE_PASS"
+}

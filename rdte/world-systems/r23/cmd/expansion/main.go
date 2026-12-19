@@ -73,6 +73,18 @@ type Input struct {
 	// R26 slice 2 additions (genetic packages, section 4 + 7.2)
 	GenePackages []string `json:"gene_packages"`
 	GeneCarryP   *float64 `json:"gene_founder_carry_p"`
+	// R26 slice 3 additions (machine design packages, section 5 + 7.2)
+	DesignPackages []DesignPkg        `json:"design_packages"`
+	DesignCarryP   *float64           `json:"design_founder_carry_p"`
+	RadiationIndex map[string]float64 `json:"radiation_index"`
+	ColonyFabClass map[string]string  `json:"colony_fab_class"`
+}
+
+type DesignPkg struct {
+	ID                  string   `json:"id"`
+	RequiresFab         string   `json:"requires_fab"`
+	ReplicationCritical bool     `json:"replication_critical"`
+	FabLagYears         *float64 `json:"fab_lag_years"`
 }
 
 // ---- profiles.json subset ----
@@ -157,6 +169,7 @@ type Colony struct {
 	Generation int           `json:"generation"`
 	Memes      []MemeHolding `json:"memes,omitempty"`
 	Genes      []string      `json:"genes,omitempty"`
+	Designs    []string      `json:"designs,omitempty"`
 }
 type ColonyTech struct {
 	ID              string        `json:"id"`
@@ -168,6 +181,7 @@ type ColonyTech struct {
 	ResearchAccrued float64       `json:"research_accrued"`
 	Memes           []MemeHolding `json:"memes,omitempty"`
 	Genes           []string      `json:"genes,omitempty"`
+	Designs         []string      `json:"designs,omitempty"`
 }
 type Event struct {
 	Type            string   `json:"type"`
@@ -181,6 +195,8 @@ type Event struct {
 	Outcome         string   `json:"outcome,omitempty"`
 	PackagesCarried *int     `json:"packages_carried,omitempty"`
 	PackagesTotal   *int     `json:"packages_total,omitempty"`
+	CriticalMissing []string `json:"critical_missing,omitempty"`
+	Defective       *bool    `json:"defective,omitempty"`
 	Package         string   `json:"package,omitempty"`
 	Variant     string   `json:"variant,omitempty"`
 	Gate        string   `json:"gate,omitempty"`
@@ -253,6 +269,25 @@ var geneFounderCarryP = map[string]float64{
 	"cyborg":     0.9,
 	"seed":       0.5,
 }
+
+func designDrawU(seed int64, from, to, pkg string, depart float64) float64 {
+	key := "design|" + from + "|" + to + "|" + pkg + "|" + fmt.Sprintf("%.6f", depart)
+	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
+	return float64(z>>11) * (1.0 / 9007199254740992.0)
+}
+func corruptDrawU(seed int64, from, to, pkg string, arrive float64) float64 {
+	key := "corrupt|" + from + "|" + to + "|" + pkg + "|" + fmt.Sprintf("%.6f", arrive)
+	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
+	return float64(z>>11) * (1.0 / 9007199254740992.0)
+}
+func fabDrawU(seed int64, colony, pkg string, at float64) float64 {
+	key := "fab|" + colony + "|" + pkg + "|" + fmt.Sprintf("%.6f", at)
+	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
+	return float64(z>>11) * (1.0 / 9007199254740992.0)
+}
+
+var fabClassRank = map[string]int{"F0": 0, "F1": 1, "F2": 2, "F3": 3}
+var fabDefectRate = map[string]float64{"F0": 0.0, "F1": 0.05, "F2": 0.02, "F3": 0.005}
 
 // Receiver-capability draw (section 3.6 admission): the section 6.3 /
 // 10.4 construction keyed on the target system. Capability is a stable
@@ -431,6 +466,10 @@ type colony struct {
 	genes           map[string]bool
 	heldGenes       map[string]bool
 	storedGenes     map[string]bool
+	designs         map[string]bool
+	heldDesigns     map[string]bool
+	fabClass        string
+	designStalled   bool
 	accrued         float64
 	accrLast        *float64
 	meme            *MemeHolding
@@ -455,6 +494,14 @@ type signal struct {
 type geneSignal struct {
 	from, to, pkg string
 	arrive        float64
+}
+type designSignal struct {
+	from, to, pkg string
+	arrive        float64
+}
+type designInst struct {
+	colony, pkg, cause string
+	at                 float64
 }
 
 const (
@@ -538,6 +585,43 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		geneSeen[gp] = true
 	}
 	genesActive := twoCarrier && len(in.GenePackages) > 0
+	if !twoCarrier && (len(in.DesignPackages) > 0 || in.DesignCarryP != nil || len(in.RadiationIndex) > 0 || len(in.ColonyFabClass) > 0) {
+		return nil, fmt.Errorf("design_packages, design_founder_carry_p, radiation_index, and colony_fab_class require spread_mode two-carrier")
+	}
+	if in.DesignCarryP != nil && (!valid(*in.DesignCarryP) || *in.DesignCarryP < 0 || *in.DesignCarryP > 1) {
+		return nil, fmt.Errorf("design_founder_carry_p outside [0,1]")
+	}
+	for s, ri := range in.RadiationIndex {
+		if !valid(ri) || ri < 0 {
+			return nil, fmt.Errorf("radiation_index[%s] must be >= 0", s)
+		}
+	}
+	for s, fc := range in.ColonyFabClass {
+		if _, ok := fabClassRank[fc]; !ok {
+			return nil, fmt.Errorf("colony_fab_class[%s] invalid: %s", s, fc)
+		}
+	}
+	designByID := map[string]DesignPkg{}
+	for i := range in.DesignPackages {
+		dp := &in.DesignPackages[i]
+		if dp.ID == "" {
+			return nil, fmt.Errorf("design package id required")
+		}
+		if _, dup := designByID[dp.ID]; dup {
+			return nil, fmt.Errorf("duplicate design package: %s", dp.ID)
+		}
+		if dp.RequiresFab == "" {
+			dp.RequiresFab = "F1"
+		}
+		if _, ok := fabClassRank[dp.RequiresFab]; !ok {
+			return nil, fmt.Errorf("design package %s bad requires_fab: %s", dp.ID, dp.RequiresFab)
+		}
+		if dp.FabLagYears != nil && (!valid(*dp.FabLagYears) || *dp.FabLagYears < 0) {
+			return nil, fmt.Errorf("design package %s bad fab_lag_years", dp.ID)
+		}
+		designByID[dp.ID] = *dp
+	}
+	designsActive := twoCarrier && len(in.DesignPackages) > 0
 	// ---- meme layer (README section 3.6 + ship-borne carriage) ----
 	memePayload := pay.LedgerVariant == "meme"
 	memePackage := ""
@@ -768,7 +852,16 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		tech: map[string]bool{}, latent: map[string]bool{},
 		latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
 		genes: map[string]bool{}, heldGenes: map[string]bool{}, storedGenes: map[string]bool{},
+		designs: map[string]bool{}, heldDesigns: map[string]bool{}, fabClass: "F3",
 		memeNext: in.Start}
+	if fc, ok := in.ColonyFabClass[origin]; ok {
+		originCol.fabClass = fc
+	}
+	if designsActive {
+		for _, dp := range in.DesignPackages {
+			originCol.designs[dp.ID] = true
+		}
+	}
 	if genesActive {
 		for _, gp := range in.GenePackages {
 			originCol.genes[gp] = true
@@ -817,6 +910,57 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			(node == "mind-uploading" && c.tech["longevity"])
 	}
 	var geneSignals []geneSignal
+	var designSignals []designSignal
+	var designInsts []designInst
+	sendDesign := func(c *colony, pkg string, t float64) {
+		if !designsActive || carrierMode == "carriage-only" {
+			return
+		}
+		nbs := []string{}
+		for nb := range adjacency[c.sys] {
+			nbs = append(nbs, nb)
+		}
+		sort.Strings(nbs)
+		for _, nb := range nbs {
+			tgt := alive[nb]
+			if tgt == nil || tgt.designs[pkg] {
+				continue
+			}
+			emit(Event{Type: "DESIGN_SEND", From: c.sys, To: nb, Package: pkg, Depart: fptr(t)})
+			arr := round(t + dist(sites[c.sys], sites[nb]))
+			designSignals = append(designSignals, designSignal{from: c.sys, to: nb, pkg: pkg, arrive: arr})
+		}
+	}
+	integrateDesign := func(c *colony, pkg, cause string, t float64) {
+		if c.designs[pkg] {
+			return
+		}
+		c.designs[pkg] = true
+		delete(c.heldDesigns, pkg)
+		defRate := fabDefectRate[c.fabClass]
+		def := defRate > 0 && fabDrawU(in.Seed, c.sys, pkg, t) < defRate
+		ev := Event{Type: "DESIGN_INTEGRATE", Colony: c.sys, Package: pkg, At: fptr(t), Cause: cause}
+		if def {
+			dTrue := true
+			ev.Defective = &dTrue
+		}
+		emit(ev)
+		if c.designStalled {
+			allCrit := true
+			for _, dp := range in.DesignPackages {
+				if dp.ReplicationCritical && !c.designs[dp.ID] {
+					allCrit = false
+					break
+				}
+			}
+			if allCrit {
+				c.designStalled = false
+				c.mature = round(t + in.Lag)
+				c.next = c.mature
+			}
+		}
+		sendDesign(c, pkg, t)
+	}
 	sendGene := func(c *colony, pkg string, t float64) {
 		if !genesActive || carrierMode == "carriage-only" {
 			return
@@ -954,7 +1098,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		}
 		var best *candidate
 		for _, c := range colonies {
-			if c.expired {
+			if c.expired || c.designStalled {
 				continue
 			}
 			if !in.Branching && c.sys != origin {
@@ -1118,11 +1262,62 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				gen = 1
 			}
 			lastGen[best.to] = gen
+			defFab := "F1"
+			if in.Payload == "robotic" {
+				defFab = "F2"
+			}
+			if fc, ok := in.ColonyFabClass[best.to]; ok {
+				defFab = fc
+			}
 			nc := &colony{sys: best.to, parent: best.from, arrived: best.arrive, mature: mat, next: mat, gen: gen,
 				tech: map[string]bool{}, latent: map[string]bool{},
 				latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
 				genes: map[string]bool{}, heldGenes: map[string]bool{}, storedGenes: map[string]bool{},
+				designs: map[string]bool{}, heldDesigns: map[string]bool{}, fabClass: defFab,
 				meme: carried}
+			var carriedDesigns []string
+			if designsActive && carrierMode != "transmission-only" && len(src.designs) > 0 {
+				pool := make([]string, 0, len(src.designs))
+				for d := range src.designs {
+					pool = append(pool, d)
+				}
+				sort.Strings(pool)
+				var critMissing []string
+				for _, d := range pool {
+					dp := designByID[d]
+					p := 0.7
+					if dp.ReplicationCritical {
+						p = 0.95
+					}
+					if in.DesignCarryP != nil {
+						p = *in.DesignCarryP
+					}
+					if p >= 1.0 || (p > 0.0 && designDrawU(in.Seed, best.from, best.to, d, best.depart) < p) {
+						carriedDesigns = append(carriedDesigns, d)
+					} else if dp.ReplicationCritical {
+						critMissing = append(critMissing, d)
+					}
+				}
+				pc, pt := len(carriedDesigns), len(pool)
+				emit(Event{Type: "DESIGN_CARRY", From: best.from, To: best.to,
+					Depart: fptr(best.depart), Arrive: fptr(best.arrive), Via: "founding",
+					PackagesCarried: &pc, PackagesTotal: &pt, CriticalMissing: critMissing})
+				if in.Payload == "robotic" && len(critMissing) > 0 {
+					nc.designStalled = true
+				}
+				for _, d := range carriedDesigns {
+					nc.designs[d] = true
+					defRate := fabDefectRate[nc.fabClass]
+					def := defRate > 0 && fabDrawU(in.Seed, nc.sys, d, best.arrive) < defRate
+					ev := Event{Type: "DESIGN_INTEGRATE", Colony: nc.sys, Package: d,
+						At: fptr(best.arrive), Cause: "carriage"}
+					if def {
+						dTrue := true
+						ev.Defective = &dTrue
+					}
+					emit(ev)
+				}
+			}
 			if carried != nil {
 				nc.memeNext = mat
 			}
@@ -1189,6 +1384,23 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			if !(in.Payload == "seed" && mat > best.arrive) {
 				for _, g := range carriedGenes {
 					sendGene(nc, g, best.arrive)
+				}
+			}
+			for _, d := range carriedDesigns {
+				sendDesign(nc, d, best.arrive)
+			}
+			if designsActive && carrierMode != "carriage-only" && len(src.designs) > 0 {
+				sd := make([]string, 0, len(src.designs))
+				for d := range src.designs {
+					if !nc.designs[d] {
+						sd = append(sd, d)
+					}
+				}
+				sort.Strings(sd)
+				for _, d := range sd {
+					emit(Event{Type: "DESIGN_SEND", From: best.from, To: best.to, Package: d, Depart: fptr(best.arrive)})
+					arr := round(best.arrive + dist(sites[best.from], sites[best.to]))
+					designSignals = append(designSignals, designSignal{from: best.from, to: best.to, pkg: d, arrive: arr})
 				}
 			}
 			if genesActive && carrierMode != "carriage-only" && len(src.genes) > 0 {
@@ -1323,6 +1535,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				tech: map[string]bool{}, latent: map[string]bool{},
 				latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
 				genes: map[string]bool{}, heldGenes: map[string]bool{}, storedGenes: map[string]bool{},
+				designs: map[string]bool{}, heldDesigns: map[string]bool{}, fabClass: "F1",
 				meme: &h, memeNext: adopt}
 			colonies = append(colonies, nc)
 			alive[sg.to] = nc
@@ -1364,6 +1577,16 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		for _, gs := range geneSignals {
 			if gs.arrive < t {
 				t = gs.arrive
+			}
+		}
+		for _, ds := range designSignals {
+			if ds.arrive < t {
+				t = ds.arrive
+			}
+		}
+		for _, di := range designInsts {
+			if di.at < t {
+				t = di.at
 			}
 		}
 		if genesActive {
@@ -1411,9 +1634,11 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			trIdx          int
 			sigIdx         int
 			geneIdx        int
+			desIdx         int
 			isShip         bool
 			isSignal       bool
 			isGene         bool
+			isDesign       bool
 		}
 		var arrs []arrival
 		for i, s := range pending {
@@ -1429,6 +1654,11 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		for i, gs := range geneSignals {
 			if gs.arrive <= t {
 				arrs = append(arrs, arrival{from: gs.from, to: gs.to, node: gs.pkg, rank: 4, geneIdx: i, isGene: true})
+			}
+		}
+		for i, ds := range designSignals {
+			if ds.arrive <= t {
+				arrs = append(arrs, arrival{from: ds.from, to: ds.to, node: ds.pkg, rank: 5, desIdx: i, isDesign: true})
 			}
 		}
 		for i, tr := range transfers {
@@ -1456,6 +1686,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		usedTr := map[int]bool{}
 		usedSig := map[int]bool{}
 		usedGene := map[int]bool{}
+		usedDes := map[int]bool{}
 		for _, a := range arrs {
 			if a.isShip {
 				usedShip[a.shipIdx] = true
@@ -1492,6 +1723,41 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 					if !tgt.genes[gs.pkg] {
 						tgt.heldGenes[gs.pkg] = true
 					}
+				}
+			} else if a.isDesign {
+				usedDes[a.desIdx] = true
+				ds := designSignals[a.desIdx]
+				tgt := alive[ds.to]
+				if tgt == nil {
+					continue
+				}
+				radIdx := in.RadiationIndex[ds.to]
+				pCorrupt := math.Min(1.0, 0.05*radIdx)
+				if pCorrupt > 0 && corruptDrawU(in.Seed, ds.from, ds.to, ds.pkg, t) < pCorrupt {
+					emit(Event{Type: "DESIGN_RECEIVE", From: ds.from, To: ds.to,
+						Package: ds.pkg, Arrive: fptr(t), Outcome: "held-corrupt"})
+					continue
+				}
+				dp := designByID[ds.pkg]
+				if fabClassRank[tgt.fabClass] < fabClassRank[dp.RequiresFab] {
+					emit(Event{Type: "DESIGN_RECEIVE", From: ds.from, To: ds.to,
+						Package: ds.pkg, Arrive: fptr(t), Outcome: "held-no-fabricator"})
+					if !tgt.designs[ds.pkg] {
+						tgt.heldDesigns[ds.pkg] = true
+					}
+					continue
+				}
+				emit(Event{Type: "DESIGN_RECEIVE", From: ds.from, To: ds.to,
+					Package: ds.pkg, Arrive: fptr(t), Outcome: "integrated"})
+				lag := 1.0
+				if dp.FabLagYears != nil {
+					lag = *dp.FabLagYears
+				}
+				if lag == 0 {
+					integrateDesign(tgt, ds.pkg, "transmission", t)
+				} else {
+					designInsts = append(designInsts, designInst{colony: tgt.sys, pkg: ds.pkg,
+						at: round(t + lag), cause: "transmission"})
 				}
 			} else {
 				usedTr[a.trIdx] = true
@@ -1551,6 +1817,38 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				}
 			}
 			geneSignals = keep
+		}
+		if len(usedDes) > 0 {
+			var keep []designSignal
+			for i, ds := range designSignals {
+				if !usedDes[i] {
+					keep = append(keep, ds)
+				}
+			}
+			designSignals = keep
+		}
+		if designsActive && len(designInsts) > 0 {
+			var due []designInst
+			var keep []designInst
+			for _, di := range designInsts {
+				if di.at <= t {
+					due = append(due, di)
+				} else {
+					keep = append(keep, di)
+				}
+			}
+			designInsts = keep
+			sort.Slice(due, func(i, j int) bool {
+				if due[i].colony != due[j].colony {
+					return due[i].colony < due[j].colony
+				}
+				return due[i].pkg < due[j].pkg
+			})
+			for _, di := range due {
+				if c := alive[di.colony]; c != nil && !c.expired {
+					integrateDesign(c, di.pkg, di.cause, t)
+				}
+			}
 		}
 		// (1b) latent re-check + stored/held genes
 		if genesActive {
@@ -1663,6 +1961,8 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 					c.genes = map[string]bool{}
 					c.heldGenes = map[string]bool{}
 					c.storedGenes = map[string]bool{}
+					c.designs = map[string]bool{}
+					c.heldDesigns = map[string]bool{}
 					c.accrued = 0
 					c.accrLast = nil
 					c.meme = nil
@@ -1683,7 +1983,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		// (3) accrual + emergent unlocks
 		if techOn && emergentOn {
 			for _, c := range colonyOrder() {
-				if c.expired || t < c.mature {
+				if c.expired || c.designStalled || t < c.mature {
 					continue
 				}
 				base := c.mature
@@ -1773,6 +2073,17 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		sort.Strings(gs)
 		return gs
 	}
+	designsOf := func(c *colony) []string {
+		if !designsActive || len(c.designs) == 0 {
+			return nil
+		}
+		ds := make([]string, 0, len(c.designs))
+		for d := range c.designs {
+			ds = append(ds, d)
+		}
+		sort.Strings(ds)
+		return ds
+	}
 	if techOn {
 		cols := []ColonyTech{}
 		for _, c := range ordered {
@@ -1782,8 +2093,8 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			}
 			sort.Strings(ids)
 			cols = append(cols, ColonyTech{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
-				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued), Memes: memesOf(c), Genes: genesOf(c)})
-			if c.sys != origin && c.mature <= in.End {
+				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued), Memes: memesOf(c), Genes: genesOf(c), Designs: designsOf(c)})
+			if c.sys != origin && !c.designStalled && c.mature <= in.End {
 				maturedSys[c.sys] = true
 			}
 		}
@@ -1792,8 +2103,8 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		cols := []Colony{}
 		for _, c := range ordered {
 			cols = append(cols, Colony{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
-				Generation: c.gen, Memes: memesOf(c), Genes: genesOf(c)})
-			if c.sys != origin && c.mature <= in.End {
+				Generation: c.gen, Memes: memesOf(c), Genes: genesOf(c), Designs: designsOf(c)})
+			if c.sys != origin && !c.designStalled && c.mature <= in.End {
 				maturedSys[c.sys] = true
 			}
 		}
