@@ -13,26 +13,30 @@ multiple political, economic, and belief systems starting from earth
 where there's different progress on the techies in each one too —
 cultures and nations can overlap."*
 
-> **Implementation status: SLICES 1–2 LANDED (2026-12-19).**
-> Founding polities + per-polity tech (slice 1) and overlapping
-> memberships with the §3.4 turnover law (slice 2) are implemented
-> in the R24 Sol engine (`../r24/`, Go + Python oracle) behind
-> `polity_mode`: polity seats on Earth with asymmetric tech states,
-> carriage inheritance, the inter-polity diffusion gate (REFUSE
-> case 5 included, now reading live R_pol), `foundings[]`
-> declarations with membership-weighted accrual/drift, the §3.3
-> relations composition, and the §11 single-polity reduction
-> verified byte-for-byte as a gate. The §12 DOE's Arms A–B have
-> run (6 + 7 cells); Arms C–E and everything beyond — emergent
-> polities (§7), economic postures (§5), belief parameters (§8) —
-> remain designed, not implemented. See `RESULTS.md` in this
-> directory for findings, interpretations, and the full NOT_RUN
-> list. R26's implementation is a separate lane and is not disturbed
-> by this design. Where this design extends an enum or a law of a
-> landed layer (the REFUSE extensions of §9 are the main case), the
-> extension is by design here and by edit only in an implementation
-> slice — `civ.json` and `carriers.json` are not edited by this
-> workcell.
+> **Implementation status: SLICES 1–3 LANDED (2026-12-19).**
+> Founding polities + per-polity tech (slice 1), overlapping
+> memberships with the §3.4 turnover law (slice 2), and emergent
+> polities (slice 3: SCHISM / SECEDE threshold evaluation and
+> POLITY_FOUNDED with the §7 trait derivation, initial R_pol, and
+> the secession membership transfer) are implemented in the R24
+> Sol engine (`../r24/`, Go + Python oracle) behind `polity_mode`:
+> polity seats on Earth with asymmetric tech states, carriage
+> inheritance, the inter-polity diffusion gate (REFUSE case 5
+> included, now reading live R_pol), `foundings[]` declarations
+> with membership-weighted accrual/drift, the §3.3 relations
+> composition, and the §11 single-polity reduction verified
+> byte-for-byte as a gate. The §12 DOE's Arms A, B and D
+> (in-system realisation; D's belief axis NOT_RUN) have run
+> (6 + 7 + 2 cells plus a quiet control); Arms C and E and
+> everything beyond — economic postures (§5), belief parameters
+> (§8) — remain designed, not implemented. See `RESULTS.md` in
+> this directory for findings, interpretations, and the full
+> NOT_RUN list. R26's implementation is a separate lane and is not
+> disturbed by this design. Where this design extends an enum or
+> a law of a landed layer (the REFUSE extensions of §9 are the
+> main case), the extension is by design here and by edit only in
+> an implementation slice — `civ.json` and `carriers.json` are not
+> edited by this workcell.
 
 ## 0. Why this exists, and the test every system here had to pass
 

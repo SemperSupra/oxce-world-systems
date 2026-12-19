@@ -1,3 +1,226 @@
+# R27 slice 3 — results: emergent polities (Sol engine)
+
+Status: **R27_SLICE3_DOE_PASS** — Arm D (emergent polity) runs
+3 cells / 6 parity executions (Go engine `r24/cmd/sol` + independent
+Python oracle `r24/oracle.py`), every cell Go == Python on the full
+parsed ledger. `results-emergent.json` is byte-reproducible
+(regenerated and compared twice locally; CI replays and compares
+against the committed file). Harness: `doe_emergent.py` in this
+directory. Owner-authorized 2026-12-19 ("Implement R27 slice 3:
+emergent polities (secession founds a polity)"); claim and
+authority: mods-private #39 (comment 7858027972).
+
+## What was implemented (slice 3)
+
+Threshold evaluation and emergent polities in the R24 Sol engine,
+both implementations, on top of slices 1–2:
+
+- **Threshold evaluation** (design §7 over R25 §3.3, as the fifth
+  sub-step of the polity sub-step, §10 order: POLITY_FOUNDED and
+  the transfer are emitted immediately after their SECEDE). A
+  colony whose drift **difference** from its primary polity's seat
+  Δ = |D_colony − drift_offset(seat)| crosses the posture-modified
+  thresholds fires SCHISM once (≥ 0.6 + posture schism_mod, cause
+  drift; the colony's drift reference becomes itself) and SECEDE
+  once (Δ ≥ 0.75 + posture secede_mod, or Δ ≥ 0.6 with relations
+  to the parent seat ≤ −0.25 — cause drift, else relations). The
+  R25 threshold constants (0.6 / 0.75 / −0.25) and the §4 posture
+  table (tolerant / neutral / suppressive / confederal) are read
+  from the design's own values; thresholds clamp to (0, 1].
+- **POLITY_FOUNDED** (cause `secession`, §7): the seceding colony
+  becomes the seat of a new polity `pol:<colony-id>` (a re-settled
+  generation seceding again appends `#<n>`). Derivation per the §7
+  table, recorded in the polity summary's trait readout:
+  launch_authority `distributed`; secession_posture `tolerant`;
+  diffusion_policy the parent's, with `closed` degraded to
+  `guarded`; establishment `plural` (this engine holds no belief
+  variants — the `established` branch is unreachable here, see
+  NOT_RUN); membership_regime `dual`; economic_posture,
+  accrual_rate_multiplier and tier access copied from the parent;
+  drift_offset = the colony's D at secession; the founding tech
+  state is the seceding colony's own unlocked set (carriage).
+- **Membership transfer** (§3.4): the parent's weight moves in
+  full to the new polity (MEMBERSHIP_LOST + MEMBERSHIP_GAINED,
+  cause `secession`); other memberships are retained; the colony
+  becomes an origin (capability breakaway rides the same act).
+- **Initial R_pol** (§7): (new, parent) = the colony's relations
+  to its origin at secession, floored by the parent posture's
+  post-secession floor; (new, q) = the membership-weighted mean
+  of the colony's relations to q's member colonies, or 0.0.
+- **The emergent polity is a full polity thereafter**: its seat
+  accrues and researches under the derived definition (its own
+  multiplier, tier access, priority), colonies it founds carry
+  its membership, and it participates in R_pol relaxation and the
+  diffusion gate (export control included) as a peer — it is in
+  the same registries the slices 1–2 code paths read.
+- **Scenario input `drift_rate_multiplier`** (default 1.0): scales
+  the drift accrual rate and the founding transit increment. This
+  is the R25 Arm B / R27 Arm D cell parameter realised as an
+  engine input (design §12's drift axis); ×1.0 is IEEE-exact, so
+  every committed cell is untouched by its introduction. The two
+  engines reject a non-positive value; `polities.json` is not
+  edited.
+- **Trait surface completed**: scenario polities now carry the
+  remaining §4 traits (`launch_authority`, `secession_posture`,
+  `establishment`, `economic_posture`) and
+  `belief.official_package`, validated fail-closed; the posture
+  must match the §4 table. All four remain inert as parameters
+  except where slice 3 reads them (secession posture; the
+  derivation table) — their behavioural slices are unchanged.
+
+## Hard gates (all PASS, re-run at this head)
+
+- (a1) `results-polities.json` (slice 1) regenerates
+  **byte-for-byte** with the slice-3 engines.
+- (a2) `results-memberships.json` (slice 2) regenerates
+  **byte-for-byte**.
+- (b) The 36-cell R24 `results.json` regenerates **byte-for-byte**
+  (R24_DOE_PASS).
+- (c) No-secession scenarios are inert: the harness's control cell
+  (meridian, 2200, ×1) produces zero SCHISM / SECEDE /
+  POLITY_FOUNDED, and gates (a)/(b) are the byte-level form of the
+  same claim across every committed scenario.
+
+## Findings (Arm D in-system realisation)
+
+The §12 Arm D design runs on the R25 interstellar fixture at
+1000 yr with a belief axis; this slice's engine is the Sol engine,
+so the arm is realised in-system: meridian-compact founding,
+horizon 2500, the drift axis as `drift_rate_multiplier`, the
+belief axis NOT_RUN (below). Forcing, stated plainly: no scenario
+surgery beyond the horizon and the design's own drift axis — at
+×1 the longest in-system leg (Triton, founded 2110.8 with its
+isolation factor saturated) accrues across the tolerant secede
+threshold (0.65) on accrual alone inside 2500; at ×2 the same
+crossing, plus Titan's, lands by 2335. The 2200 control crosses
+nothing.
+
+1. **×1: Triton secedes at 2485.000475 and founds `pol:triton`.**
+   One SCHISM, one SECEDE (cause drift), one POLITY_FOUNDED, one
+   transfer pair; Triton's membership at horizon is
+   {pol:triton: 1.0} — no contact re-blends it (its only contact
+   neighbourhood is the outer system, whose members hold no
+   meridian weight to pull it back with). The derived readout
+   equals the §7 table exactly (harness gate D): distributed /
+   tolerant / open / plural / dual / market, multiplier 1.0,
+   drift_offset = Triton's D at the step (0.779474).
+2. **Divergence readout (the arm's headline metric).** On the one
+   shared node whose unlock falls at/after the secession:
+   radiation-shielding-scale — parent seat year **2110**
+   (emergent research), emergent seat year **2485.000475**, spread
+   **375.000475 yr**. The mechanism is carriage timing, not rates:
+   Triton was founded in 2110.8, just after the parent's 2110
+   diffusion wave, and no later send reached it, so the emergent
+   seat researches the node itself — and does so in the very step
+   it secedes (the threshold evaluation runs before accrual in
+   §10 order, so the unlock is the new polity's first research
+   act). The multiplier copies the parent's 1.0 exactly, as
+   derived; a rate-driven divergence would need differing derived
+   multipliers, which the table only produces from differing
+   parents.
+3. **×2: Titan and Triton both secede at 2335.0** (the parent
+   seat's emergent fusion-propulsion step; both crossings happened
+   in the long quiet interval before it and are detected at that
+   step — interpretation 2). Fusion-propulsion then diverges by
+   sub-year spreads only (Titan 0.000151, Triton 0.000475 — the
+   emergent seats receive the parent's same-step unlock by
+   transfer in the step they secede in; the founding act does not
+   sever the diffusion edge).
+4. **Secession is not sticky under contact (×2).** By the 2500
+   horizon both seceded colonies' memberships have re-blended to
+   {meridian-compact: 0.5, pol:<self>: 0.5} under the §3.4
+   turnover law — they sit in dense contact neighbourhoods whose
+   members still hold meridian weight, and the emergent polity's
+   own weight relaxes toward the neighbourhood mean like any
+   other. The polity, its tech line and its R_pol pairs persist;
+   only the membership weights move. The primary can even flip
+   back to the parent on the deterministic tie-break while the
+   secession stands (interpretation 5).
+5. **A drift ceiling for high-offset parents (measured in unit
+   tests).** With a parent seat at drift_offset 0.45 (the
+   fixture's kestrel), the root-scale clamp at D = 1.0 caps the
+   drift difference at 0.55 — below even the suppressive schism
+   threshold (0.65). A colony of such a parent can never secede
+   by drift in this engine, at any multiplier; only the relations
+   path (Δ ≥ 0.6 — also capped) — in fact neither path opens.
+   Whether that is a finding about the model or an artefact of
+   the shared root scale is the design's question to take up; the
+   slice records it, it does not repair it.
+
+## Interpretations recorded (slice 3)
+
+1. **Drift difference, not absolute drift.** R25's thresholds are
+   written against an origin at D = 0; Sol seats carry the
+   founding polities' drift_offsets, so the tests read
+   Δ = |D_colony − D_seat(primary)|. Single-membership colonies
+   reduce exactly to R25's reading when the seat offset is 0.
+2. **Step evaluation, no new wake candidates.** R25 wakes on
+   drift-threshold crossing times (W5); adding wake candidates
+   here would insert scheduler steps and perturb the rounding of
+   every committed cell, breaking gates (a)/(b). Thresholds are
+   therefore evaluated at the existing scheduler steps (the
+   polity sub-step runs at every step), and a crossing is
+   detected at the first step at or after it — R25 §6's own
+   step-evaluation semantics for its threshold events. Finding 3
+   shows the consequence plainly.
+3. **Cause set {drift, relations}.** The belief cause requires a
+   held belief variant (R25 §4); this engine has no belief layer,
+   so SECEDE cause `belief` is NOT_RUN here, as is the
+   establishment derivation's `established` branch (official
+   package = the colony's dominant held variant — no variants
+   exist to dominate). SCHISM likewise fires on the drift path
+   only; the two schism *readings* of §7 (within-polity vs
+   between-memberships) are readings over SCHISM / BELIEF_FORK
+   records — the within-polity reading is the SCHISM record this
+   slice emits; the between-memberships reading needs BELIEF_FORK
+   and is NOT_RUN with the belief layer.
+4. **Emergent seats are not founding seats.** The new polity's
+   seat is the seceding colony record itself (registered in the
+   seat registry, so blends, relations and the gate read it), but
+   it is not added to the founding-seats list: origin-scope
+   scheduled unlocks continue to target founding seats only, as
+   in slices 1–2.
+5. **Post-secession primary.** The colony's primary is recomputed
+   by the usual rule after the transfer (largest weight, founding
+   order tie-break); turnover may later move the primary back to
+   the parent (finding 4) without un-founding the polity — §7
+   defines no un-founding, and none is invented.
+6. **A colony that already broke away by capability** (R24 §4)
+   keeps its original origin year when it later secedes; the
+   secession adds the polity, it does not rewrite the breakaway.
+7. **`drift_rate_multiplier` placement.** The multiplier scales
+   both drift terms (accrual and the founding transit increment),
+   matching R25's single drift-rate parameter, which scales the
+   same law. It is validated > 0 in both engines.
+8. **R_pol initialisation reads live pairs only.** (new, q) uses
+   the colony's relations pairs that exist at the secession step;
+   a member colony with no pair contributes nothing (the mean is
+   over existing pairs), and q with no member pairs at all starts
+   at 0.0 — §7's "or 0.0" applied at pair granularity.
+
+## NOT_RUN (slice 3, by scope)
+
+- Arm D belief-on cells: the Sol engine carries no belief layer
+  and the R25 engine carries no polities — no landed engine can
+  run them.
+- Arm D on the R25 interstellar fixture (polities on the
+  interstellar engine); Arms C (embargo) and E (economic traits)
+  remain designed, not run, as after slice 2.
+- SECEDE / SCHISM cause `belief`; BELIEF_FORK and the
+  between-memberships schism reading; the establishment
+  derivation's `established` branch.
+- Economic postures as their own slice (§5 behavioural
+  parameters; slice 3 derives and copies the posture field only).
+- Reverse export control (home-flow REFUSE, slice-1 finding F1);
+  REFUSE case 4 (`political`); belief / official-package
+  parameters (§8) beyond loading `belief.official_package`.
+- A second-generation secession (an emergent polity's own colony
+  seceding to found `pol:` of a `pol:`) is implemented by the same
+  code path but exercised by no DOE cell — NOT_RUN as evidence.
+- Warfare (no design commissioned; §10 seam only).
+
+---
+
 # R27 slice 2 — results: overlapping memberships + weight dynamics (Sol engine)
 
 Status: **R27_SLICE2_DOE_PASS** — Arm B (overlap composition) runs

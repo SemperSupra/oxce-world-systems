@@ -319,6 +319,139 @@ func TestFoundingsValidationFailsClosed(t *testing.T) {
 	}
 }
 
+// polJSON3 is polJSON2 plus the slice-3 trait surface (diffusion
+// policy, secession posture) for the emergent-polity tests.
+func polJSON3(id, unlocked, policy, posture string, mult, drift float64) string {
+	f := func(x float64) string { return strconv.FormatFloat(x, 'g', -1, 64) }
+	return `{"id":"` + id + `","seat":"earth","drift_offset":` + f(drift) + `,` +
+		`"tech":{"unlocked":[` + unlocked + `],"tier_access":["T1","T2","T3"],` +
+		`"accrual_rate_multiplier":` + f(mult) + `,"research_priority":["spin-gravity","fusion-propulsion"]},` +
+		`"traits":{"diffusion_policy":"` + policy + `","membership_regime":"dual",` +
+		`"secession_posture":"` + posture + `","launch_authority":"federal",` +
+		`"establishment":"plural","economic_posture":"market"}}`
+}
+
+func eventsOfType(out map[string]interface{}, typ string) []map[string]interface{} {
+	var evs []map[string]interface{}
+	for _, e := range out["events"].([]interface{}) {
+		ev := e.(map[string]interface{})
+		if ev["type"] == typ {
+			evs = append(evs, ev)
+		}
+	}
+	return evs
+}
+
+// TestSecessionFoundsPolity: under a forced drift regime (scenario
+// drift_rate_multiplier 50, the R27 Arm D forcing provision), a
+// meridian-shaped colony crosses the tolerant thresholds and its
+// SECEDE founds a polity: POLITY_FOUNDED with the section 7 fields,
+// the secession membership transfer, and the derived-trait readout.
+// The unforced control (multiplier omitted) founds nothing.
+func TestSecessionFoundsPolity(t *testing.T) {
+	fx := loadFx(t)
+	pol := polJSON3("pol-p", `"reusable-heavy-lift","orbital-refuelling","isru-propellant","closed-loop-eclss","in-space-construction"`,
+		"open", "tolerant", 1.0, 0)
+	forced := `{"end_year":2150,"polity_mode":"on","drift_rate_multiplier":50,"polities":[` + pol + `]}`
+	out := runJSON(t, fx, forced)
+	founded := eventsOfType(out, "POLITY_FOUNDED")
+	if len(founded) == 0 {
+		t.Fatal("forced drift regime produced no POLITY_FOUNDED")
+	}
+	ev := founded[0]
+	body := ev["colony"].(string)
+	if ev["parent_polity"] != "pol-p" || ev["cause"] != "secession" ||
+		ev["polity"] != "pol:"+body {
+		t.Fatalf("POLITY_FOUNDED fields wrong: %v", ev)
+	}
+	secede := eventsOfType(out, "SECEDE")
+	if len(secede) == 0 || secede[0]["colony"] != body ||
+		secede[0]["cause"] != "drift" || secede[0]["new_origin"] != body {
+		t.Fatalf("SECEDE missing or malformed: %v", secede)
+	}
+	lost, gained := false, false
+	for _, e := range eventsOfType(out, "MEMBERSHIP_LOST") {
+		if e["colony"] == body && e["polity"] == "pol-p" && e["cause"] == "secession" {
+			lost = true
+		}
+	}
+	for _, e := range eventsOfType(out, "MEMBERSHIP_GAINED") {
+		if e["colony"] == body && e["polity"] == "pol:"+body &&
+			e["cause"] == "secession" && e["weight"].(float64) == 1.0 {
+			gained = true
+		}
+	}
+	if !lost || !gained {
+		t.Fatalf("secession transfer incomplete: lost=%v gained=%v", lost, gained)
+	}
+	// Derived-trait readout on the polity summary.
+	var readout map[string]interface{}
+	for _, p := range out["polities"].([]interface{}) {
+		pm := p.(map[string]interface{})
+		if pm["polity"] == "pol:"+body {
+			readout = pm
+		}
+	}
+	if readout == nil {
+		t.Fatal("emergent polity missing from the summary")
+	}
+	tr := readout["traits"].(map[string]interface{})
+	if tr["launch_authority"] != "distributed" ||
+		tr["secession_posture"] != "tolerant" ||
+		tr["diffusion_policy"] != "open" ||
+		tr["establishment"] != "plural" ||
+		tr["membership_regime"] != "dual" ||
+		tr["economic_posture"] != "market" ||
+		tr["accrual_rate_multiplier"].(float64) != 1.0 {
+		t.Fatalf("derived traits wrong: %v", tr)
+	}
+	if readout["parent_polity"] != "pol-p" || readout["seat"] != body {
+		t.Fatalf("emergent summary attribution wrong: %v", readout)
+	}
+	// Control: the same scenario unforced founds nothing by 2150.
+	control := runJSON(t, fx, `{"end_year":2150,"polity_mode":"on","polities":[`+pol+`]}`)
+	if n := len(eventsOfType(control, "POLITY_FOUNDED")); n != 0 {
+		t.Fatalf("unforced control founded %d polities", n)
+	}
+	if n := len(eventsOfType(control, "SCHISM")); n != 0 {
+		t.Fatalf("unforced control schismed %d times", n)
+	}
+}
+
+// TestSecessionClosedDerivesGuarded: the section 7 derivation
+// degrades a closed parent's diffusion policy to guarded (and the
+// new polity's regime is dual even though the parent is dual here;
+// posture of the emergent polity is tolerant by the table).
+func TestSecessionClosedDerivesGuarded(t *testing.T) {
+	fx := loadFx(t)
+	// (A low drift_offset: with the fixture's kestrel offset of 0.45
+	// the root-scale clamp at 1.0 caps the drift difference at 0.55,
+	// below even the schism threshold - see r27 RESULTS.md slice 3.)
+	pol := polJSON3("pol-k", `"reusable-heavy-lift","orbital-refuelling","isru-propellant","closed-loop-eclss","in-space-construction"`,
+		"closed", "suppressive", 0.7, 0.0)
+	out := runJSON(t, fx, `{"end_year":2200,"polity_mode":"on","drift_rate_multiplier":50,"polities":[`+pol+`]}`)
+	founded := eventsOfType(out, "POLITY_FOUNDED")
+	if len(founded) == 0 {
+		t.Fatal("closed parent produced no POLITY_FOUNDED under forced drift")
+	}
+	body := founded[0]["colony"].(string)
+	for _, p := range out["polities"].([]interface{}) {
+		pm := p.(map[string]interface{})
+		if pm["polity"] == "pol:"+body {
+			tr := pm["traits"].(map[string]interface{})
+			if tr["diffusion_policy"] != "guarded" {
+				t.Fatalf("closed parent derived diffusion %v, want guarded", tr["diffusion_policy"])
+			}
+			if tr["secession_posture"] != "tolerant" ||
+				tr["accrual_rate_multiplier"].(float64) != 0.7 {
+				t.Fatalf("derived traits wrong: %v", tr)
+			}
+			return
+		}
+	}
+	t.Fatal("emergent polity missing from the summary")
+}
+
 func TestScheduledVoidWarning(t *testing.T) {
 	fx := loadFx(t)
 	end := 2100.0
