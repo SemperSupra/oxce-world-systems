@@ -642,3 +642,64 @@ func TestTwoCarrierValidationFailsClosed(t *testing.T) {
 		}
 	}
 }
+
+func TestGeneFounderSamplingStoredCarriageAndSynthesisGate(t *testing.T) {
+	g := loadGeom(t)
+	profs := loadProfiles(t)
+	// Stored carriage on seed payload: GENE_INTEGRATE lands at mature, not arrived.
+	in := techInput(g)
+	in.Payload = "seed"
+	in.Toggles = []string{"ai-childrearing", "genome-vault-synthesis"}
+	in.SpreadMode = "two-carrier"
+	in.GenePackages = []string{"gene:rad-tol", "gene:low-g", "gene:cryo", "gene:metabolic"}
+	in.End = 2500
+	res, err := simulate(in, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(Result)
+	var sawCarry, sawIntegrate bool
+	for _, ev := range r.Events {
+		if ev.Type == "GENE_CARRY" && ev.Via == "founding" {
+			sawCarry = true
+		}
+		if ev.Type == "GENE_INTEGRATE" && ev.Cause == "carriage" {
+			sawIntegrate = true
+			for _, c := range r.Colonies.([]Colony) {
+				if c.ID == ev.Colony && *ev.At != c.Mature {
+					t.Fatalf("seed stored carriage integrated at %v, want mature %v", *ev.At, c.Mature)
+				}
+			}
+		}
+	}
+	if !sawCarry || !sawIntegrate {
+		t.Fatalf("expected GENE_CARRY and GENE_INTEGRATE: carry=%v int=%v", sawCarry, sawIntegrate)
+	}
+
+	// Synthesis gate: without genome-vault-synthesis, transmission yields held-no-synthesis.
+	tx := techInput(g)
+	tx.SpreadMode = "two-carrier"
+	tx.CarrierMode = "transmission-only"
+	tx.GenePackages = []string{"gene:rad-tol"}
+	tx.End = 2500
+	rTx, err := simulate(tx, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawHeld bool
+	for _, ev := range rTx.(Result).Events {
+		if ev.Type == "GENE_RECEIVE" && ev.Outcome == "held-no-synthesis" {
+			sawHeld = true
+		}
+	}
+	if !sawHeld {
+		t.Fatal("expected GENE_RECEIVE outcome=held-no-synthesis without genome-vault-synthesis")
+	}
+
+	// Validation: gene_packages without two-carrier fails closed.
+	bad := techInput(g)
+	bad.GenePackages = []string{"gene:rad-tol"}
+	if _, err := simulate(bad, profs); err == nil {
+		t.Fatal("gene_packages accepted in legacy mode")
+	}
+}

@@ -43,6 +43,18 @@ def capability_u(seed, to):
     z = splitmix64((seed & MASK) ^ fnv1a64(key))
     return (z >> 11) * (2.0 ** -53)
 
+def gene_draw_u(seed, frm, to, pkg, depart):
+    key = f"gene|{frm}|{to}|{pkg}|{depart:.6f}".encode("utf-8")
+    z = splitmix64((seed & MASK) ^ fnv1a64(key))
+    return (z >> 11) * (2.0 ** -53)
+
+GENE_FOUNDER_CARRY_P = {
+    "generation": 1.0,
+    "sleeper": 1.0,
+    "cyborg": 0.9,
+    "seed": 0.5,
+}
+
 def travel_time(d, prof, eff_cruise, speed_c):
     pid = prof["id"]
     if pid == "legacy-ftl":
@@ -190,6 +202,20 @@ def compute(inp, profs):
     if carrier_mode not in ("both", "transmission-only", "carriage-only"):
         raise ValueError("unknown carrier_mode: " + str(carrier_mode))
     dep_carriage = two_carrier and dep_carriage_raw and carrier_mode != "transmission-only"
+    gene_packages = list(inp.get("gene_packages") or [])
+    gene_carry_override = inp.get("gene_founder_carry_p")
+    if not two_carrier and (gene_packages or gene_carry_override is not None):
+        raise ValueError("gene_packages and gene_founder_carry_p require spread_mode two-carrier")
+    if gene_carry_override is not None:
+        gene_carry_override = float(gene_carry_override)
+        if not math.isfinite(gene_carry_override) or not (0.0 <= gene_carry_override <= 1.0):
+            raise ValueError("gene_founder_carry_p outside [0,1]")
+    gene_seen = set()
+    for gp in gene_packages:
+        if not gp or gp in gene_seen:
+            raise ValueError("invalid or duplicate gene package: " + str(gp))
+        gene_seen.add(gp)
+    genes_active = two_carrier and bool(gene_packages)
     # ---- meme layer (README section 3.6 + ship-borne carriage) ----
     meme_payload = pay.get("ledger_variant") == "meme"
     meme_package = inp.get("meme_package")
@@ -328,6 +354,8 @@ def compute(inp, profs):
     origin_col = dict(sys=origin, parent="", arrived=start, mature=start, next=start, gen=1,
                       expired=False, tech=set(toggles) if tech_on else set(), latent=set(),
                       latent_waive_mat=set(), latent_cause={},
+                      genes=set(gene_packages) if genes_active else set(),
+                      held_genes=set(), stored_genes=set(),
                       accrued=0.0, accr_last=None,
                       meme=({"package": meme_package, "variant": root_variant, "issuer": origin}
                             if meme_in_play else None),
@@ -349,6 +377,16 @@ def compute(inp, profs):
     def excluded(col, node):
         return (node == "longevity" and "mind-uploading" in col["tech"]) or \
                (node == "mind-uploading" and "longevity" in col["tech"])
+    gene_signals = []
+    def send_gene(col, pkg, t):
+        if not genes_active or carrier_mode == "carriage-only":
+            return
+        for nb in sorted(adjacency.get(col["sys"], ())):
+            tgt = alive.get(nb)
+            if tgt is None or pkg in tgt["genes"]:
+                continue
+            events.append({"type": "GENE_SEND", "from": col["sys"], "to": nb, "package": pkg, "depart": t})
+            gene_signals.append({"from": col["sys"], "to": nb, "pkg": pkg, "arrive": rnd(t + sep(col["sys"], nb))})
     def send_tech(col, node, t):
         for nb in sorted(adjacency.get(col["sys"], ())):
             tgt = alive.get(nb)
@@ -519,9 +557,28 @@ def compute(inp, profs):
             nc = dict(sys=dst, parent=src, arrived=arr, mature=mat, next=mat, gen=gen, expired=False,
                       tech=(set(srccol["tech"]) if (tech_on and (not two_carrier or carrier_mode != "transmission-only")) else set()),
                       latent=set(), latent_waive_mat=set(), latent_cause={},
+                      genes=set(), held_genes=set(), stored_genes=set(),
                       accrued=0.0, accr_last=None,
                       meme=dict(carried) if carried is not None else None,
                       meme_next=mat if carried is not None else 0.0)
+            carried_genes = []
+            if genes_active and carrier_mode != "transmission-only" and srccol["genes"]:
+                p = gene_carry_override if gene_carry_override is not None else GENE_FOUNDER_CARRY_P.get(pay["id"], 0.0)
+                if p > 0.0:
+                    pool = sorted(srccol["genes"])
+                    for g in pool:
+                        if p >= 1.0 or gene_draw_u(int(inp["scenario_seed"]), src, dst, g, dep) < p:
+                            carried_genes.append(g)
+                    events.append({"type": "GENE_CARRY", "from": src, "to": dst,
+                                   "depart": dep, "arrive": arr, "via": "founding",
+                                   "packages_carried": len(carried_genes), "packages_total": len(pool)})
+                    if pay["id"] == "seed" and mat > arr:
+                        nc["stored_genes"].update(carried_genes)
+                    else:
+                        for g in carried_genes:
+                            nc["genes"].add(g)
+                            events.append({"type": "GENE_INTEGRATE", "colony": dst, "package": g,
+                                           "at": arr, "cause": "carriage"})
             colonies.append(nc)
             alive[dst] = nc
             ever_settled.add(dst)
@@ -530,6 +587,14 @@ def compute(inp, profs):
             if tech_on:
                 for nid in sorted(nc["tech"]):
                     events.append({"type": "TECH_UNLOCK", "colony": dst, "node": nid, "cause": "inheritance", "at": arr})
+            if not (pay["id"] == "seed" and mat > arr):
+                for g in carried_genes:
+                    send_gene(nc, g, arr)
+            if genes_active and carrier_mode != "carriage-only" and srccol["genes"]:
+                for g in sorted(srccol["genes"]):
+                    if g not in nc["genes"] and g not in nc["stored_genes"]:
+                        events.append({"type": "GENE_SEND", "from": src, "to": dst, "package": g, "depart": arr})
+                        gene_signals.append({"from": src, "to": dst, "pkg": g, "arrive": rnd(arr + sep(src, dst))})
         elif outcome == "SHIP_LOST":
             events.append({"type": "SHIP_LOST", "from": src, "to": dst, "depart": dep, "arrive": arr})
             reserved.add(dst)
@@ -606,7 +671,9 @@ def compute(inp, profs):
             gen = 1 if (to not in ever_settled and to != origin) else last_gen.get(to, 0) + 1
             last_gen[to] = gen
             nc = dict(sys=to, parent=frm, arrived=arr, mature=adopt, next=adopt, gen=gen, expired=False,
-                      tech=set(), latent=set(), accrued=0.0, accr_last=None,
+                      tech=set(), latent=set(), latent_waive_mat=set(), latent_cause={},
+                      genes=set(), held_genes=set(), stored_genes=set(),
+                      accrued=0.0, accr_last=None,
                       meme=holding, meme_next=adopt)
             colonies.append(nc)
             alive[to] = nc
@@ -627,6 +694,12 @@ def compute(inp, profs):
             t = min(t, tr["arrive"])
         for sg in signals:
             t = min(t, sg["arrive"])
+        for gs in gene_signals:
+            t = min(t, gs["arrive"])
+        if genes_active:
+            for c in colonies:
+                if not c["expired"] and c["stored_genes"] and now < c["mature"] <= end and c["mature"] < t:
+                    t = c["mature"]
         if Ts is not None:
             for c in colonies:
                 if c["expired"]:
@@ -660,6 +733,9 @@ def compute(inp, profs):
             if tr["arrive"] <= t:
                 rk = 3 if tr.get("carrier") == "carriage" else 2
                 arrs.append((tr["from"], tr["to"], tr["node"], rk, "transfer", tr))
+        for gs in gene_signals:
+            if gs["arrive"] <= t:
+                arrs.append((gs["from"], gs["to"], gs["pkg"], 4, "gene", gs))
         arrs.sort(key=lambda a: (a[0], a[1], a[2], a[3]))
         for frm, to, node, rank, kind, obj in arrs:
             if kind == "ship":
@@ -673,6 +749,25 @@ def compute(inp, profs):
                                "arrive": obj["arrive"],
                                "package": obj["package"], "variant": obj["variant"]})
                 process_receive(obj)
+            elif kind == "gene":
+                gene_signals.remove(obj)
+                tgt = alive.get(to)
+                if tgt is None:
+                    continue
+                if "genome-vault-synthesis" in tgt["tech"] or (not tech_on and "genome-vault-synthesis" in toggles):
+                    events.append({"type": "GENE_RECEIVE", "from": frm, "to": to,
+                                   "package": node, "arrive": t, "outcome": "integrated"})
+                    if node not in tgt["genes"]:
+                        tgt["genes"].add(node)
+                        tgt["held_genes"].discard(node)
+                        events.append({"type": "GENE_INTEGRATE", "colony": to, "package": node,
+                                       "at": t, "cause": "transmission"})
+                        send_gene(tgt, node, t)
+                else:
+                    events.append({"type": "GENE_RECEIVE", "from": frm, "to": to,
+                                   "package": node, "arrive": t, "outcome": "held-no-synthesis"})
+                    if node not in tgt["genes"]:
+                        tgt["held_genes"].add(node)
             else:
                 transfers.remove(obj)
                 tgt = alive.get(to)
@@ -689,7 +784,19 @@ def compute(inp, profs):
                         tgt["latent_cause"][node] = "carriage"
                     elif node not in tgt["latent_cause"]:
                         tgt["latent_cause"][node] = "transfer"
-        # (1b) latent re-check
+        # (1b) latent re-check + stored/held genes
+        if genes_active:
+            for c in colony_order():
+                if not c["expired"] and t >= c["mature"] and c["stored_genes"]:
+                    sg = sorted(c["stored_genes"])
+                    c["stored_genes"] = set()
+                    for g in sg:
+                        if g not in c["genes"]:
+                            c["genes"].add(g)
+                            c["held_genes"].discard(g)
+                            events.append({"type": "GENE_INTEGRATE", "colony": c["sys"],
+                                           "package": g, "at": t, "cause": "carriage"})
+                            send_gene(c, g, t)
         if tech_on:
             changed = True
             while changed:
@@ -713,6 +820,18 @@ def compute(inp, profs):
                         cause = c["latent_cause"].get(node, "transfer") if two_carrier else "transfer"
                         gain_node(c, node, cause, t)
                         changed = True
+        if genes_active:
+            for c in colony_order():
+                if c["expired"] or not ("genome-vault-synthesis" in c["tech"] or (not tech_on and "genome-vault-synthesis" in toggles)) or not c["held_genes"]:
+                    continue
+                hg = sorted(c["held_genes"])
+                c["held_genes"] = set()
+                for g in hg:
+                    if g not in c["genes"]:
+                        c["genes"].add(g)
+                        events.append({"type": "GENE_INTEGRATE", "colony": c["sys"],
+                                       "package": g, "at": t, "cause": "transmission"})
+                        send_gene(c, g, t)
         # (2) EXPIRE
         if Ts is not None:
             for c in colony_order():
@@ -727,6 +846,9 @@ def compute(inp, profs):
                     c["latent"] = set()
                     c["latent_waive_mat"] = set()
                     c["latent_cause"] = {}
+                    c["genes"] = set()
+                    c["held_genes"] = set()
+                    c["stored_genes"] = set()
                     c["accrued"] = 0.0
                     c["accr_last"] = None
                     c["meme"] = None
@@ -777,6 +899,8 @@ def compute(inp, profs):
         d.update(tech_fields)
         if meme_in_play and c["meme"] is not None:
             d["memes"] = [dict(c["meme"])]
+        if genes_active and c["genes"]:
+            d["genes"] = sorted(c["genes"])
         return d
     if tech_on:
         out_col = [colony_out(c, {"tech_unlocked": sorted(c["tech"]),

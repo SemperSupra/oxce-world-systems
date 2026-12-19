@@ -249,3 +249,26 @@ class TestR23Meme(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 compute({**base, **bad}, PROFS)
+
+    def test_gene_stored_carriage_and_synthesis_gate(self):
+        sc = ref_input(payload_profile="seed", breakthroughs=["ai-childrearing", "genome-vault-synthesis"],
+                       spread_mode="two-carrier",
+                       gene_packages=["gene:rad-tol", "gene:low-g", "gene:cryo", "gene:metabolic"],
+                       end_year=2500)
+        r = compute(sc, PROFS)
+        self.assertTrue(any(e["type"] == "GENE_CARRY" and e["via"] == "founding" for e in r["events"]))
+        by_id = {c["id"]: c for c in r["colonies"]}
+        ints = [e for e in r["events"] if e["type"] == "GENE_INTEGRATE" and e["cause"] == "carriage"]
+        self.assertTrue(ints)
+        for e in ints:
+            self.assertEqual(e["at"], by_id[e["colony"]]["mature"])
+
+        tx = ref_input(payload_profile="generation", spread_mode="two-carrier",
+                       carrier_mode="transmission-only", gene_packages=["gene:rad-tol"],
+                       end_year=2500)
+        rt = compute(tx, PROFS)
+        self.assertTrue(any(e["type"] == "GENE_RECEIVE" and e["outcome"] == "held-no-synthesis"
+                            for e in rt["events"]))
+
+        with self.assertRaises(ValueError):
+            compute(ref_input(gene_packages=["gene:rad-tol"]), PROFS)
