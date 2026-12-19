@@ -1,0 +1,30 @@
+name: World Systems public hygiene guard
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hygiene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Self-test and scan repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 rdte/world-systems/check_public_hygiene.py --self-test
+          python3 rdte/world-systems/check_public_hygiene.py --repo-root .
+      - name: Scan PR title and body
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" > "$RUNNER_TEMP/pr_meta.txt"
+          python3 rdte/world-systems/check_public_hygiene.py --text-file "$RUNNER_TEMP/pr_meta.txt"
