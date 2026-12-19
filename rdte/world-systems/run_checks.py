@@ -87,6 +87,14 @@ def build_suites():
                 "kind": "python",
             },
         ],
+        "viewer": [
+            {
+                "name": "report_viewer_self_test",
+                "cwd": WS_DIR,
+                "cmd": [py, "report_viewer.py", "--self-test"],
+                "kind": "python",
+            },
+        ],
     }
 
 
