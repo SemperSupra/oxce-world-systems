@@ -127,6 +127,30 @@ war = [n for n in doc["not_in_scope"] if n["id"] == "warfare"]
 check(len(war) == 1 and "settled" in war[0]["statement"] and "R26" in war[0]["statement"],
       "not_in_scope warfare item missing, or does not record the settled owner direction / R26 seam")
 
+# 8. normative extension (R26 section 6): the section 6.4.2 civ.json
+# amendments — REFUSE reason_enum gains normative, BELIEF_FORK gains
+# text_version, ADOPT gains adherence — plus the normative_model
+# record and the two section 6 constants, cross-checked against the
+# design authority in r26/carriers.json.
+refuse_ev = next(e for e in doc["events"] if e["id"] == "REFUSE")
+check("normative" in refuse_ev["reason_enum"],
+      "REFUSE reason_enum missing 'normative' (R26 section 6.4.2)")
+fork_ev = next(e for e in doc["events"] if e["id"] == "BELIEF_FORK")
+check("text_version" in fork_ev["fields"],
+      "BELIEF_FORK fields missing 'text_version' (R26 section 6.3)")
+adopt_ev = next(e for e in doc["events"] if e["id"] == "ADOPT")
+check("adherence" in adopt_ev["fields"],
+      "ADOPT fields missing 'adherence' (R26 section 6.2)")
+check("normative_model" in doc, "civ.json missing the normative_model section (R26 section 6)")
+carriers_path = os.path.join(BASE, "..", "r26", "carriers.json")
+if os.path.exists(carriers_path):
+    carriers = json.load(open(carriers_path))
+    cparams = {p["id"]: p["value"] for p in carriers["parameters"]}
+    for key in ("normative_gate_threshold", "adherence_contact_step"):
+        check(doc["thresholds"].get(key) == cparams[key],
+              f"threshold {key!r} != r26/carriers.json parameter value "
+              f"({doc['thresholds'].get(key)!r} vs {cparams[key]!r})")
+
 if failures:
     print(f"FAIL ({len(failures)}):")
     for f in failures:

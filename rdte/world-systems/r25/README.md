@@ -451,8 +451,10 @@ itself the honest state), a scalar `R(a,b) ∈ [−1, +1]`:
 
 `REFUSE{colony, refused, from, at, reason}` — a colony declines something
 named, and the declined thing does not happen. `reason ∈ {relations,
-drift, belief}` is the driver that failed the test. Exactly three cases
-in R25 (a fourth needs its own design, §10):
+drift, belief, normative}` is the driver that failed the test. Exactly
+three cases in R25 proper; a fourth — the normative case — arrives with
+the R26 §6 extension (§4.1). (§10's deferred dependency-refusal is a
+separate, still-open item, not this case.)
 
 1. **Launch directive** (`refused: launch`, central topology only): the
    origin's directive to launch toward a named destination is refused
@@ -478,6 +480,20 @@ in R25 (a fourth needs its own design, §10):
    alongside §3.6's REJECTED bookkeeping — the package was understood
    and declined, which is a different ledger fact from never being
    admissible.
+4. **Normative content** (`reason: normative`, R26 §6.4 — the §4.1
+   extension): a colony holding a normative package at adherence
+   ≥ `normative_gate_threshold` declines on stated ethical grounds:
+   (a) `refused: launch` — it will not launch a seed delivery (this
+   engine's panspermia delivery class) to a biosphere the package
+   protects; the refusal is the colony's own act (`from` = the colony
+   itself), recorded once per destination while the gate binds, in
+   branching and central topologies alike — there is no directive to
+   refuse; the colony refuses its own launch; (b) `refused: adoption`
+   — it refuses adoption of any package named in the held package's
+   `forbids` list, ahead of the drift gates of case 3; (c) `refused:
+   transfer` — it refuses transfer of any tech node named in the
+   `forbids` list, ahead of the relations band of case 2, with the
+   same once-per-(node, sender) standing.
 
 ## 4. Belief via memes — no bespoke religion engine
 
@@ -537,6 +553,65 @@ content, it will have to argue for it against this paragraph.
   colony is a new transmission source for its own variant (branching
   applies to re-broadcast exactly as §3.6).
 
+### 4.1 Normative packages — the R26 §6 extension
+
+R26 §6 defines a second meme subclass — **normative packages** (laws,
+treaties, taboos, professional codes) — and assigns its civ-side
+machinery to this engine, because the two load-bearing pieces already
+live here: the fork (§4) and the refusal (§3.4). A normative package
+rides §4's machinery exactly — same carriers, same drift gates, same
+fork law — with the §6 additions below. The design authority is R26
+§6 (r26/README.md) and the carriers.json parameter block; this section
+is the civ.json `normative_model` record in prose.
+
+- **Declaration.** The scenario civ object gains `normative_packages`:
+  a list of `{id: norm:<name>, codification ∈ [0,1] (required),
+  enforcement ∈ {institutional, social, none} (required),
+  initial_adherence ∈ [0,1] (optional, default 1.0 — the origin
+  issuer's starting adherence), protects (optional list of site ids),
+  forbids (optional list of package or node ids)}`, and
+  `normative_carriers`: an optional non-empty subset of
+  {transmission, carriage} (default both). Both require civ_mode
+  `full` and fail closed on malformed declarations, mirroring the
+  belief declarations. Enforcement mode is recorded metadata in this
+  slice: §6.1 assigns it no mechanical role (its only named consumer
+  is the §6.4.3 warfare seam, unbuilt).
+- **Adherence.** Each holding carries `adherence ∈ [0,1]` — how
+  strongly the receiving culture practices the package. Adoption by
+  transmission sets **a₀ = codification** (the written part is what a
+  signal can carry; the ADOPT event gains the `adherence` field).
+  Carriage inherits the launcher's adherence at departure — practice
+  rides with practitioners (the SETTLE event gains the `normative`
+  carriage map, mirroring `belief`). A reception by a same-variant
+  holder — an in-flight signal sent before the receiver adopted —
+  steps the receiver's adherence toward the sender's departure
+  adherence by `adherence_contact_step` (0.05), never overshooting:
+  contact with practitioners moves practice. Selection never targets
+  a same-variant holder (§3.6's rule, unchanged), so the contact step
+  is exactly the in-flight case. No draws are added (§7.2 of R26).
+- **Forks.** A normative package forks exactly as §4 specifies; for
+  `codification > 0` the BELIEF_FORK event gains `text_version`, the
+  identifier of the codified text the fork revises — recorded
+  interpretation: the parent variant id, the only text identifier the
+  ledger carries. The forked holding keeps the colony's adherence.
+- **Gates (§3.4 case 4).** At adherence ≥ `normative_gate_threshold`
+  (0.5): planetary protection (the package's `protects` list binds
+  seed launches) and content refusal (the `forbids` list binds
+  adoptions and tech transfers), both as REFUSE with reason
+  `normative`.
+- **Relations.** A normative variant **is** a belief variant for
+  §3.2's belief term (§6.5 of R26): +0.2 same variant / −0.4
+  incompatible, summed over normative packages, unweighted by
+  adherence (weighting is the design's deferred §9 question).
+- **Warfare restraint** is a recorded seam only (§6.4.3 of R26): no
+  mechanics in this slice.
+
+Colony records gain a `normative` map (variant, issuer, issuer_drift,
+adherence) whenever normative packages are in play, mirroring
+`belief`. With no normative package declared, every behavior in this
+section is inert and the committed results reproduce byte-for-byte
+(the doe_normative.py hard gates).
+
 ## 5. Event vocabulary (complete civ additions)
 
 All events are ledger records in the R23 style; times are ledger years,
@@ -556,13 +631,14 @@ this design is the specification that would close it; the patterns
 | `DEPEND_LOST` | `colony, supplier, resource, at, cause ∈ {supplier-expired, no-source}` | edge breaks (§§2.5–2.6) |
 | `SCHISM` | `colony, at, cause ∈ {drift, belief}, drift` | §3.3 / §4 threshold crossing |
 | `SECEDE` | `colony, new_origin, at, cause ∈ {drift, relations, belief}` | §3.3 threshold crossing |
-| `REFUSE` | `colony, refused ∈ {launch, transfer, adoption}, from, at, reason ∈ {relations, drift, belief}` | §3.4 cases |
-| `BELIEF_FORK` | `colony, package, from_variant, to_variant, at` | §4 drift crossing |
-| `TRANSMIT/RECEIVE/ADOPT/REJECTED` (reused) | R23 §3.6 fields + `kind: belief`, `variant` on belief traffic | §4 (vocabulary is R23 §3.6 *design*; meme implementation is NOT_RUN in R23 slices 1–2) |
+| `REFUSE` | `colony, refused ∈ {launch, transfer, adoption}, from, at, reason ∈ {relations, drift, belief, normative}` | §3.4 cases (case 4: §4.1) |
+| `BELIEF_FORK` | `colony, package, from_variant, to_variant, at` (+ `text_version` on normative forks of codified packages, §4.1) | §4 drift crossing |
+| `TRANSMIT/RECEIVE/ADOPT/REJECTED` (reused) | R23 §3.6 fields + `kind: belief`, `variant` on belief traffic; `kind: normative`, `variant` on normative traffic (§4.1), whose ADOPT gains `adherence` | §4 (vocabulary is R23 §3.6 *design*; meme implementation is NOT_RUN in R23 slices 1–2) |
 
 Colony state additions (§1) make the non-event facts siftable too:
 population/capacity trajectories (a colony's P at horizon is in its
-record), drift and drift_reference, held belief variants, dependency
+record), drift and drift_reference, held belief variants, held
+normative variants with their adherence (§4.1), dependency
 edges at horizon in `relations[]`'s companion `dependencies[]` summary.
 
 **Patterns this vocabulary makes writable** (against the sifting note's

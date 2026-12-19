@@ -344,3 +344,195 @@ class TestR25Belief(unittest.TestCase):
                          and e["reason"] == "belief"])
         sol = next(c for c in out["colonies"] if c["id"] == "SOL")
         self.assertEqual(sol["belief"][PKG]["variant"], ROOTV)
+
+
+NPKG = "norm:protection"
+NROOTV = NPKG + "@SOL"
+
+def norm_input(civ_extra, **kw):
+    geom = {"schema": "synthetic.stellar-route.v1", "origin": "SOL", "objects": [
+        {"id": "SOL", "ra_deg": 0, "dec_deg": 0, "distance_ly": 0},
+        {"id": "X", "ra_deg": 0, "dec_deg": 0, "distance_ly": 10}]}
+    sc = {"geometry": geom, "branching": True, "max_leg_ly": 11, "speed_c": 2,
+          "maturation_years": 15, "launch_interval_years": 5, "start_year": 2400,
+          "end_year": 2600, "propulsion_profile": "legacy-ftl",
+          "payload_profile": "generation", "breakthroughs": [],
+          "failure_rate_per_year": 0, "civ_mode": "full",
+          "civ": dict(civ_extra)}
+    sc.update(kw)
+    return sc
+
+def protection_input(initial_adherence):
+    # SOL -> X -> G chain (SOL-G is 20 ly, past the 15 ly leg limit):
+    # only X can ever launch to G. Seed payload, modest sites.
+    geom = {"schema": "synthetic.stellar-route.v1", "origin": "SOL", "objects": [
+        {"id": "SOL", "ra_deg": 0, "dec_deg": 0, "distance_ly": 0},
+        {"id": "X", "ra_deg": 0, "dec_deg": 0, "distance_ly": 10},
+        {"id": "G", "ra_deg": 0, "dec_deg": 0, "distance_ly": 20}]}
+    decl = {"id": NPKG, "codification": 0.3, "enforcement": "institutional",
+            "initial_adherence": initial_adherence, "protects": ["G"]}
+    return {"geometry": geom, "branching": True, "max_leg_ly": 15, "speed_c": 2,
+            "maturation_years": 15, "launch_interval_years": 5, "start_year": 2400,
+            "end_year": 3400, "propulsion_profile": "legacy-ftl",
+            "payload_profile": "seed", "breakthroughs": ["ai-childrearing"],
+            "failure_rate_per_year": 0, "civ_mode": "full",
+            "civ": {"drift_rate": 0,
+                    "sites": {"X": {"capacity_class": "modest"},
+                              "G": {"capacity_class": "modest"}},
+                    "normative_packages": [decl]}}
+
+class TestR26Normative(unittest.TestCase):
+    def test_carriage_inherits_adherence(self):
+        # Carriage (default carriers): the daughter is founded holding
+        # the root variant at the launcher's adherence (here the
+        # origin's declared initial adherence 0.7), the SETTLE event
+        # records the carriage, and no transmission traffic occurs.
+        decl = {"id": NPKG, "codification": 0.3, "enforcement": "institutional",
+                "initial_adherence": 0.7}
+        out = compute(norm_input({"drift_rate": 0, "normative_packages": [decl]}), PROFS, CIV)
+        self.assertEqual(out["settled"], 1)
+        settle = next(e for e in out["events"] if e["type"] == "SETTLE")
+        self.assertEqual(settle["normative"], {NPKG: NROOTV})
+        self.assertEqual([e for e in out["events"] if e["type"] == "TRANSMIT"], [])
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertEqual(x["normative"][NPKG]["variant"], NROOTV)
+        self.assertEqual(x["normative"][NPKG]["issuer"], "SOL")
+        self.assertEqual(x["normative"][NPKG]["adherence"], 0.7)
+
+    def test_transmission_adoption_sets_a0(self):
+        # Transmission only: adoption sets a0 = codification exactly
+        # (R26 section 6.2), and the ADOPT event carries it.
+        decl = {"id": NPKG, "codification": 0.3, "enforcement": "social"}
+        out = compute(norm_input({"drift_rate": 0, "normative_packages": [decl],
+                                  "normative_carriers": ["transmission"]}), PROFS, CIV)
+        settle = next(e for e in out["events"] if e["type"] == "SETTLE")
+        self.assertNotIn("normative", settle)
+        adopts = [e for e in out["events"] if e["type"] == "ADOPT"
+                  and e.get("kind") == "normative"]
+        self.assertEqual(len(adopts), 1)
+        self.assertEqual(adopts[0]["adherence"], 0.3)
+        # At the horizon X sits one contact step above a0: SOL's
+        # second signal, sent before X adopted and arriving after,
+        # steps X's adherence toward SOL's 1.0 by adherence_contact_
+        # step (0.05) — the section 6.2 in-flight case, pinned here.
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertEqual(x["normative"][NPKG]["adherence"], 0.35)
+
+    def test_fork_text_version(self):
+        # Codified package (codification > 0): forks record
+        # text_version = the parent variant id. Uncodified package
+        # (codification 0): the field is absent.
+        decl = {"id": NPKG, "codification": 0.3, "enforcement": "institutional"}
+        out = compute(norm_input({"drift_rate": 0.02, "normative_packages": [decl]},
+                                 end_year=2500), PROFS, CIV)
+        forks = [e for e in out["events"] if e["type"] == "BELIEF_FORK"]
+        self.assertTrue(forks)
+        for f in forks:
+            self.assertEqual(f["text_version"], f["from_variant"])
+        decl0 = {"id": NPKG, "codification": 0.0, "enforcement": "none"}
+        out0 = compute(norm_input({"drift_rate": 0.02, "normative_packages": [decl0]},
+                                  end_year=2500), PROFS, CIV)
+        forks0 = [e for e in out0["events"] if e["type"] == "BELIEF_FORK"]
+        self.assertTrue(forks0)
+        for f in forks0:
+            self.assertNotIn("text_version", f)
+
+    def test_protection_gate_binds_at_threshold(self):
+        # Adherence 1.0 >= 0.5: X refuses its own seed launch to the
+        # protected system (REFUSE refused=launch, reason normative,
+        # from = X itself) and G is never settled.
+        out = compute(protection_input(1.0), PROFS, CIV)
+        self.assertEqual(out["settled"], 1)
+        ref = [e for e in out["events"] if e["type"] == "REFUSE"
+               and e.get("refused") == "launch" and e["reason"] == "normative"]
+        self.assertEqual(len(ref), 1)
+        self.assertEqual(ref[0]["colony"], "X")
+        self.assertEqual(ref[0]["from"], "X")
+        self.assertNotIn("G", {c["id"] for c in out["colonies"]})
+
+    def test_protection_gate_open_below_threshold(self):
+        # Adherence 0.4 < 0.5: the gate never binds; G is settled and
+        # no normative launch refusal is emitted.
+        out = compute(protection_input(0.4), PROFS, CIV)
+        self.assertEqual(out["settled"], 2)
+        self.assertIn("G", {c["id"] for c in out["colonies"]})
+        ref = [e for e in out["events"] if e["type"] == "REFUSE"
+               and e["reason"] == "normative"]
+        self.assertEqual(ref, [])
+
+    def test_forbids_adoption(self):
+        # X carries norm:guard at adherence 1.0 forbidding
+        # belief:aurora; belief traffic is transmission-only, so X's
+        # adoption is refused on normative grounds (REFUSE reason
+        # normative + REJECTED gate normative-forbidden), ahead of
+        # the drift gates.
+        civ = {"drift_rate": 0, "belief_packages": [PKG],
+               "belief_carriers": ["transmission"],
+               "normative_packages": [{"id": "norm:guard", "codification": 0.5,
+                                       "enforcement": "institutional",
+                                       "forbids": [PKG]}]}
+        out = compute(norm_input(civ), PROFS, CIV)
+        ref = [e for e in out["events"] if e["type"] == "REFUSE"
+               and e.get("refused") == "adoption"]
+        self.assertEqual(len(ref), 1)
+        self.assertEqual(ref[0]["reason"], "normative")
+        self.assertEqual(ref[0]["colony"], "X")
+        gates = [e["gate"] for e in out["events"] if e["type"] == "REJECTED"]
+        self.assertIn("normative-forbidden", gates)
+        self.assertEqual([e for e in out["events"] if e["type"] == "ADOPT"], [])
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertEqual(x["belief"], {})
+
+    def test_forbids_transfer(self):
+        # X carries norm:guard forbidding a tech node; the node's
+        # transfer from SOL is refused (REFUSE refused=transfer,
+        # reason normative) and X never unlocks it.
+        node = "closed-loop-ecosystem"
+        civ = {"drift_rate": 0,
+               "normative_packages": [{"id": "norm:guard", "codification": 0.5,
+                                       "enforcement": "social",
+                                       "forbids": [node]}]}
+        out = compute(norm_input(civ, tech_mode="scheduled",
+                                 scheduled_unlocks=[{"node": node, "year": 2450,
+                                                     "scope": "origin"}],
+                                 tech_tiers_enabled=["T1", "T2"]), PROFS, CIV)
+        ref = [e for e in out["events"] if e["type"] == "REFUSE"
+               and e.get("refused") == "transfer"]
+        self.assertEqual(len(ref), 1)
+        self.assertEqual(ref[0]["reason"], "normative")
+        x = next(c for c in out["colonies"] if c["id"] == "X")
+        self.assertNotIn(node, x["tech_unlocked"])
+
+    def test_normative_validation(self):
+        decl = {"id": NPKG, "codification": 0.3, "enforcement": "institutional"}
+        with self.assertRaisesRegex(ValueError, "require civ_mode full"):
+            compute(norm_input({"normative_packages": [decl]}, civ_mode="resources"),
+                    PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "invalid normative package id"):
+            compute(norm_input({"normative_packages": [
+                {"id": "belief:x", "codification": 0.3, "enforcement": "social"}]}),
+                PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "invalid codification"):
+            compute(norm_input({"normative_packages": [
+                {"id": NPKG, "enforcement": "social"}]}), PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "invalid codification"):
+            compute(norm_input({"normative_packages": [
+                {"id": NPKG, "codification": 1.5, "enforcement": "social"}]}),
+                PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "invalid enforcement"):
+            compute(norm_input({"normative_packages": [
+                {"id": NPKG, "codification": 0.3, "enforcement": "strict"}]}),
+                PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "invalid initial_adherence"):
+            compute(norm_input({"normative_packages": [
+                {"id": NPKG, "codification": 0.3, "enforcement": "social",
+                 "initial_adherence": 2}]}), PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "invalid protects"):
+            compute(norm_input({"normative_packages": [
+                {"id": NPKG, "codification": 0.3, "enforcement": "social",
+                 "protects": ["ZZ"]}]}), PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "no normative_packages in play"):
+            compute(norm_input({"normative_carriers": ["transmission"]}), PROFS, CIV)
+        with self.assertRaisesRegex(ValueError, "unknown normative carrier"):
+            compute(norm_input({"normative_packages": [decl],
+                                "normative_carriers": ["pigeon"]}), PROFS, CIV)

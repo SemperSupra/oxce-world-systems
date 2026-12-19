@@ -325,3 +325,172 @@ package, `belief:aurora`, with retention defaults and both carriers.
     generalization of the meme slice's scalar meme_package /
     meme_variant fields; colony output `belief` records {variant,
     issuer, issuer_drift} per package (§1).
+
+## Normative arm (R26 §6) — slice-4 extension results
+
+Status: **R25_DOE_NORMATIVE_PASS** — 2 cells / 4 parity executions,
+Go == Python on every cell, `results-normative.json`
+byte-reproducible across repeated runs. Implemented: R26 §6 entire —
+normative packages as the second meme subclass (`kind: normative`)
+in this engine: declarations with codification / enforcement /
+initial adherence / protects / forbids, the §6.2 adherence state
+(transmission adoption at a₀ = codification, carriage inheritance,
+the in-flight contact step), §6.3 forks with `text_version`, the
+§6.4 gates (planetary protection; REFUSE reason `normative` over
+§5's refused set {launch, transfer, adoption}), and the §6.5
+relations reading. The §6.4.3 warfare restraint is a recorded seam
+only — no mechanics, as designed. civ.json is amended exactly as
+§6.4.2 lists (REFUSE `reason_enum` += `normative`, BELIEF_FORK
+fields += `text_version`, ADOPT fields += `adherence`) plus the
+`normative_model` record and the two §6 constants in `thresholds`,
+cross-checked against r26/carriers.json by validate_civ.py check 8.
+No `r23/` or `r26/` engine files were touched, so slices 1–3 are
+unaffected by construction (and verified by regeneration, below).
+
+### Placement (recorded)
+
+§6's machinery touches two engines: the meme substrate lives in the
+r23 engine (where R26 slices 1–3 landed), but §6.4.2's REFUSE
+amendment names this workcell's civ.json, and BELIEF_FORK is this
+engine's event. The slice is therefore implemented here, in the civ
+engine, where the belief machinery §6 extends already runs with
+byte-identical ledgers; the r23 engine's committed results are
+untouched and regenerate byte-for-byte (gate (c) below). The
+knowledge/gene/machine carriers of slices 1–3 remain r23-side; a
+future unification of the two meme substrates is a design question,
+not a slice-4 question.
+
+### Hard gates (PASS)
+
+- Gate (a): civ off reproduces the R23 slice-2 `results-v2.json`
+  byte-for-byte — re-run inside `doe.py` on every DOE invocation
+  (29 cells, R23_DOE_V2_PASS).
+- Gate (b): `doe_normative.py` first re-runs `doe.py` and
+  `doe_belief.py` and requires both outputs to equal the committed
+  `results.json` (18 cells) and `results-belief.json` (4 cells)
+  **byte-for-byte** with the normative machinery in place. No
+  normative package declared ⇒ the machinery is inert.
+- Gate (c): the R26 slices 1–3 DOEs regenerate byte-for-byte
+  (`doe_carriers.py` 7 cells, `doe_genes.py` 28 cells,
+  `doe_designs.py` 4 cells, all PASS against the r23 binary).
+
+### DOE design (design §8 Arm E)
+
+2 cells on a seed-payload scenario built for the §8 contrast: the
+r16 geometry, branching, legacy-ftl at speed_c 2, emergent [T1,T2],
+civ full with drift 0.002, every non-origin system `modest`
+(K = 10000, so seed daughters clear the industry/launch gates), one
+package — `norm:protection`, codification 0.3, enforcement
+institutional, initial adherence 1.0, protecting **G**, the one
+system reachable only from intermediate colonies (A at 21 ly, B at
+11 ly; the origin is 31 ly away, past the 25 ly leg limit). Cells
+differ only in the carrier mix: carriage-only vs transmission-only.
+
+### Findings
+
+- **The §8 contrast materializes exactly.** E-carriage: G is never
+  settled (settled 6). A and B each refuse their own seed launch to
+  G — REFUSE (launch, normative) 2, `from` = the refusing colony
+  itself — because carriage founded them at adherence 1.0, at the
+  gate threshold. E-transmission: G **is** settled (settled 7);
+  REFUSE (launch, normative) is a measured zero, because no adopter
+  ever reaches the threshold (below).
+- **Carriage moves practice at full strength; transmission moves
+  text at codification strength.** E-carriage adherence at horizon:
+  1.0 at all 7 colonies; ADOPT events 0 and TRANSMIT (normative) 0
+  — measured zeros: with carriage the only carrier, practice arrives
+  by ship or not at all. E-transmission: 6 ADOPTs, every one at
+  adherence exactly 0.3 = codification (the a₀ rule, no exceptions).
+- **The contact step is visible in the ledger.** E-transmission
+  adherence at horizon: A, C, D, E, F at 0.35 and B at 0.40 — a₀
+  plus whole 0.05 steps (one in-flight duplicate for most adopters,
+  two for B, whose extra step is the second signal that was already
+  in flight when it adopted). 829 TRANSMIT/RECEIVE pairs carry the
+  traffic; the step count is read off the final state, not fitted.
+  Even fully stepped, adopters stay below the 0.5 gate — the design's
+  point: a text alone, however often re-read, does not bind like a
+  practiced norm does.
+- **Forks carry the paper trail.** BELIEF_FORK 12 (carriage) / 6
+  (transmission), every one with `text_version` = the parent variant
+  id (codification 0.3 > 0). In E-carriage the second-generation
+  forks record `text_version` values like `norm:protection@A` — the
+  fork of a fork cites the local text it revises. Adherence survives
+  forking unchanged (carriage cell: 1.0 everywhere after two fork
+  generations).
+- **Normative variants refuse like belief variants.** E-transmission
+  REFUSE (adoption, belief) 8: after forks, colonies holding
+  incompatible normative variants refuse each other's broadcasts past
+  belief_tolerance (§3.4 case 3a over the normative holdings) — the
+  §6.5 reading (a normative variant *is* a belief variant) exercised
+  in the refusal path as well as the relations term.
+- **The forbids paths are unit-probed, not DOE'd.** The Arm E
+  package declares no `forbids` list, so the adoption/transfer
+  content refusals are covered by constructed probes instead
+  (`test_oracle.py::TestR26Normative`, mirrored in Go): a held
+  `norm:guard` at adherence 1.0 forbidding `belief:aurora` produces
+  REFUSE (adoption, normative) + REJECTED gate `normative-forbidden`
+  and zero ADOPTs; forbidding a tech node produces REFUSE
+  (transfer, normative) and the node never unlocks at the receiver.
+
+### Interpretations (normative arm)
+
+1. **Placement**: the whole §6 slice lives in the civ engine (see
+   Placement above); scenario inputs are declared under the civ
+   object (`civ.normative_packages`, `civ.normative_carriers`),
+   following the belief-arm pattern (interpretation 1 there), and
+   require civ_mode `full`.
+2. **The contact step is a receive-side rule for in-flight signals.**
+   §3.6 selection never targets a same-variant holder, so §6.2's
+   "received transmission" step can only fire for a signal sent
+   before the receiver adopted (or forked into) the sender's
+   variant. The step target is the sender's adherence **at
+   departure**, snapshotted on the signal — the transmission
+   embodies the sender's practice as it was when sent.
+3. **`text_version` = the parent variant id.** §6.3 names the field
+   "the identifier of the codified text" without minting a separate
+   text registry; the parent variant id is the only text identifier
+   the ledger carries, and a fork's text is a revision of exactly
+   that text.
+4. **Planetary protection binds `seed` launches** — this engine's
+   only panspermia delivery class (§6.4.1's "delivery (seed ships,
+   panspermia packages)"). The gate is evaluated at launch
+   selection, ahead of the population/stock gates, for any candidate
+   whose destination is protected; the REFUSE is recorded once per
+   (colony, destination) while the gate binds, and the marker clears
+   if the gate stops applying (adherence below threshold or variant
+   lost), mirroring the §3.4 case 1 flag lifecycle.
+5. **The issuer's starting adherence is declared**
+   (`initial_adherence`, default 1.0): §6.2's carriage rule reads a
+   parent's adherence "at departure", and the origin is every root
+   variant's first parent; the declaration supplies it rather than
+   inventing a second constant.
+6. **Forbids is checked ahead of the drift and relations gates** in
+   both receive paths: a content refusal is a property of the
+   receiver's commitments, not of the geometry — and it applies to
+   normative adoptions through the same test as belief adoptions
+   and tech transfers (one `norm_forbids` rule, three call sites).
+   Standing mirrors the joined refusals: once per (package, sender)
+   pair for adoptions (the belief pair rule), once per (node,
+   sender) for transfers (the §3.4 case 2 rule).
+7. **Enforcement mode is recorded, not mechanized.** §6.1 declares
+   it; no §6 rule reads it. Its only named consumer is the §6.4.3
+   warfare seam. Declarations fail closed without it (it is part of
+   the declared package shape), but no behavior branches on it.
+8. New REJECTED gate string for normative traffic:
+   `normative-forbidden` (§6.4 content refusal); the drift gates
+   reuse the belief arm's `retention-ceiling` / `belief-tolerance` /
+   `belief-incompatible` unchanged. Normative TRANSMIT/RECEIVE/
+   ADOPT/REJECTED events carry `kind: "normative"`; SETTLE gains a
+   `normative` carriage map mirroring `belief`; colony output gains
+   `normative` records {variant, issuer, issuer_drift, adherence}.
+
+### NOT_RUN (normative arm)
+
+- Adherence-weighted relations (§6.5's deferred weighting question,
+  R26 §9): the term is unweighted, as designed for this slice.
+- Encounters between a normative package and R27 polities (per-polity
+  adherence, posture interactions): the Sol engine carries no
+  normative machinery; unifying the two engines' meme substrates is
+  undesigned.
+- Viewer/chronicle integration of `results-normative.json`:
+  NOT_RUN, as for the other arms.

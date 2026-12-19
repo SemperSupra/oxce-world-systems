@@ -76,6 +76,23 @@ type CivScenario struct {
 	Sites          map[string]CivSite `json:"sites"`
 	BeliefPackages []string           `json:"belief_packages"`
 	BeliefCarriers []string           `json:"belief_carriers"`
+	// R26 section 6 normative declarations (normative_model in
+	// civ.json): richer than belief declarations — a package carries
+	// codification / enforcement and the section 6.4 gate lists.
+	NormativePackages []NormDecl `json:"normative_packages"`
+	NormativeCarriers []string   `json:"normative_carriers"`
+}
+
+// NormDecl: one declared normative package (R26 section 6.1).
+// Codification is required (pointer: absence is a validation error);
+// InitialAdherence defaults to 1.0 when absent.
+type NormDecl struct {
+	ID               string   `json:"id"`
+	Codification     *float64 `json:"codification"`
+	Enforcement      string   `json:"enforcement"`
+	InitialAdherence *float64 `json:"initial_adherence"`
+	Protects         []string `json:"protects"`
+	Forbids          []string `json:"forbids"`
 }
 type CivSite struct {
 	CapacityClass  *string            `json:"capacity_class"`
@@ -197,6 +214,12 @@ type Event struct {
 	FromVariant string            `json:"from_variant,omitempty"`
 	ToVariant   string            `json:"to_variant,omitempty"`
 	Belief      map[string]string `json:"belief,omitempty"`
+	// R26 section 6 fields: BELIEF_FORK gains text_version for a
+	// codified package (section 6.3); ADOPT gains adherence = a0
+	// (section 6.2); SETTLE carries the normative carriage map.
+	TextVersion string            `json:"text_version,omitempty"`
+	Adherence   *float64          `json:"adherence,omitempty"`
+	Normative   map[string]string `json:"normative,omitempty"`
 }
 type Result struct {
 	Schema    string      `json:"schema"`
@@ -226,6 +249,19 @@ type BeliefOut struct {
 // belief-on colony holding nothing still emits "belief": {}.
 type BeliefMap map[string]BeliefOut
 
+// NormOut: one held normative variant in a colony record (R26
+// section 6.2): the belief record plus the adherence state.
+type NormOut struct {
+	Variant     string  `json:"variant"`
+	Issuer      string  `json:"issuer"`
+	IssuerDrift float64 `json:"issuer_drift"`
+	Adherence   float64 `json:"adherence"`
+}
+
+// NormMap: per-package normative holdings (pointer-held like
+// BeliefMap).
+type NormMap map[string]NormOut
+
 type ColonyCiv struct {
 	ID         string     `json:"id"`
 	Parent     string     `json:"parent"`
@@ -239,6 +275,7 @@ type ColonyCiv struct {
 	DriftRef   string     `json:"drift_reference,omitempty"`
 	OriginID   string     `json:"origin_id,omitempty"`
 	Belief     *BeliefMap `json:"belief,omitempty"`
+	Normative  *NormMap   `json:"normative,omitempty"`
 }
 type ColonyCivTech struct {
 	ID              string     `json:"id"`
@@ -255,6 +292,7 @@ type ColonyCivTech struct {
 	DriftRef        string     `json:"drift_reference,omitempty"`
 	OriginID        string     `json:"origin_id,omitempty"`
 	Belief          *BeliefMap `json:"belief,omitempty"`
+	Normative       *NormMap   `json:"normative,omitempty"`
 }
 type Dep struct {
 	Colony   string `json:"colony"`
@@ -334,6 +372,11 @@ type civParams struct {
 	thBeliefSchism float64
 	thBeliefTol    float64
 	thRetention    float64
+	// R26 section 6 constants (carriers.json parameters, mirrored in
+	// civ.json thresholds): the section 6.4 gate threshold and the
+	// section 6.2 contact step.
+	thNormGate    float64
+	adherenceStep float64
 }
 
 type civFile struct {
@@ -374,15 +417,17 @@ type civFile struct {
 		Rate float64 `json:"relations_rate_per_year"`
 	} `json:"relations_model"`
 	Thresholds struct {
-		Schism         float64 `json:"schism"`
-		Secede         float64 `json:"secede"`
-		SecedeRel      float64 `json:"secede_relations"`
-		RefLaunch      float64 `json:"refuse_launch_relations"`
-		RefTrans       float64 `json:"refuse_transfer_relations"`
-		Diffusion      float64 `json:"diffusion_tolerance"`
-		BeliefSchism   float64 `json:"belief_schism"`
-		BeliefTol      float64 `json:"belief_tolerance"`
-		RetentionDrift float64 `json:"retention_drift_limit"`
+		Schism         float64  `json:"schism"`
+		Secede         float64  `json:"secede"`
+		SecedeRel      float64  `json:"secede_relations"`
+		RefLaunch      float64  `json:"refuse_launch_relations"`
+		RefTrans       float64  `json:"refuse_transfer_relations"`
+		Diffusion      float64  `json:"diffusion_tolerance"`
+		BeliefSchism   float64  `json:"belief_schism"`
+		BeliefTol      float64  `json:"belief_tolerance"`
+		RetentionDrift float64  `json:"retention_drift_limit"`
+		NormGate       *float64 `json:"normative_gate_threshold"`
+		AdherenceStep  *float64 `json:"adherence_contact_step"`
 	} `json:"thresholds"`
 }
 
@@ -429,6 +474,17 @@ func (f *civFile) params() civParams {
 	cp.thBeliefSchism = f.Thresholds.BeliefSchism
 	cp.thBeliefTol = f.Thresholds.BeliefTol
 	cp.thRetention = f.Thresholds.RetentionDrift
+	// R26 section 6 constants default to the carriers.json values
+	// when the civ file does not restate them (the oracle's .get
+	// defaults).
+	cp.thNormGate = 0.5
+	if f.Thresholds.NormGate != nil {
+		cp.thNormGate = *f.Thresholds.NormGate
+	}
+	cp.adherenceStep = 0.05
+	if f.Thresholds.AdherenceStep != nil {
+		cp.adherenceStep = *f.Thresholds.AdherenceStep
+	}
 	return cp
 }
 
@@ -472,6 +528,8 @@ func defaultCivParams() civParams {
 		thBeliefSchism: 0.4,
 		thBeliefTol:    0.5,
 		thRetention:    0.8,
+		thNormGate:     0.5,
+		adherenceStep:  0.05,
 	}
 }
 func round(x float64) float64 { return math.Round(x*1e6) / 1e6 }
@@ -700,11 +758,17 @@ type colony struct {
 	driftRef            string
 	schismed, seceded   bool
 	// R25 section 4 belief state (unused unless belief is in play).
-	schismCause         string
-	schismAt            *float64
-	belief              map[string]beliefHolding
-	beliefNext          map[string]float64
-	beliefForks         map[string]int
+	schismCause string
+	schismAt    *float64
+	belief      map[string]beliefHolding
+	beliefNext  map[string]float64
+	beliefForks map[string]int
+	// R26 section 6 normative state (unused unless normative
+	// packages are in play): the belief record plus adherence.
+	norm                map[string]normHolding
+	normNext            map[string]float64
+	normForks           map[string]int
+	normRefusedLaunches map[string]bool
 	originID, originVia string
 	lineage             []string
 	lastLaunch          *lastLaunch
@@ -740,6 +804,41 @@ type beliefSignal struct {
 	issuer      string
 	issuerDrift float64
 	sender      *colony
+}
+
+// normHolding: one held variant of a normative package (R26
+// section 6.2): the belief record plus the colony's adherence.
+type normHolding struct {
+	variant     string
+	issuer      string
+	issuerDrift float64
+	adherence   float64
+}
+
+// normDeclRun: a validated normative package declaration (R26
+// section 6.1) with its section 6.4 gate lists as sets.
+type normDeclRun struct {
+	id               string
+	codification     float64
+	enforcement      string
+	initialAdherence float64
+	protects         map[string]bool
+	forbids          map[string]bool
+}
+
+// normSignal: an in-flight normative transmission (R26 section 6):
+// the belief signal plus the sender's adherence at departure (the
+// section 6.2 contact step reads the departure snapshot).
+type normSignal struct {
+	from, to        string
+	depart          float64
+	arrive          float64
+	pkg             string
+	variant         string
+	issuer          string
+	issuerDrift     float64
+	senderAdherence float64
+	sender          *colony
 }
 
 type beliefKey struct{ pkg, from, to string }
@@ -986,6 +1085,10 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 	var beliefPkgs []string
 	beliefCarriers := map[string]bool{"transmission": true, "carriage": true}
 	receiverCap := 1.0
+	normOn := false
+	var normPkgs []normDeclRun
+	normByID := map[string]*normDeclRun{}
+	normCarriers := map[string]bool{"transmission": true, "carriage": true}
 	if civOn {
 		if in.Civ != nil && in.Civ.BeliefPackages != nil {
 			if !civFull {
@@ -1023,6 +1126,70 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			}
 			receiverCap = *in.ReceiverCap
 		}
+		// ---- normative declaration validation (R26 section 6.1) ----
+		if in.Civ != nil && in.Civ.NormativePackages != nil {
+			if !civFull {
+				return nil, fmt.Errorf("normative_packages require civ_mode full (R26 section 6)")
+			}
+			for _, decl := range in.Civ.NormativePackages {
+				pid := decl.ID
+				if !strings.HasPrefix(pid, "norm:") || len(pid) <= len("norm:") ||
+					len(pid) > 64 || normByID[pid] != nil {
+					return nil, fmt.Errorf("invalid normative package id: %s", pid)
+				}
+				if decl.Codification == nil || !valid(*decl.Codification) ||
+					*decl.Codification < 0 || *decl.Codification > 1 {
+					return nil, fmt.Errorf("invalid codification for normative package %s", pid)
+				}
+				if decl.Enforcement != "institutional" && decl.Enforcement != "social" &&
+					decl.Enforcement != "none" {
+					return nil, fmt.Errorf("invalid enforcement for normative package %s", pid)
+				}
+				ia := 1.0
+				if decl.InitialAdherence != nil {
+					if !valid(*decl.InitialAdherence) || *decl.InitialAdherence < 0 ||
+						*decl.InitialAdherence > 1 {
+						return nil, fmt.Errorf("invalid initial_adherence for normative package %s", pid)
+					}
+					ia = *decl.InitialAdherence
+				}
+				protects := map[string]bool{}
+				for _, s := range decl.Protects {
+					if _, ok := sites[s]; !ok {
+						return nil, fmt.Errorf("invalid protects for normative package %s", pid)
+					}
+					protects[s] = true
+				}
+				forbids := map[string]bool{}
+				for _, s := range decl.Forbids {
+					if s == "" || len(s) > 64 {
+						return nil, fmt.Errorf("invalid forbids for normative package %s", pid)
+					}
+					forbids[s] = true
+				}
+				nd := normDeclRun{id: pid, codification: *decl.Codification,
+					enforcement: decl.Enforcement, initialAdherence: ia,
+					protects: protects, forbids: forbids}
+				normPkgs = append(normPkgs, nd)
+				normByID[pid] = &normPkgs[len(normPkgs)-1]
+			}
+		}
+		if in.Civ != nil && in.Civ.NormativeCarriers != nil {
+			if len(normPkgs) == 0 {
+				return nil, fmt.Errorf("normative_carriers declared but no normative_packages in play")
+			}
+			if len(in.Civ.NormativeCarriers) == 0 {
+				return nil, fmt.Errorf("normative_carriers must be a non-empty subset of [transmission, carriage]")
+			}
+			normCarriers = map[string]bool{}
+			for _, cname := range in.Civ.NormativeCarriers {
+				if cname != "transmission" && cname != "carriage" {
+					return nil, fmt.Errorf("unknown normative carrier: %s", cname)
+				}
+				normCarriers[cname] = true
+			}
+		}
+		normOn = civFull && len(normPkgs) > 0
 	}
 	if techOn && schedOn {
 		for _, se := range in.Scheduled {
@@ -1129,6 +1296,7 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		originCol.edges = map[string]string{}
 		originCol.refusedTransfers = map[refKey]bool{}
 		originCol.refusedLaunches = map[string]bool{}
+		originCol.normRefusedLaunches = map[string]bool{}
 		if !popFree {
 			v := originCol.K
 			originCol.pop = &v
@@ -1148,6 +1316,21 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				originCol.belief[pkg] = beliefHolding{variant: pkg + "@" + origin, issuer: origin, issuerDrift: 0}
 				originCol.beliefNext[pkg] = in.Start
 				originCol.beliefForks[pkg] = 0
+			}
+		}
+		if normOn {
+			// The origin holds each declared normative package's
+			// root variant from the start, at its declared initial
+			// adherence (R26 section 6.2).
+			originCol.norm = map[string]normHolding{}
+			originCol.normNext = map[string]float64{}
+			originCol.normForks = map[string]int{}
+			for i := range normPkgs {
+				decl := &normPkgs[i]
+				originCol.norm[decl.id] = normHolding{variant: decl.id + "@" + origin,
+					issuer: origin, issuerDrift: 0, adherence: decl.initialAdherence}
+				originCol.normNext[decl.id] = in.Start
+				originCol.normForks[decl.id] = 0
 			}
 		}
 	}
@@ -1416,6 +1599,10 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		// as in the oracle).
 		c.belief = map[string]beliefHolding{}
 		c.beliefNext = map[string]float64{}
+		// Normative holdings die with the colony too (R26 section 6
+		// rides the belief lifecycle).
+		c.norm = map[string]normHolding{}
+		c.normNext = map[string]float64{}
 	}
 	legCost := func(from, to string) float64 {
 		return round(100 * dist(sites[from], sites[to]) / 11)
@@ -1553,6 +1740,33 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				}
 			}
 		}
+		if normOn {
+			// R26 section 6.5: a normative variant IS a belief
+			// variant for relations purposes — the same unweighted
+			// term, summed over normative packages.
+			seen := map[string]bool{}
+			var pkgs []string
+			for pkg := range a.norm {
+				seen[pkg] = true
+				pkgs = append(pkgs, pkg)
+			}
+			for pkg := range b.norm {
+				if !seen[pkg] {
+					pkgs = append(pkgs, pkg)
+				}
+			}
+			for _, pkg := range pkgs {
+				ha, oka := a.norm[pkg]
+				hb, okb := b.norm[pkg]
+				if oka && okb {
+					if ha.variant == hb.variant {
+						beliefTerm += 0.2
+					} else {
+						beliefTerm -= 0.4
+					}
+				}
+			}
+		}
 		return clampf(0.8-1.6*diff-comp+kin+beliefTerm, -1, 1)
 	}
 	// civCandidates: sorted candidate list (civOn path only, PINS section 7).
@@ -1619,6 +1833,7 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		nc.edges = map[string]string{}
 		nc.refusedTransfers = map[refKey]bool{}
 		nc.refusedLaunches = map[string]bool{}
+		nc.normRefusedLaunches = map[string]bool{}
 		if !popFree && effP0 != nil {
 			v := *effP0
 			nc.pop = &v
@@ -1635,6 +1850,26 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			nc.beliefNext = map[string]float64{}
 			nc.beliefForks = map[string]int{}
 		}
+		if normOn {
+			nc.norm = map[string]normHolding{}
+			nc.normNext = map[string]float64{}
+			nc.normForks = map[string]int{}
+		}
+	}
+	// R26 section 6.4 gate test, shared by every receive path: does
+	// the receiving colony hold a normative package at or above the
+	// gate threshold whose declaration forbids this item (a package
+	// id for adoptions, a node id for tech transfers)?
+	normForbids := func(tgt *colony, item string) bool {
+		if !normOn {
+			return false
+		}
+		for qpkg, qh := range tgt.norm {
+			if qh.adherence >= cfg.thNormGate && normByID[qpkg].forbids[item] {
+				return true
+			}
+		}
+		return false
 	}
 	// ---- belief transmission machinery (design section 4, over the
 	// R23 section 3.6 semantics): TRANSMIT at exactly c, RECEIVE at
@@ -1765,6 +2000,13 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			}
 			return
 		}
+		// R26 section 6.4: a held normative package whose content
+		// forbids this package refuses its adoption on stated
+		// ethical grounds, ahead of the drift gates.
+		if normForbids(tgt, pkg) {
+			refused("normative", "normative-forbidden")
+			return
+		}
 		// Section 4 transplant ceiling (gap to the variant's issuer),
 		// then section 3.4 case 3b (gap to the sender).
 		if math.Abs(tgt.drift-sg.issuerDrift) >= cfg.thRetention {
@@ -1795,6 +2037,182 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		tgt.beliefNext[pkg] = adopt
 		if _, ok := tgt.beliefForks[pkg]; !ok {
 			tgt.beliefForks[pkg] = 0
+		}
+	}
+	// ---- normative transmission machinery (R26 section 6): the
+	// section 3.6 carrier semantics unchanged — same selection rule
+	// (a holder of the same variant is never a target), same drift
+	// gates, same capability admission — with the section 6.2
+	// adherence state on top: adoption by transmission sets
+	// a0 = codification; a reception by a same-variant holder (an
+	// in-flight signal sent before the receiver adopted) steps the
+	// receiver's adherence toward the sender's departure adherence
+	// by adherence_contact_step, never overshooting. No draws are
+	// added (section 7.2).
+	var normSignals []normSignal
+	normRejected := map[beliefKey]bool{}
+	bestNormTransmit := func() *beliefOption {
+		if !normOn || !normCarriers["transmission"] {
+			return nil
+		}
+		var best *beliefOption
+		for _, c := range colonies {
+			if c.expired || len(c.norm) == 0 {
+				continue
+			}
+			if !in.Branching && c.sys != origin {
+				continue
+			}
+			pkgs := make([]string, 0, len(c.norm))
+			for pkg := range c.norm {
+				pkgs = append(pkgs, pkg)
+			}
+			sort.Strings(pkgs)
+			for _, pkg := range pkgs {
+				dep, ok := c.normNext[pkg]
+				if !ok || dep < now {
+					dep = now
+				}
+				dsts := make([]string, 0, len(alive))
+				for sys := range alive {
+					dsts = append(dsts, sys)
+				}
+				sort.Strings(dsts)
+				for _, dstSys := range dsts {
+					if dstSys == c.sys {
+						continue
+					}
+					if normRejected[beliefKey{pkg, c.sys, dstSys}] {
+						continue
+					}
+					if held, ok := alive[dstSys].norm[pkg]; ok && held.variant == c.norm[pkg].variant {
+						continue
+					}
+					d := dist(sites[c.sys], sites[dstSys])
+					if d < 1e-9 || d > in.MaxLeg+1e-9 {
+						continue
+					}
+					arr := round(dep + round(d))
+					if arr > in.End {
+						continue
+					}
+					o := beliefOption{dep: dep, arr: arr, src: c.sys, dst: dstSys, pkg: pkg, col: c}
+					if best == nil || o.dep < best.dep ||
+						(o.dep == best.dep && (o.arr < best.arr ||
+							(o.arr == best.arr && (o.src < best.src ||
+								(o.src == best.src && (o.dst < best.dst ||
+									(o.dst == best.dst && o.pkg < best.pkg))))))) {
+						b := o
+						best = &b
+					}
+				}
+			}
+		}
+		return best
+	}
+	executeNormTransmit := func(o *beliefOption) {
+		src := o.col
+		src.normNext[o.pkg] = round(o.dep + in.Interval)
+		holding := src.norm[o.pkg]
+		emit(Event{Type: "TRANSMIT", From: o.src, To: o.dst, Depart: fptr(o.dep),
+			Package: o.pkg, Variant: holding.variant, Kind: "normative"})
+		normSignals = append(normSignals, normSignal{from: o.src, to: o.dst,
+			depart: o.dep, arrive: o.arr, pkg: o.pkg, variant: holding.variant,
+			issuer: holding.issuer, issuerDrift: holding.issuerDrift,
+			senderAdherence: holding.adherence, sender: src})
+		registerContact(o.src, o.dst, o.dep)
+	}
+	processNormReceive := func(sg normSignal, t float64) {
+		frm, to, pkg := sg.from, sg.to, sg.pkg
+		arr := sg.arrive
+		emit(Event{Type: "RECEIVE", From: frm, To: to, Depart: fptr(sg.depart), Arrive: fptr(arr),
+			Package: pkg, Variant: sg.variant, Kind: "normative"})
+		registerContact(to, frm, t)
+		tgt := alive[to]
+		senderCol := sg.sender
+		// Contact pull (section 3.1): a meme RECEIVE from a colony
+		// of lower drift reduces the receiver's D, floor 0.
+		if tgt != nil && senderCol.drift < tgt.drift {
+			tgt.drift = round(math.Max(0, tgt.drift-cfg.contactPull))
+		}
+		rejected := func(gate string) {
+			emit(Event{Type: "REJECTED", From: frm, To: to, Depart: fptr(sg.depart), Arrive: fptr(arr),
+				Gate: gate, Package: pkg, Variant: sg.variant, Kind: "normative"})
+			normRejected[beliefKey{pkg, frm, to}] = true
+		}
+		refused := func(reason, gate string) {
+			if !normRejected[beliefKey{pkg, frm, to}] {
+				emit(Event{Type: "REFUSE", Colony: to, Refused: "adoption", From: frm, At: fptr(t), Reason: reason})
+			}
+			rejected(gate)
+		}
+		if tgt == nil {
+			rejected("no-receiver")
+			return
+		}
+		if held, has := tgt.norm[pkg]; has {
+			if held.variant == sg.variant {
+				// Section 6.2 contact step: the sender's practice,
+				// as embodied in the transmission at departure,
+				// pulls the receiver's adherence toward it by one
+				// step, never overshooting.
+				delta := sg.senderAdherence - held.adherence
+				if delta != 0 {
+					step := math.Min(cfg.adherenceStep, math.Abs(delta))
+					if delta > 0 {
+						held.adherence = round(held.adherence + step)
+					} else {
+						held.adherence = round(held.adherence - step)
+					}
+					tgt.norm[pkg] = held
+				}
+				return
+			}
+			// Section 3.4 case 3a, as for belief.
+			if math.Abs(tgt.drift-senderCol.drift) > cfg.thBeliefTol {
+				refused("belief", "belief-incompatible")
+			}
+			return
+		}
+		// Section 6.4 forbids gate first (the receiver's own
+		// commitments), then the section 4 ceiling and case 3b.
+		if normForbids(tgt, pkg) {
+			refused("normative", "normative-forbidden")
+			return
+		}
+		if math.Abs(tgt.drift-sg.issuerDrift) >= cfg.thRetention {
+			refused("drift", "retention-ceiling")
+			return
+		}
+		if math.Abs(tgt.drift-senderCol.drift) > cfg.thBeliefTol {
+			refused("drift", "belief-tolerance")
+			return
+		}
+		if capabilityU(in.Seed, to) >= receiverCap {
+			rejected("receiver-capability")
+			return
+		}
+		adopt := round(arr + in.Lag)
+		// Section 6.2: adoption by transmission sets initial
+		// adherence a0 = codification. The ADOPT event gains the
+		// adherence field (R26 carriers.json, section 6.2 delta).
+		a0 := normByID[pkg].codification
+		emit(Event{Type: "ADOPT", From: frm, To: to, Depart: fptr(sg.depart), Arrive: fptr(arr),
+			At: fptr(adopt), Package: pkg, Variant: sg.variant, Kind: "normative",
+			Adherence: fptr(a0)})
+		if tgt.norm == nil {
+			tgt.norm = map[string]normHolding{}
+		}
+		if tgt.normNext == nil {
+			tgt.normNext = map[string]float64{}
+		}
+		if tgt.normForks == nil {
+			tgt.normForks = map[string]int{}
+		}
+		tgt.norm[pkg] = normHolding{variant: sg.variant, issuer: sg.issuer, issuerDrift: sg.issuerDrift, adherence: a0}
+		tgt.normNext[pkg] = adopt
+		if _, ok := tgt.normForks[pkg]; !ok {
+			tgt.normForks[pkg] = 0
 		}
 	}
 	// ---- (3) CIV step ----
@@ -2128,6 +2546,58 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 						}
 					}
 				}
+				if normOn {
+					// R26 section 6.3: a normative package forks
+					// exactly as a belief package does, with one
+					// addition — for codification > 0 the fork
+					// records text_version, the identifier of the
+					// codified text the fork revises (the parent
+					// variant id). The forked holding keeps the
+					// colony's adherence (section 6.2).
+					pkgs := make([]string, 0, len(c.norm))
+					for pkg := range c.norm {
+						pkgs = append(pkgs, pkg)
+					}
+					sort.Strings(pkgs)
+					for _, pkg := range pkgs {
+						h := c.norm[pkg]
+						if math.Abs(c.drift-h.issuerDrift) < cfg.thBeliefSchism {
+							continue
+						}
+						fromVariant := h.variant
+						issuerSys := h.issuer
+						n := c.normForks[pkg] + 1
+						if c.normForks == nil {
+							c.normForks = map[string]int{}
+						}
+						c.normForks[pkg] = n
+						toVariant := pkg + "@" + c.sys
+						if n > 1 {
+							toVariant += "#" + strconv.Itoa(n)
+						}
+						c.norm[pkg] = normHolding{variant: toVariant, issuer: c.sys,
+							issuerDrift: c.drift, adherence: h.adherence}
+						fev := Event{Type: "BELIEF_FORK", Colony: c.sys, Package: pkg,
+							FromVariant: fromVariant, ToVariant: toVariant, At: fptr(t)}
+						if normByID[pkg].codification > 0 {
+							fev.TextVersion = fromVariant
+						}
+						emit(fev)
+						if !c.schismed {
+							if iss := alive[issuerSys]; iss != nil {
+								if ih, ok := iss.norm[pkg]; ok && ih.variant == fromVariant {
+									c.schismed = true
+									c.schismCause = "belief"
+									tt := t
+									c.schismAt = &tt
+									c.driftRef = c.sys
+									dv := c.drift
+									emit(Event{Type: "SCHISM", Colony: c.sys, At: fptr(t), Cause: "belief", Drift: fptr(dv)})
+								}
+							}
+						}
+					}
+				}
 				if !c.schismed && c.drift >= cfg.thSchism {
 					c.schismed = true
 					c.schismCause = "drift"
@@ -2303,6 +2773,23 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 						}
 					}
 				}
+				// W7 for normative holdings (R26 section 6.3):
+				// same crossing, same wake.
+				if normOn {
+					pkgs := make([]string, 0, len(c.norm))
+					for pkg := range c.norm {
+						pkgs = append(pkgs, pkg)
+					}
+					sort.Strings(pkgs)
+					for _, pkg := range pkgs {
+						h := c.norm[pkg]
+						if math.Abs(c.drift-h.issuerDrift) >= cfg.thBeliefSchism {
+							add(c.civLast + 0.0)
+						} else if a > 0 && c.drift < h.issuerDrift+cfg.thBeliefSchism {
+							add(c.civLast + (h.issuerDrift+cfg.thBeliefSchism-c.drift)/a)
+						}
+					}
+				}
 				// W6 relations secession
 				if !c.seceded && c.sys != origin && alive[origin] != nil {
 					if pr, ok := pairs[pairOf(c.sys, origin)]; ok && pr.r > cfg.thSecedeRel {
@@ -2442,6 +2929,16 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				}
 				ev.Belief = bm
 			}
+			if normOn && normCarriers["carriage"] && len(src.norm) > 0 {
+				// Ship-borne normative carriage (R26 section 6.2):
+				// the SETTLE event names the carried variant of
+				// each normative package.
+				nm := map[string]string{}
+				for pkg, h := range src.norm {
+					nm[pkg] = h.variant
+				}
+				ev.Normative = nm
+			}
 			if hasCrew {
 				ev.CrewTime = fptr(round(crew))
 			}
@@ -2482,6 +2979,19 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 						nc.beliefNext[pkg] = mat
 						if _, ok := nc.beliefForks[pkg]; !ok {
 							nc.beliefForks[pkg] = 0
+						}
+					}
+				}
+				if normOn && normCarriers["carriage"] {
+					// The carried holdings move with the ship,
+					// adherence included (R26 section 6.2: the
+					// daughter inherits the launcher's adherence at
+					// departure).
+					for pkg, h := range src.norm {
+						nc.norm[pkg] = h
+						nc.normNext[pkg] = mat
+						if _, ok := nc.normForks[pkg]; !ok {
+							nc.normForks[pkg] = 0
 						}
 					}
 				}
@@ -2586,6 +3096,14 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 					consider(bt.dep)
 				}
 			}
+			if normOn {
+				for _, sg := range normSignals {
+					consider(sg.arrive)
+				}
+				if nt := bestNormTransmit(); nt != nil {
+					consider(nt.dep)
+				}
+			}
 		}
 		if math.IsInf(t, 1) {
 			break
@@ -2601,8 +3119,10 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			shipIdx        int
 			trIdx          int
 			sigIdx         int
+			normIdx        int
 			isShip         bool
 			isSig          bool
+			isNormSig      bool
 		}
 		var arrs []arrival
 		for i, s := range pending {
@@ -2613,6 +3133,11 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		for i, sg := range beliefSignals {
 			if sg.arrive <= t {
 				arrs = append(arrs, arrival{from: sg.from, to: sg.to, sigIdx: i, isSig: true})
+			}
+		}
+		for i, sg := range normSignals {
+			if sg.arrive <= t {
+				arrs = append(arrs, arrival{from: sg.from, to: sg.to, normIdx: i, isNormSig: true})
 			}
 		}
 		for i, tr := range transfers {
@@ -2627,7 +3152,10 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			if a.isSig {
 				return 1
 			}
-			return 2
+			if a.isNormSig {
+				return 2
+			}
+			return 3
 		}
 		idxOf := func(a arrival) int {
 			if a.isShip {
@@ -2635,6 +3163,9 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			}
 			if a.isSig {
 				return a.sigIdx
+			}
+			if a.isNormSig {
+				return a.normIdx
 			}
 			return a.trIdx
 		}
@@ -2657,6 +3188,7 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		usedShip := map[int]bool{}
 		usedTr := map[int]bool{}
 		usedSig := map[int]bool{}
+		usedNormSig := map[int]bool{}
 		for _, a := range arrs {
 			if a.isShip {
 				usedShip[a.shipIdx] = true
@@ -2664,6 +3196,9 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			} else if a.isSig {
 				usedSig[a.sigIdx] = true
 				processBeliefReceive(beliefSignals[a.sigIdx], t)
+			} else if a.isNormSig {
+				usedNormSig[a.normIdx] = true
+				processNormReceive(normSignals[a.normIdx], t)
 			} else {
 				usedTr[a.trIdx] = true
 				tgt := alive[a.to]
@@ -2671,7 +3206,23 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 					continue
 				}
 				refused := false
-				if civFull {
+				// R26 section 6.4: a held normative package whose
+				// content forbids this node refuses its transfer
+				// on stated ethical grounds — a content refusal,
+				// evaluated ahead of the relations band, with the
+				// same once-per-(node, sender) standing.
+				if normForbids(tgt, a.node) {
+					key := refKey{a.node, a.from}
+					if tgt.refusedTransfers == nil {
+						tgt.refusedTransfers = map[refKey]bool{}
+					}
+					if !tgt.refusedTransfers[key] {
+						emit(Event{Type: "REFUSE", Colony: a.to, Refused: "transfer", From: a.from, At: fptr(t), Reason: "normative"})
+						tgt.refusedTransfers[key] = true
+					}
+					refused = true
+				}
+				if !refused && civFull {
 					if pr, ok := pairs[pairOf(a.to, a.from)]; ok && pr.r <= cfg.thRefTrans {
 						key := refKey{a.node, a.from}
 						if tgt.refusedTransfers == nil {
@@ -2724,6 +3275,15 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				}
 			}
 			beliefSignals = keep
+		}
+		if len(usedNormSig) > 0 {
+			var keep []normSignal
+			for i, sg := range normSignals {
+				if !usedNormSig[i] {
+					keep = append(keep, sg)
+				}
+			}
+			normSignals = keep
 		}
 		// (1b) latent re-check
 		if techOn {
@@ -2851,6 +3411,35 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 						continue
 					}
 				}
+				// R26 section 6.4 planetary-protection gate: a
+				// colony holding a protection package at or above
+				// the gate threshold will not launch a seed
+				// delivery (this engine's panspermia delivery
+				// class) to a biosphere the package protects. The
+				// REFUSE is the colony's own act (from = the
+				// colony itself), recorded once per destination
+				// while the gate binds; the marker clears when the
+				// gate no longer applies to that destination.
+				if normOn && in.Payload == "seed" && len(L.norm) > 0 {
+					gated := false
+					for qpkg, qh := range L.norm {
+						if qh.adherence >= cfg.thNormGate && normByID[qpkg].protects[cand.to] {
+							gated = true
+							break
+						}
+					}
+					if L.normRefusedLaunches == nil {
+						L.normRefusedLaunches = map[string]bool{}
+					}
+					if gated {
+						if !L.normRefusedLaunches[cand.to] {
+							emit(Event{Type: "REFUSE", Colony: L.sys, Refused: "launch", From: L.sys, At: fptr(t), Reason: "normative"})
+							L.normRefusedLaunches[cand.to] = true
+						}
+						continue
+					}
+					delete(L.normRefusedLaunches, cand.to)
+				}
 				if L.pop != nil && *L.pop < cfg.launchFraction*L.K {
 					continue
 				}
@@ -2883,6 +3472,11 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		if beliefOn {
 			if bt := bestBeliefTransmit(); bt != nil && bt.dep <= t {
 				executeBeliefTransmit(bt)
+			}
+		}
+		if normOn {
+			if nt := bestNormTransmit(); nt != nil && nt.dep <= t {
+				executeNormTransmit(nt)
 			}
 		}
 		if signature() != sigBefore || now != nowBefore {
@@ -2944,6 +3538,13 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 					}
 					cc.Belief = &bm
 				}
+				if normOn {
+					nm := NormMap{}
+					for pkg, h := range c.norm {
+						nm[pkg] = NormOut{Variant: h.variant, Issuer: h.issuer, IssuerDrift: h.issuerDrift, Adherence: h.adherence}
+					}
+					cc.Normative = &nm
+				}
 				cols = append(cols, cc)
 				if c.sys != origin && c.mature <= in.End {
 					maturedSys[c.sys] = true
@@ -2965,6 +3566,13 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 						bm[pkg] = BeliefOut{Variant: h.variant, Issuer: h.issuer, IssuerDrift: h.issuerDrift}
 					}
 					cc.Belief = &bm
+				}
+				if normOn {
+					nm := NormMap{}
+					for pkg, h := range c.norm {
+						nm[pkg] = NormOut{Variant: h.variant, Issuer: h.issuer, IssuerDrift: h.issuerDrift, Adherence: h.adherence}
+					}
+					cc.Normative = &nm
 				}
 				cols = append(cols, cc)
 				if c.sys != origin && c.mature <= in.End {
