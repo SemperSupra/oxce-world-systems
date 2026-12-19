@@ -1,0 +1,141 @@
+{
+  "cells": 7,
+  "parity_executions": 14,
+  "rows": [
+    {
+      "carrier_mode": "both",
+      "cell": "legacy-control",
+      "dependency_carriage": false,
+      "ledger_sha256": "e7d5897904755ddab0beec16acec4b22a31b87eedbb2ec5f3682689509e18bca",
+      "matured": 6,
+      "settled": 6,
+      "spread_mode": "legacy",
+      "tech_receives": {
+        "carriage": 0,
+        "transmission": 18
+      },
+      "unlock_causes": {
+        "carriage": 0,
+        "emergent": 5,
+        "inheritance": 2,
+        "transfer": 5
+      }
+    },
+    {
+      "carrier_mode": "transmission-only",
+      "cell": "transmission-only-dep0",
+      "dependency_carriage": false,
+      "ledger_sha256": "ddd7b26f837d4cb5d12a78fdc8ddd6a7e3148f833d4ad7e3ffc088bf1583fd42",
+      "matured": 6,
+      "settled": 6,
+      "spread_mode": "two-carrier",
+      "tech_receives": {
+        "carriage": 0,
+        "transmission": 18
+      },
+      "unlock_causes": {
+        "carriage": 0,
+        "emergent": 5,
+        "inheritance": 0,
+        "transfer": 5
+      }
+    },
+    {
+      "carrier_mode": "transmission-only",
+      "cell": "transmission-only-dep1",
+      "dependency_carriage": true,
+      "ledger_sha256": "ddd7b26f837d4cb5d12a78fdc8ddd6a7e3148f833d4ad7e3ffc088bf1583fd42",
+      "matured": 6,
+      "settled": 6,
+      "spread_mode": "two-carrier",
+      "tech_receives": {
+        "carriage": 0,
+        "transmission": 18
+      },
+      "unlock_causes": {
+        "carriage": 0,
+        "emergent": 5,
+        "inheritance": 0,
+        "transfer": 5
+      }
+    },
+    {
+      "carrier_mode": "carriage-only",
+      "cell": "carriage-only-dep0",
+      "dependency_carriage": false,
+      "ledger_sha256": "8c76dad124201ab5ea9417b5130f820ab55c64eea61824ddfbdf35c556ce180b",
+      "matured": 6,
+      "settled": 6,
+      "spread_mode": "two-carrier",
+      "tech_receives": {
+        "carriage": 0,
+        "transmission": 0
+      },
+      "unlock_causes": {
+        "carriage": 0,
+        "emergent": 5,
+        "inheritance": 0,
+        "transfer": 0
+      }
+    },
+    {
+      "carrier_mode": "carriage-only",
+      "cell": "carriage-only-dep1",
+      "dependency_carriage": true,
+      "ledger_sha256": "8f8dd68aa7c4f7cb10f9dbcc561e9d712802976ae4b5a522bb78015bc8f2a1c3",
+      "matured": 6,
+      "settled": 6,
+      "spread_mode": "two-carrier",
+      "tech_receives": {
+        "carriage": 30,
+        "transmission": 0
+      },
+      "unlock_causes": {
+        "carriage": 10,
+        "emergent": 25,
+        "inheritance": 0,
+        "transfer": 0
+      }
+    },
+    {
+      "carrier_mode": "both",
+      "cell": "both-dep0",
+      "dependency_carriage": false,
+      "ledger_sha256": "613308ce76cf3550882204e15c04633665fffa79fbaf73e39cc9026bfd67495d",
+      "matured": 6,
+      "settled": 6,
+      "spread_mode": "two-carrier",
+      "tech_receives": {
+        "carriage": 0,
+        "transmission": 18
+      },
+      "unlock_causes": {
+        "carriage": 0,
+        "emergent": 5,
+        "inheritance": 2,
+        "transfer": 5
+      }
+    },
+    {
+      "carrier_mode": "both",
+      "cell": "both-dep1",
+      "dependency_carriage": true,
+      "ledger_sha256": "eaf1cf228ae0ecdfca324a7f887cddafc58a30df8f1c74bf1ec85c48beabd59a",
+      "matured": 6,
+      "settled": 6,
+      "spread_mode": "two-carrier",
+      "tech_receives": {
+        "carriage": 45,
+        "transmission": 90
+      },
+      "unlock_causes": {
+        "carriage": 1,
+        "emergent": 22,
+        "inheritance": 3,
+        "transfer": 30
+      }
+    }
+  ],
+  "schema": "public.world-systems.r26-doe-slice1.v1",
+  "status": "R26_SLICE1_DOE_PASS"
+}

@@ -66,6 +66,10 @@ type Input struct {
 	MemePackage  *string           `json:"meme_package"`
 	MemeCarriers *[]string         `json:"meme_carriers"`
 	ReceiverCap  *float64          `json:"receiver_capability"`
+	// R26 slice 1 additions (knowledge two-carrier retrofit, sections 2 + 7.3)
+	SpreadMode        string `json:"spread_mode"`
+	CarrierMode       string `json:"carrier_mode"`
+	DependencyCarriage bool  `json:"dependency_carriage"`
 }
 
 // ---- profiles.json subset ----
@@ -167,6 +171,7 @@ type Event struct {
 	Colony      string   `json:"colony,omitempty"`
 	Node        string   `json:"node,omitempty"`
 	Cause       string   `json:"cause,omitempty"`
+	Carrier     string   `json:"carrier,omitempty"`
 	Package     string   `json:"package,omitempty"`
 	Variant     string   `json:"variant,omitempty"`
 	Gate        string   `json:"gate,omitempty"`
@@ -399,6 +404,8 @@ type colony struct {
 	expired         bool
 	tech            map[string]bool
 	latent          map[string]bool
+	latentWaiveMat  map[string]bool
+	latentCause     map[string]string
 	accrued         float64
 	accrLast        *float64
 	meme            *MemeHolding
@@ -412,6 +419,7 @@ type ship struct {
 type transfer struct {
 	from, to, node string
 	arrive         float64
+	carrier        string
 }
 type signal struct {
 	from, to           string
@@ -467,6 +475,26 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	}
 	emergentOn := in.TechMode == "emergent" || in.TechMode == "both"
 	schedOn := in.TechMode == "scheduled" || in.TechMode == "both"
+	// ---- R26 slice 1: spread_mode / carrier_mode / dependency_carriage ----
+	spreadMode := in.SpreadMode
+	if spreadMode == "" {
+		spreadMode = "legacy"
+	}
+	if spreadMode != "legacy" && spreadMode != "two-carrier" {
+		return nil, fmt.Errorf("unknown spread_mode: %s", spreadMode)
+	}
+	twoCarrier := spreadMode == "two-carrier"
+	carrierMode := in.CarrierMode
+	if carrierMode == "" {
+		carrierMode = "both"
+	}
+	if !twoCarrier && (in.CarrierMode != "" || in.DependencyCarriage) {
+		return nil, fmt.Errorf("carrier_mode and dependency_carriage require spread_mode two-carrier")
+	}
+	if carrierMode != "both" && carrierMode != "transmission-only" && carrierMode != "carriage-only" {
+		return nil, fmt.Errorf("unknown carrier_mode: %s", carrierMode)
+	}
+	depCarriage := twoCarrier && in.DependencyCarriage && carrierMode != "transmission-only"
 	// ---- meme layer (README section 3.6 + ship-borne carriage) ----
 	memePayload := pay.LedgerVariant == "meme"
 	memePackage := ""
@@ -694,7 +722,9 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		rootVariant = memePackage + "@" + origin
 	}
 	originCol := &colony{sys: origin, parent: "", arrived: in.Start, mature: in.Start, next: in.Start, gen: 1,
-		tech: map[string]bool{}, latent: map[string]bool{}, memeNext: in.Start}
+		tech: map[string]bool{}, latent: map[string]bool{},
+		latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
+		memeNext: in.Start}
 	if memeInPlay {
 		originCol.meme = &MemeHolding{Package: memePackage, Variant: rootVariant, Issuer: origin}
 	}
@@ -744,12 +774,24 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		}
 		sort.Strings(nbs)
 		for _, nb := range nbs {
-			if alive[nb] == nil {
+			tgt := alive[nb]
+			if tgt == nil {
 				continue
 			}
-			emit(Event{Type: "TECH_SEND", From: c.sys, To: nb, Node: node, Depart: fptr(t)})
-			arr := round(t + dist(sites[c.sys], sites[nb]))
-			transfers = append(transfers, transfer{from: c.sys, to: nb, node: node, arrive: arr})
+			if !twoCarrier || carrierMode != "carriage-only" {
+				ev := Event{Type: "TECH_SEND", From: c.sys, To: nb, Node: node, Depart: fptr(t)}
+				if twoCarrier {
+					ev.Carrier = "transmission"
+				}
+				emit(ev)
+				arr := round(t + dist(sites[c.sys], sites[nb]))
+				transfers = append(transfers, transfer{from: c.sys, to: nb, node: node, arrive: arr, carrier: "transmission"})
+			}
+			if depCarriage && tgt.parent == c.sys {
+				tt, _, _ := travelTime(dist(sites[c.sys], sites[nb]), prof, effFor(c).effCruise, in.Speed)
+				arr := round(t + tt)
+				transfers = append(transfers, transfer{from: c.sys, to: nb, node: node, arrive: arr, carrier: "carriage"})
+			}
 		}
 	}
 	gainNode := func(c *colony, node, cause string, t float64) bool {
@@ -758,6 +800,8 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		}
 		c.tech[node] = true
 		delete(c.latent, node)
+		delete(c.latentWaiveMat, node)
+		delete(c.latentCause, node)
 		emit(Event{Type: "TECH_UNLOCK", Colony: c.sys, Node: node, Cause: cause, At: fptr(t)})
 		sendTech(c, node, t)
 		return true
@@ -1006,11 +1050,13 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			}
 			lastGen[best.to] = gen
 			nc := &colony{sys: best.to, parent: best.from, arrived: best.arrive, mature: mat, next: mat, gen: gen,
-				tech: map[string]bool{}, latent: map[string]bool{}, meme: carried}
+				tech: map[string]bool{}, latent: map[string]bool{},
+				latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
+				meme: carried}
 			if carried != nil {
 				nc.memeNext = mat
 			}
-			if techOn {
+			if techOn && (!twoCarrier || carrierMode != "transmission-only") {
 				for id := range src.tech {
 					nc.tech[id] = true
 				}
@@ -1151,7 +1197,9 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			lastGen[sg.to] = gen
 			h := holding
 			nc := &colony{sys: sg.to, parent: sg.from, arrived: sg.arrive, mature: adopt, next: adopt, gen: gen,
-				tech: map[string]bool{}, latent: map[string]bool{}, meme: &h, memeNext: adopt}
+				tech: map[string]bool{}, latent: map[string]bool{},
+				latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
+				meme: &h, memeNext: adopt}
 			colonies = append(colonies, nc)
 			alive[sg.to] = nc
 			everSettled[sg.to] = true
@@ -1242,7 +1290,11 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		}
 		for i, tr := range transfers {
 			if tr.arrive <= t {
-				arrs = append(arrs, arrival{from: tr.from, to: tr.to, node: tr.node, rank: 2, trIdx: i})
+				rk := 2
+				if tr.carrier == "carriage" {
+					rk = 3
+				}
+				arrs = append(arrs, arrival{from: tr.from, to: tr.to, node: tr.node, rank: rk, trIdx: i})
 			}
 		}
 		sort.Slice(arrs, func(i, j int) bool {
@@ -1275,13 +1327,24 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				processReceive(sg)
 			} else {
 				usedTr[a.trIdx] = true
+				tr := transfers[a.trIdx]
 				tgt := alive[a.to]
 				if tgt == nil {
 					continue
 				}
-				emit(Event{Type: "TECH_RECEIVE", From: a.from, To: a.to, Node: a.node, Arrive: fptr(t)})
+				ev := Event{Type: "TECH_RECEIVE", From: a.from, To: a.to, Node: a.node, Arrive: fptr(t)}
+				if twoCarrier {
+					ev.Carrier = tr.carrier
+				}
+				emit(ev)
 				if !tgt.tech[a.node] {
 					tgt.latent[a.node] = true
+					if twoCarrier && tr.carrier == "carriage" {
+						tgt.latentWaiveMat[a.node] = true
+						tgt.latentCause[a.node] = "carriage"
+					} else if tgt.latentCause[a.node] == "" {
+						tgt.latentCause[a.node] = "transfer"
+					}
 				}
 			}
 		}
@@ -1317,17 +1380,22 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			for changed := true; changed; {
 				changed = false
 				for _, c := range colonyOrder() {
-					if c.expired || t < c.mature {
+					if c.expired {
 						continue
 					}
 					nodes := make([]string, 0, len(c.latent))
 					for id := range c.latent {
+						if t < c.mature && !(twoCarrier && c.latentWaiveMat[id]) {
+							continue
+						}
 						nodes = append(nodes, id)
 					}
 					sort.Strings(nodes)
 					for _, node := range nodes {
 						if c.tech[node] {
 							delete(c.latent, node)
+							delete(c.latentWaiveMat, node)
+							delete(c.latentCause, node)
 							continue
 						}
 						nd := nodeByID[node]
@@ -1344,7 +1412,11 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 						if !okp {
 							continue
 						}
-						gainNode(c, node, "transfer", t)
+						cause := "transfer"
+						if twoCarrier && c.latentCause[node] != "" {
+							cause = c.latentCause[node]
+						}
+						gainNode(c, node, cause, t)
 						changed = true
 					}
 				}
@@ -1364,9 +1436,21 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 					}
 					c.tech = map[string]bool{}
 					c.latent = map[string]bool{}
+					c.latentWaiveMat = map[string]bool{}
+					c.latentCause = map[string]string{}
 					c.accrued = 0
 					c.accrLast = nil
 					c.meme = nil
+					if depCarriage {
+						var keep []transfer
+						for _, tr := range transfers {
+							if tr.from == c.sys && tr.carrier == "carriage" {
+								continue
+							}
+							keep = append(keep, tr)
+						}
+						transfers = keep
+					}
 					emit(Event{Type: "EXPIRE", Colony: c.sys, At: fptr(et)})
 				}
 			}

@@ -177,6 +177,19 @@ def compute(inp, profs):
     tech_on = mode != "off"
     emergent_on = mode in ("emergent", "both")
     sched_on = mode in ("scheduled", "both")
+    # ---- R26 slice 1: spread_mode / carrier_mode / dependency_carriage ----
+    spread_mode = inp.get("spread_mode") or "legacy"
+    if spread_mode not in ("legacy", "two-carrier"):
+        raise ValueError("unknown spread_mode: " + str(spread_mode))
+    two_carrier = (spread_mode == "two-carrier")
+    carrier_mode_raw = inp.get("carrier_mode") or ""
+    dep_carriage_raw = bool(inp.get("dependency_carriage"))
+    if not two_carrier and (carrier_mode_raw != "" or dep_carriage_raw):
+        raise ValueError("carrier_mode and dependency_carriage require spread_mode two-carrier")
+    carrier_mode = carrier_mode_raw or "both"
+    if carrier_mode not in ("both", "transmission-only", "carriage-only"):
+        raise ValueError("unknown carrier_mode: " + str(carrier_mode))
+    dep_carriage = two_carrier and dep_carriage_raw and carrier_mode != "transmission-only"
     # ---- meme layer (README section 3.6 + ship-borne carriage) ----
     meme_payload = pay.get("ledger_variant") == "meme"
     meme_package = inp.get("meme_package")
@@ -314,6 +327,7 @@ def compute(inp, profs):
     root_variant = (meme_package + "@" + origin) if meme_in_play else None
     origin_col = dict(sys=origin, parent="", arrived=start, mature=start, next=start, gen=1,
                       expired=False, tech=set(toggles) if tech_on else set(), latent=set(),
+                      latent_waive_mat=set(), latent_cause={},
                       accrued=0.0, accr_last=None,
                       meme=({"package": meme_package, "variant": root_variant, "issuer": origin}
                             if meme_in_play else None),
@@ -337,16 +351,27 @@ def compute(inp, profs):
                (node == "mind-uploading" and "longevity" in col["tech"])
     def send_tech(col, node, t):
         for nb in sorted(adjacency.get(col["sys"], ())):
-            if alive.get(nb) is None:
+            tgt = alive.get(nb)
+            if tgt is None:
                 continue
-            events.append({"type": "TECH_SEND", "from": col["sys"], "to": nb, "node": node, "depart": t})
-            transfers.append({"from": col["sys"], "to": nb, "node": node,
-                              "arrive": rnd(t + sep(col["sys"], nb))})
+            if not two_carrier or carrier_mode != "carriage-only":
+                ev = {"type": "TECH_SEND", "from": col["sys"], "to": nb, "node": node, "depart": t}
+                if two_carrier:
+                    ev["carrier"] = "transmission"
+                events.append(ev)
+                transfers.append({"from": col["sys"], "to": nb, "node": node,
+                                  "arrive": rnd(t + sep(col["sys"], nb)), "carrier": "transmission"})
+            if dep_carriage and tgt["parent"] == col["sys"]:
+                tt, _, _ = travel_time(sep(col["sys"], nb), prof, eff_for(col)["eff_cruise"], inp.get("speed_c", 0.0))
+                transfers.append({"from": col["sys"], "to": nb, "node": node,
+                                  "arrive": rnd(t + tt), "carrier": "carriage"})
     def gain_node(col, node, cause, t):
         if node in col["tech"]:
             return False
         col["tech"].add(node)
         col["latent"].discard(node)
+        col["latent_waive_mat"].discard(node)
+        col["latent_cause"].pop(node, None)
         events.append({"type": "TECH_UNLOCK", "colony": col["sys"], "node": node, "cause": cause, "at": t})
         send_tech(col, node, t)
         return True
@@ -492,7 +517,9 @@ def compute(inp, profs):
             gen = 1 if (dst not in ever_settled and dst != origin) else last_gen.get(dst, 0) + 1
             last_gen[dst] = gen
             nc = dict(sys=dst, parent=src, arrived=arr, mature=mat, next=mat, gen=gen, expired=False,
-                      tech=set(srccol["tech"]) if tech_on else set(), latent=set(), accrued=0.0, accr_last=None,
+                      tech=(set(srccol["tech"]) if (tech_on and (not two_carrier or carrier_mode != "transmission-only")) else set()),
+                      latent=set(), latent_waive_mat=set(), latent_cause={},
+                      accrued=0.0, accr_last=None,
                       meme=dict(carried) if carried is not None else None,
                       meme_next=mat if carried is not None else 0.0)
             colonies.append(nc)
@@ -631,7 +658,8 @@ def compute(inp, profs):
                 arrs.append((sg["from"], sg["to"], "", 1, "signal", sg))
         for tr in transfers:
             if tr["arrive"] <= t:
-                arrs.append((tr["from"], tr["to"], tr["node"], 2, "transfer", tr))
+                rk = 3 if tr.get("carrier") == "carriage" else 2
+                arrs.append((tr["from"], tr["to"], tr["node"], rk, "transfer", tr))
         arrs.sort(key=lambda a: (a[0], a[1], a[2], a[3]))
         for frm, to, node, rank, kind, obj in arrs:
             if kind == "ship":
@@ -650,27 +678,40 @@ def compute(inp, profs):
                 tgt = alive.get(to)
                 if tgt is None:
                     continue
-                events.append({"type": "TECH_RECEIVE", "from": frm, "to": to, "node": node, "arrive": t})
+                ev = {"type": "TECH_RECEIVE", "from": frm, "to": to, "node": node, "arrive": t}
+                if two_carrier:
+                    ev["carrier"] = obj["carrier"]
+                events.append(ev)
                 if node not in tgt["tech"]:
                     tgt["latent"].add(node)
+                    if two_carrier and obj["carrier"] == "carriage":
+                        tgt["latent_waive_mat"].add(node)
+                        tgt["latent_cause"][node] = "carriage"
+                    elif node not in tgt["latent_cause"]:
+                        tgt["latent_cause"][node] = "transfer"
         # (1b) latent re-check
         if tech_on:
             changed = True
             while changed:
                 changed = False
                 for c in colony_order():
-                    if c["expired"] or t < c["mature"]:
+                    if c["expired"]:
                         continue
                     for node in sorted(c["latent"]):
+                        if t < c["mature"] and not (two_carrier and node in c["latent_waive_mat"]):
+                            continue
                         if node in c["tech"]:
                             c["latent"].discard(node)
+                            c["latent_waive_mat"].discard(node)
+                            c["latent_cause"].pop(node, None)
                             continue
                         nd = node_by_id[node]
                         if nd["tier"] not in tiers_enabled or excluded(c, node):
                             continue
                         if not all(p in c["tech"] for p in nd["prerequisites"]):
                             continue
-                        gain_node(c, node, "transfer", t)
+                        cause = c["latent_cause"].get(node, "transfer") if two_carrier else "transfer"
+                        gain_node(c, node, cause, t)
                         changed = True
         # (2) EXPIRE
         if Ts is not None:
@@ -684,9 +725,14 @@ def compute(inp, profs):
                         del alive[c["sys"]]
                     c["tech"] = set()
                     c["latent"] = set()
+                    c["latent_waive_mat"] = set()
+                    c["latent_cause"] = {}
                     c["accrued"] = 0.0
                     c["accr_last"] = None
                     c["meme"] = None
+                    if dep_carriage:
+                        transfers[:] = [tr for tr in transfers
+                                        if not (tr["from"] == c["sys"] and tr.get("carrier") == "carriage")]
                     events.append({"type": "EXPIRE", "colony": c["sys"], "at": et})
         # (3) accrual + emergent unlocks
         if tech_on and emergent_on:
