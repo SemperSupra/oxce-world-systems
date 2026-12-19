@@ -61,9 +61,14 @@ required acknowledgment and citations are in `NOTICE`.
 This repository provides CLI/verification harnesses for researchers and
 reviewers only; there is no end-user GUI, web UI, or TUI.
 
-From the repository root:
+From the repository root, run the unified check runner (or invoke individual suites):
 
 ```bash
+# Unified DX runner (lists workcells/suites or runs all checks from root)
+python3 rdte/world-systems/run_checks.py --list
+python3 rdte/world-systems/run_checks.py --require-go
+
+# Or run individual checks:
 # 1. Public metadata & source hygiene guard (required before opening/updating PRs)
 python3 rdte/world-systems/check_public_hygiene.py --self-test --repo-root .
 
@@ -75,7 +80,8 @@ python3 rdte/world-systems/policy_mix.py
 (cd rdte/world-systems/r23 && go test ./... && python3 test_oracle.py)
 (cd rdte/world-systems/r24 && go test ./... && python3 test_oracle.py)
 
-# 4. R26 / R27 DOE & validator checks (see each workcell's README.md / RESULTS.md)
+# 4. R26 / R27 validator checks (see each workcell's README.md / RESULTS.md)
+python3 rdte/world-systems/r26/validate_carriers.py
 python3 rdte/world-systems/r27/validate_polities.py
 ```
 
