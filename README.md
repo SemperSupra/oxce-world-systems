@@ -26,12 +26,15 @@ cross-reference each other by relative path:
 
 - `rdte/world-systems/` — the initial synthetic abstraction / policy-mix
   controls (source PR #1; its R-number is UNKNOWN) plus one directory per
-  numbered workcell, `rdte/world-systems/r<N>/` for R4–R22.
+  numbered workcell: `rdte/world-systems/r<N>/` for R4–R22 (extracted) and
+  R23–R27 (post-extraction world-systems extensions: expansion, Sol
+  simulation, resource laws, two-carrier cultural/genetic/machine
+  transmission, and polities/memberships/emergent polities/economics).
   R2 and R3 are absent from this set; no claim is made about them.
-- `.github/workflows/world-systems-*.yml` — one workflow per workcell,
-  preserved as extracted. Triggers are `pull_request` (and
-  `workflow_dispatch` where present); no workflow triggers on push to
-  `main`.
+- `.github/workflows/world-systems-*.yml` — one workflow per workcell plus
+  `world-systems-hygiene.yml` (public metadata & source hygiene guard).
+  Triggers are `pull_request` (and `workflow_dispatch` where present); no
+  workflow triggers on push to `main`.
 - `PROVENANCE.tsv` — path → source PR, source head SHA, git blob SHA,
   byte size, mode, for all 197 extracted files.
 - `LICENSE`, `NOTICE` — licensing and third-party/data notices.
@@ -53,9 +56,35 @@ their terms are recorded in `NOTICE`. NASA Exoplanet Archive data is
 fetched live by the relevant workflows and is not committed here; the
 required acknowledgment and citations are in `NOTICE`.
 
+## Developer & Reviewer Quickstart
+
+This repository provides CLI/verification harnesses for researchers and
+reviewers only; there is no end-user GUI, web UI, or TUI.
+
+From the repository root:
+
+```bash
+# 1. Public metadata & source hygiene guard (required before opening/updating PRs)
+python3 rdte/world-systems/check_public_hygiene.py --self-test --repo-root .
+
+# 2. Root synthetic controls (Python 3.10+, stdlib only)
+python3 rdte/world-systems/abstraction.py
+python3 rdte/world-systems/policy_mix.py
+
+# 3. R23 / R24 Go & Python oracle verification (Go 1.23+)
+(cd rdte/world-systems/r23 && go test ./... && python3 test_oracle.py)
+(cd rdte/world-systems/r24 && go test ./... && python3 test_oracle.py)
+
+# 4. R26 / R27 DOE & validator checks (see each workcell's README.md / RESULTS.md)
+python3 rdte/world-systems/r27/validate_polities.py
+```
+
 ## Unknowns / not run
 
 - PR #1's R-number: UNKNOWN. R2/R3: absent from the extracted set.
 - Native/human/assistive-technology acceptance of the workcells:
-  NOT_RUN. Workflow runs in this repository after extraction: NOT_RUN
-  until separately dispatched/qualified.
+  NOT_RUN (no interactive player UI or assistive-technology surface exists
+  in this research repository).
+- Extracted R4–R22 workflow runs in this repository after extraction:
+  NOT_RUN unless separately dispatched/qualified; post-extraction R23–R27
+  and hygiene workflows have been dispatched/verified on `main`.
