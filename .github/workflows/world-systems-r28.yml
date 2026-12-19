@@ -1,0 +1,64 @@
+name: World Systems R28 regression and recovery DOE
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r28/**'
+      - 'rdte/world-systems/r25/**'
+      - '.github/workflows/world-systems-r28.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Independent Go/Python contract controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r28
+          python3 validate_regression.py
+          cd ../r25
+          python3 validate_civ.py
+          go test -count=1 ./...
+          go vet ./...
+          python3 -m unittest -v test_oracle
+          python3 -m py_compile oracle.py doe.py doe_belief.py doe_normative.py test_oracle.py validate_civ.py ../r28/doe_regression.py ../r28/validate_regression.py
+          echo R28_CONTRACT_CONTROLS_PASS
+  factorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Execute R28 DOE + R25 backward-compatibility regeneration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r25
+          go build -o "$RUNNER_TEMP/r28-go" ./cmd/expansion
+          python3 doe.py --go "$RUNNER_TEMP/r28-go" --fixture ../r16/fixtures/geometry.json --profiles ../r23/profiles.json --civ civ.json --out "$RUNNER_TEMP/r25-results.json"
+          cmp "$RUNNER_TEMP/r25-results.json" results.json
+          python3 doe_belief.py --go "$RUNNER_TEMP/r28-go" --fixture ../r16/fixtures/geometry.json --profiles ../r23/profiles.json --civ civ.json --out "$RUNNER_TEMP/r25-belief.json"
+          cmp "$RUNNER_TEMP/r25-belief.json" results-belief.json
+          python3 doe_normative.py --go "$RUNNER_TEMP/r28-go" --fixture ../r16/fixtures/geometry.json --profiles ../r23/profiles.json --civ civ.json --out "$RUNNER_TEMP/r25-normative.json"
+          cmp "$RUNNER_TEMP/r25-normative.json" results-normative.json
+          cd ../r28
+          python3 doe_regression.py --go "$RUNNER_TEMP/r28-go" --out "$RUNNER_TEMP/r28-reg.json"
+          python3 doe_regression.py --go "$RUNNER_TEMP/r28-go" --out "$RUNNER_TEMP/r28-reg-replay.json"
+          cmp "$RUNNER_TEMP/r28-reg.json" "$RUNNER_TEMP/r28-reg-replay.json"
+          cmp "$RUNNER_TEMP/r28-reg.json" results-regression.json
+          echo R28_DOE_PARITY_AND_COMPAT_PASS
+      - name: Short-lived public synthetic receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r28-synthetic-regression
+          retention-days: 3
+          path: |
+            rdte/world-systems/r28/results-regression.json

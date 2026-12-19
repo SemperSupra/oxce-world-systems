@@ -87,6 +87,14 @@ def build_suites():
                 "kind": "python",
             },
         ],
+        "r28": [
+            {
+                "name": "r28_validate_regression",
+                "cwd": WS_DIR / "r28",
+                "cmd": [py, "validate_regression.py"],
+                "kind": "python",
+            },
+        ],
         "viewer": [
             {
                 "name": "report_viewer_self_test",
