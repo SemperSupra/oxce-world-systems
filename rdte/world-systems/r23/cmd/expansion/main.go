@@ -67,9 +67,12 @@ type Input struct {
 	MemeCarriers *[]string         `json:"meme_carriers"`
 	ReceiverCap  *float64          `json:"receiver_capability"`
 	// R26 slice 1 additions (knowledge two-carrier retrofit, sections 2 + 7.3)
-	SpreadMode        string `json:"spread_mode"`
-	CarrierMode       string `json:"carrier_mode"`
-	DependencyCarriage bool  `json:"dependency_carriage"`
+	SpreadMode         string `json:"spread_mode"`
+	CarrierMode        string `json:"carrier_mode"`
+	DependencyCarriage bool   `json:"dependency_carriage"`
+	// R26 slice 2 additions (genetic packages, section 4 + 7.2)
+	GenePackages []string `json:"gene_packages"`
+	GeneCarryP   *float64 `json:"gene_founder_carry_p"`
 }
 
 // ---- profiles.json subset ----
@@ -153,6 +156,7 @@ type Colony struct {
 	Mature     float64       `json:"mature"`
 	Generation int           `json:"generation"`
 	Memes      []MemeHolding `json:"memes,omitempty"`
+	Genes      []string      `json:"genes,omitempty"`
 }
 type ColonyTech struct {
 	ID              string        `json:"id"`
@@ -163,16 +167,21 @@ type ColonyTech struct {
 	TechUnlocked    []string      `json:"tech_unlocked"`
 	ResearchAccrued float64       `json:"research_accrued"`
 	Memes           []MemeHolding `json:"memes,omitempty"`
+	Genes           []string      `json:"genes,omitempty"`
 }
 type Event struct {
-	Type        string   `json:"type"`
-	From        string   `json:"from,omitempty"`
-	To          string   `json:"to,omitempty"`
-	Colony      string   `json:"colony,omitempty"`
-	Node        string   `json:"node,omitempty"`
-	Cause       string   `json:"cause,omitempty"`
-	Carrier     string   `json:"carrier,omitempty"`
-	Package     string   `json:"package,omitempty"`
+	Type            string   `json:"type"`
+	From            string   `json:"from,omitempty"`
+	To              string   `json:"to,omitempty"`
+	Colony          string   `json:"colony,omitempty"`
+	Node            string   `json:"node,omitempty"`
+	Cause           string   `json:"cause,omitempty"`
+	Carrier         string   `json:"carrier,omitempty"`
+	Via             string   `json:"via,omitempty"`
+	Outcome         string   `json:"outcome,omitempty"`
+	PackagesCarried *int     `json:"packages_carried,omitempty"`
+	PackagesTotal   *int     `json:"packages_total,omitempty"`
+	Package         string   `json:"package,omitempty"`
 	Variant     string   `json:"variant,omitempty"`
 	Gate        string   `json:"gate,omitempty"`
 	MemePackage string   `json:"meme_package,omitempty"`
@@ -230,6 +239,19 @@ func jitterU(seed int64, colonyID, nodeID string) float64 {
 	key := colonyID + "|" + nodeID
 	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
 	return float64(z>>11) * (1.0 / 9007199254740992.0)
+}
+
+func geneDrawU(seed int64, from, to, pkg string, depart float64) float64 {
+	key := "gene|" + from + "|" + to + "|" + pkg + "|" + fmt.Sprintf("%.6f", depart)
+	z := splitmix64(uint64(seed) ^ fnv1a64([]byte(key)))
+	return float64(z>>11) * (1.0 / 9007199254740992.0)
+}
+
+var geneFounderCarryP = map[string]float64{
+	"generation": 1.0,
+	"sleeper":    1.0,
+	"cyborg":     0.9,
+	"seed":       0.5,
 }
 
 // Receiver-capability draw (section 3.6 admission): the section 6.3 /
@@ -406,6 +428,9 @@ type colony struct {
 	latent          map[string]bool
 	latentWaiveMat  map[string]bool
 	latentCause     map[string]string
+	genes           map[string]bool
+	heldGenes       map[string]bool
+	storedGenes     map[string]bool
 	accrued         float64
 	accrLast        *float64
 	meme            *MemeHolding
@@ -426,6 +451,10 @@ type signal struct {
 	depart, arrive     float64
 	packageID, variant string
 	issuer             string
+}
+type geneSignal struct {
+	from, to, pkg string
+	arrive        float64
 }
 
 const (
@@ -495,6 +524,20 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		return nil, fmt.Errorf("unknown carrier_mode: %s", carrierMode)
 	}
 	depCarriage := twoCarrier && in.DependencyCarriage && carrierMode != "transmission-only"
+	if !twoCarrier && (len(in.GenePackages) > 0 || in.GeneCarryP != nil) {
+		return nil, fmt.Errorf("gene_packages and gene_founder_carry_p require spread_mode two-carrier")
+	}
+	if in.GeneCarryP != nil && (!valid(*in.GeneCarryP) || *in.GeneCarryP < 0 || *in.GeneCarryP > 1) {
+		return nil, fmt.Errorf("gene_founder_carry_p outside [0,1]")
+	}
+	geneSeen := map[string]bool{}
+	for _, gp := range in.GenePackages {
+		if gp == "" || geneSeen[gp] {
+			return nil, fmt.Errorf("invalid or duplicate gene package: %s", gp)
+		}
+		geneSeen[gp] = true
+	}
+	genesActive := twoCarrier && len(in.GenePackages) > 0
 	// ---- meme layer (README section 3.6 + ship-borne carriage) ----
 	memePayload := pay.LedgerVariant == "meme"
 	memePackage := ""
@@ -724,7 +767,13 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	originCol := &colony{sys: origin, parent: "", arrived: in.Start, mature: in.Start, next: in.Start, gen: 1,
 		tech: map[string]bool{}, latent: map[string]bool{},
 		latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
+		genes: map[string]bool{}, heldGenes: map[string]bool{}, storedGenes: map[string]bool{},
 		memeNext: in.Start}
+	if genesActive {
+		for _, gp := range in.GenePackages {
+			originCol.genes[gp] = true
+		}
+	}
 	if memeInPlay {
 		originCol.meme = &MemeHolding{Package: memePackage, Variant: rootVariant, Issuer: origin}
 	}
@@ -766,6 +815,26 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	excluded := func(c *colony, node string) bool {
 		return (node == "longevity" && c.tech["mind-uploading"]) ||
 			(node == "mind-uploading" && c.tech["longevity"])
+	}
+	var geneSignals []geneSignal
+	sendGene := func(c *colony, pkg string, t float64) {
+		if !genesActive || carrierMode == "carriage-only" {
+			return
+		}
+		nbs := []string{}
+		for nb := range adjacency[c.sys] {
+			nbs = append(nbs, nb)
+		}
+		sort.Strings(nbs)
+		for _, nb := range nbs {
+			tgt := alive[nb]
+			if tgt == nil || tgt.genes[pkg] {
+				continue
+			}
+			emit(Event{Type: "GENE_SEND", From: c.sys, To: nb, Package: pkg, Depart: fptr(t)})
+			arr := round(t + dist(sites[c.sys], sites[nb]))
+			geneSignals = append(geneSignals, geneSignal{from: c.sys, to: nb, pkg: pkg, arrive: arr})
+		}
 	}
 	sendTech := func(c *colony, node string, t float64) {
 		nbs := []string{}
@@ -1052,6 +1121,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			nc := &colony{sys: best.to, parent: best.from, arrived: best.arrive, mature: mat, next: mat, gen: gen,
 				tech: map[string]bool{}, latent: map[string]bool{},
 				latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
+				genes: map[string]bool{}, heldGenes: map[string]bool{}, storedGenes: map[string]bool{},
 				meme: carried}
 			if carried != nil {
 				nc.memeNext = mat
@@ -1059,6 +1129,40 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			if techOn && (!twoCarrier || carrierMode != "transmission-only") {
 				for id := range src.tech {
 					nc.tech[id] = true
+				}
+			}
+			var carriedGenes []string
+			if genesActive && carrierMode != "transmission-only" && len(src.genes) > 0 {
+				p := geneFounderCarryP[in.Payload]
+				if in.GeneCarryP != nil {
+					p = *in.GeneCarryP
+				}
+				if p > 0 {
+					pool := make([]string, 0, len(src.genes))
+					for g := range src.genes {
+						pool = append(pool, g)
+					}
+					sort.Strings(pool)
+					for _, g := range pool {
+						if p >= 1.0 || geneDrawU(in.Seed, best.from, best.to, g, best.depart) < p {
+							carriedGenes = append(carriedGenes, g)
+						}
+					}
+					pc, pt := len(carriedGenes), len(pool)
+					emit(Event{Type: "GENE_CARRY", From: best.from, To: best.to,
+						Depart: fptr(best.depart), Arrive: fptr(best.arrive), Via: "founding",
+						PackagesCarried: &pc, PackagesTotal: &pt})
+					if in.Payload == "seed" && mat > best.arrive {
+						for _, g := range carriedGenes {
+							nc.storedGenes[g] = true
+						}
+					} else {
+						for _, g := range carriedGenes {
+							nc.genes[g] = true
+							emit(Event{Type: "GENE_INTEGRATE", Colony: nc.sys, Package: g,
+								At: fptr(best.arrive), Cause: "carriage"})
+						}
+					}
 				}
 			}
 			colonies = append(colonies, nc)
@@ -1080,6 +1184,25 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				sort.Strings(ids)
 				for _, id := range ids {
 					emit(Event{Type: "TECH_UNLOCK", Colony: nc.sys, Node: id, Cause: "inheritance", At: fptr(best.arrive)})
+				}
+			}
+			if !(in.Payload == "seed" && mat > best.arrive) {
+				for _, g := range carriedGenes {
+					sendGene(nc, g, best.arrive)
+				}
+			}
+			if genesActive && carrierMode != "carriage-only" && len(src.genes) > 0 {
+				sg := make([]string, 0, len(src.genes))
+				for g := range src.genes {
+					if !nc.genes[g] && !nc.storedGenes[g] {
+						sg = append(sg, g)
+					}
+				}
+				sort.Strings(sg)
+				for _, g := range sg {
+					emit(Event{Type: "GENE_SEND", From: best.from, To: best.to, Package: g, Depart: fptr(best.arrive)})
+					arr := round(best.arrive + dist(sites[best.from], sites[best.to]))
+					geneSignals = append(geneSignals, geneSignal{from: best.from, to: best.to, pkg: g, arrive: arr})
 				}
 			}
 		case outLost:
@@ -1199,6 +1322,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			nc := &colony{sys: sg.to, parent: sg.from, arrived: sg.arrive, mature: adopt, next: adopt, gen: gen,
 				tech: map[string]bool{}, latent: map[string]bool{},
 				latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
+				genes: map[string]bool{}, heldGenes: map[string]bool{}, storedGenes: map[string]bool{},
 				meme: &h, memeNext: adopt}
 			colonies = append(colonies, nc)
 			alive[sg.to] = nc
@@ -1235,6 +1359,18 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		for _, sg := range signals {
 			if sg.arrive < t {
 				t = sg.arrive
+			}
+		}
+		for _, gs := range geneSignals {
+			if gs.arrive < t {
+				t = gs.arrive
+			}
+		}
+		if genesActive {
+			for _, c := range colonies {
+				if !c.expired && len(c.storedGenes) > 0 && c.mature > now && c.mature <= in.End && c.mature < t {
+					t = c.mature
+				}
 			}
 		}
 		if in.Ts != nil {
@@ -1274,8 +1410,10 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			shipIdx        int
 			trIdx          int
 			sigIdx         int
+			geneIdx        int
 			isShip         bool
 			isSignal       bool
+			isGene         bool
 		}
 		var arrs []arrival
 		for i, s := range pending {
@@ -1286,6 +1424,11 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		for i, sg := range signals {
 			if sg.arrive <= t {
 				arrs = append(arrs, arrival{from: sg.from, to: sg.to, rank: 1, sigIdx: i, isSignal: true})
+			}
+		}
+		for i, gs := range geneSignals {
+			if gs.arrive <= t {
+				arrs = append(arrs, arrival{from: gs.from, to: gs.to, node: gs.pkg, rank: 4, geneIdx: i, isGene: true})
 			}
 		}
 		for i, tr := range transfers {
@@ -1312,6 +1455,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		usedShip := map[int]bool{}
 		usedTr := map[int]bool{}
 		usedSig := map[int]bool{}
+		usedGene := map[int]bool{}
 		for _, a := range arrs {
 			if a.isShip {
 				usedShip[a.shipIdx] = true
@@ -1325,6 +1469,30 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				emit(Event{Type: "RECEIVE", From: sg.from, To: sg.to, Depart: fptr(sg.depart),
 					Arrive: fptr(sg.arrive), Package: sg.packageID, Variant: sg.variant})
 				processReceive(sg)
+			} else if a.isGene {
+				usedGene[a.geneIdx] = true
+				gs := geneSignals[a.geneIdx]
+				tgt := alive[gs.to]
+				if tgt == nil {
+					continue
+				}
+				if tgt.tech["genome-vault-synthesis"] || (!techOn && toggles["genome-vault-synthesis"]) {
+					emit(Event{Type: "GENE_RECEIVE", From: gs.from, To: gs.to,
+						Package: gs.pkg, Arrive: fptr(t), Outcome: "integrated"})
+					if !tgt.genes[gs.pkg] {
+						tgt.genes[gs.pkg] = true
+						delete(tgt.heldGenes, gs.pkg)
+						emit(Event{Type: "GENE_INTEGRATE", Colony: tgt.sys, Package: gs.pkg,
+							At: fptr(t), Cause: "transmission"})
+						sendGene(tgt, gs.pkg, t)
+					}
+				} else {
+					emit(Event{Type: "GENE_RECEIVE", From: gs.from, To: gs.to,
+						Package: gs.pkg, Arrive: fptr(t), Outcome: "held-no-synthesis"})
+					if !tgt.genes[gs.pkg] {
+						tgt.heldGenes[gs.pkg] = true
+					}
+				}
 			} else {
 				usedTr[a.trIdx] = true
 				tr := transfers[a.trIdx]
@@ -1375,7 +1543,40 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			}
 			transfers = keep
 		}
-		// (1b) latent re-check
+		if len(usedGene) > 0 {
+			var keep []geneSignal
+			for i, gs := range geneSignals {
+				if !usedGene[i] {
+					keep = append(keep, gs)
+				}
+			}
+			geneSignals = keep
+		}
+		// (1b) latent re-check + stored/held genes
+		if genesActive {
+			for _, c := range colonyOrder() {
+				if c.expired {
+					continue
+				}
+				if t >= c.mature && len(c.storedGenes) > 0 {
+					sg := make([]string, 0, len(c.storedGenes))
+					for g := range c.storedGenes {
+						sg = append(sg, g)
+					}
+					sort.Strings(sg)
+					c.storedGenes = map[string]bool{}
+					for _, g := range sg {
+						if !c.genes[g] {
+							c.genes[g] = true
+							delete(c.heldGenes, g)
+							emit(Event{Type: "GENE_INTEGRATE", Colony: c.sys, Package: g,
+								At: fptr(t), Cause: "carriage"})
+							sendGene(c, g, t)
+						}
+					}
+				}
+			}
+		}
 		if techOn {
 			for changed := true; changed; {
 				changed = false
@@ -1422,6 +1623,27 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				}
 			}
 		}
+		if genesActive {
+			for _, c := range colonyOrder() {
+				if c.expired || !(c.tech["genome-vault-synthesis"] || (!techOn && toggles["genome-vault-synthesis"])) || len(c.heldGenes) == 0 {
+					continue
+				}
+				hg := make([]string, 0, len(c.heldGenes))
+				for g := range c.heldGenes {
+					hg = append(hg, g)
+				}
+				sort.Strings(hg)
+				c.heldGenes = map[string]bool{}
+				for _, g := range hg {
+					if !c.genes[g] {
+						c.genes[g] = true
+						emit(Event{Type: "GENE_INTEGRATE", Colony: c.sys, Package: g,
+							At: fptr(t), Cause: "transmission"})
+						sendGene(c, g, t)
+					}
+				}
+			}
+		}
 		// (2) EXPIRE
 		if in.Ts != nil {
 			for _, c := range colonyOrder() {
@@ -1438,6 +1660,9 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 					c.latent = map[string]bool{}
 					c.latentWaiveMat = map[string]bool{}
 					c.latentCause = map[string]string{}
+					c.genes = map[string]bool{}
+					c.heldGenes = map[string]bool{}
+					c.storedGenes = map[string]bool{}
 					c.accrued = 0
 					c.accrLast = nil
 					c.meme = nil
@@ -1537,6 +1762,17 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		}
 		return nil
 	}
+	genesOf := func(c *colony) []string {
+		if !genesActive || len(c.genes) == 0 {
+			return nil
+		}
+		gs := make([]string, 0, len(c.genes))
+		for g := range c.genes {
+			gs = append(gs, g)
+		}
+		sort.Strings(gs)
+		return gs
+	}
 	if techOn {
 		cols := []ColonyTech{}
 		for _, c := range ordered {
@@ -1546,7 +1782,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			}
 			sort.Strings(ids)
 			cols = append(cols, ColonyTech{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
-				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued), Memes: memesOf(c)})
+				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued), Memes: memesOf(c), Genes: genesOf(c)})
 			if c.sys != origin && c.mature <= in.End {
 				maturedSys[c.sys] = true
 			}
@@ -1556,7 +1792,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		cols := []Colony{}
 		for _, c := range ordered {
 			cols = append(cols, Colony{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
-				Generation: c.gen, Memes: memesOf(c)})
+				Generation: c.gen, Memes: memesOf(c), Genes: genesOf(c)})
 			if c.sys != origin && c.mature <= in.End {
 				maturedSys[c.sys] = true
 			}
