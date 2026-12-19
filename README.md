@@ -83,6 +83,10 @@ python3 rdte/world-systems/policy_mix.py
 # 4. R26 / R27 validator checks (see each workcell's README.md / RESULTS.md)
 python3 rdte/world-systems/r26/validate_carriers.py
 python3 rdte/world-systems/r27/validate_polities.py
+
+# 5. Read-only DOE & emergent-history explorer (terminal summary, JSON, or offline HTML)
+python3 rdte/world-systems/report_viewer.py --format summary
+python3 rdte/world-systems/report_viewer.py --format html --output report.html
 ```
 
 ## Unknowns / not run
