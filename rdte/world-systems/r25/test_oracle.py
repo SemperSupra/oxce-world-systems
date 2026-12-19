@@ -536,3 +536,19 @@ class TestR26Normative(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown normative carrier"):
             compute(norm_input({"normative_packages": [decl],
                                 "normative_carriers": ["pigeon"]}), PROFS, CIV)
+
+    def test_r28_regression_and_recovery(self):
+        sc = norm_input({"normative_packages": [{"id": NPKG, "codification": 0.3, "enforcement": "social"}]})
+        sc["geometry"] = json.loads((HERE.parent / "r16" / "fixtures" / "geometry.json").read_text())
+        sc["tech_mode"] = "scheduled"
+        sc["tech_tiers_enabled"] = ["T1", "T2"]
+        sc["scheduled_unlocks"] = [{"node": "hibernation-torpor", "year": 2401, "scope": "origin"}]
+        sc["regression_mode"] = "on"
+        sc["upkeep_scale"] = 2000.0
+        out = compute(sc, PROFS, CIV)
+        self.assertTrue(any(e["type"] == "TECH_LOST" for e in out["events"]))
+        self.assertGreater(out["colonies"][0]["regression"]["total_lost"], 0)
+
+        bad = dict(sc, civ_mode="off")
+        with self.assertRaisesRegex(ValueError, "civ_mode full"):
+            compute(bad, PROFS, CIV)

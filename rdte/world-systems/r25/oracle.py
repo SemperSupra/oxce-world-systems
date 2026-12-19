@@ -728,15 +728,54 @@ def compute(inp, profs, civ=None):
             transfers.append({"from": col["sys"], "to": nb, "node": node,
                               "arrive": rnd(t + sep(col["sys"], nb)), "sender_col": col})
             register_contact(col["sys"], nb, t)
+    # ---- R28 regression & recovery validation ----
+    reg_mode = inp.get("regression_mode") or "off"
+    if reg_mode not in ("off", "on"):
+        raise ValueError(f"bad regression_mode: {reg_mode}")
+    regression_on = reg_mode == "on"
+    if regression_on and not civ_full:
+        raise ValueError("regression_mode on requires civ_mode full")
+    if not regression_on and (inp.get("remnants_enabled") is not None or inp.get("upkeep_scale") is not None):
+        raise ValueError("remnants_enabled and upkeep_scale require regression_mode on")
+    remnants_enabled = True if inp.get("remnants_enabled") is None else bool(inp["remnants_enabled"])
+    upkeep_scale = 1.0 if inp.get("upkeep_scale") is None else float(inp["upkeep_scale"])
+    if not math.isfinite(upkeep_scale) or upkeep_scale < 0.0:
+        raise ValueError("invalid upkeep_scale")
+    REG_SPECS = {
+        "hibernation-torpor":       ("population", 1.0, 500.0),
+        "closed-loop-ecosystem":    ("population", 1.5, 500.0),
+        "artificial-gravity":       ("industry", 2.0, 0.0),
+        "ectogenesis":              ("industry", 3.0, 0.0),
+        "ai-childrearing":          ("industry", 4.0, 0.0),
+        "genome-vault-synthesis":   ("vault", 2.0, 0.0),
+        "radiation-hardening":      ("population", 3.0, 2000.0),
+        "directed-panspermia":      ("industry", 6.5, 0.0),
+        "synbio-bootstrap":         ("industry", 7.0, 0.0),
+        "longevity":                ("population", 4.0, 2000.0),
+        "self-repairing-materials": ("fab", 9.0, 0.0),
+        "mind-uploading":           ("fab", 15.0, 0.0),
+        "inertial-damping":         ("industry", 50.0, 0.0),
+    }
+    REMNANT_MIN_POP = 200.0
+    REMNANT_COST_FRACTION = 0.25
+
     def gain_node(col, node, cause, t, sender_col=None):
         if node in col["tech"]:
             return False
+        if regression_on and node in col.setdefault("lapsed", set()):
+            cause = "recovery"
+            col["lapsed"].discard(node)
+            col.setdefault("remnants", set()).discard(node)
         col["tech"].add(node)
         col["latent"].discard(node)
         if "latent_sender" in col:
             col["latent_sender"].pop(node, None)
         events.append({"type": "TECH_UNLOCK", "colony": col["sys"], "node": node, "cause": cause, "at": t})
         loop_state["changed"] = True
+        if regression_on and col.get("reg_active"):
+            if all(p in col["tech"] for p in col.get("reg_preset", ())):
+                col["reg_active"] = False
+                col["reg_recov_yr"] = t
         if civ_full and cause == "transfer" and sender_col is not None:
             # Contact pull (PINS section 6 (1b)).
             if sender_col.get("civ_D") is not None and col.get("civ_D") is not None \
@@ -746,16 +785,19 @@ def compute(inp, profs, civ=None):
         return True
     def eff_cost(col, node):
         cost = node_by_id[node]["cost_research_points"]
+        if regression_on and node in col.get("remnants", ()):
+            cost *= REMNANT_COST_FRACTION
         if inp["tech_jitter"]:
             cost *= 0.5 + jitter_u(int(inp["scenario_seed"]), col["sys"], node)
         return cost
     def pick_target(col):
         avail = set()
+        rems = col.get("remnants", ())
         for nd in profs["tech_tree"]["nodes"]:
             nid = nd["id"]
             if nd["tier"] not in tiers_enabled or nid in col["tech"] or nid in col["latent"] or excluded(col, nid):
                 continue
-            if all(p in col["tech"] for p in nd["prerequisites"]):
+            if all((p in col["tech"] or (regression_on and nid in rems and p in rems)) for p in nd["prerequisites"]):
                 avail.add(nid)
         for pid in inp["research_priority"]:
             if pid in avail:
@@ -1243,12 +1285,12 @@ def compute(inp, profs, civ=None):
         loop_state["changed"] = True
     def decline_delta_of(col):
         cause = col["decline_cause"]
-        if cause in decline_delta:
-            return float(decline_delta[cause])
         if cause == "overshoot":
             if col["civ_K"] == 0:
                 return 0.1
             return 0.1 * (col["civ_pop"] / col["civ_K"] - 1)
+        if cause in decline_delta:
+            return float(decline_delta[cause])
         return 0.0
     def relations_target(ca, cb):
         comp = 0.0
@@ -1464,6 +1506,75 @@ def compute(inp, profs, civ=None):
                             emit_civ({"type": "RECOVER", "colony": c["sys"], "at": t})
             if not progress:
                 break
+        if regression_on:
+            def is_lapsable(c, n):
+                for held in c["tech"]:
+                    if held != n and n in node_by_id[held]["prerequisites"]:
+                        return False
+                return True
+            def basis_fail(c, n):
+                sp = REG_SPECS.get(n)
+                if sp is None:
+                    return ""
+                basis, _, min_pop = sp
+                if basis == "population" and c["civ_pop"] is not None and c["civ_pop"] < min_pop:
+                    return "population"
+                return ""
+            def has_ancestor_fail(c, n):
+                for p in node_by_id[n]["prerequisites"]:
+                    if p in c["tech"] and (basis_fail(c, p) != "" or has_ancestor_fail(c, p)):
+                        return True
+                return False
+            def lapse_node(c, n, cause):
+                if not c.get("reg_active"):
+                    c["reg_active"] = True
+                    c["reg_episodes"] = c.get("reg_episodes", 0) + 1
+                    c["reg_first_yr"] = t
+                    c["reg_recov_yr"] = None
+                    c["reg_preset"] = set(c["tech"])
+                c["tech"].discard(n)
+                lapsed = c.setdefault("lapsed", set())
+                lapsed.add(n)
+                c["reg_total_lost"] = c.get("reg_total_lost", 0) + 1
+                c["reg_max_depth"] = max(c.get("reg_max_depth", 0), len(lapsed))
+                rem = bool(remnants_enabled and c["civ_pop"] is not None and c["civ_pop"] >= REMNANT_MIN_POP)
+                if rem:
+                    c.setdefault("remnants", set()).add(n)
+                events.append({"type": "TECH_LOST", "colony": c["sys"], "node": n, "at": t, "cause": cause, "remnant": rem})
+            for c in colony_order():
+                if c["expired"] or alive.get(c["sys"]) is not c or c["arrived"] > t or c["civ_dt"] is None or c["civ_dt"] <= 0:
+                    continue
+                if c["mature"] <= t and c["tech"]:
+                    while True:
+                        direct = [n for n in c["tech"] if is_lapsable(c, n) and basis_fail(c, n) != ""]
+                        cascade = [] if direct else [n for n in c["tech"] if is_lapsable(c, n) and has_ancestor_fail(c, n)]
+                        cands = direct if direct else cascade
+                        if not cands:
+                            break
+                        pick = min(cands, key=lambda n: (-REG_SPECS[n][1], n))
+                        cause = basis_fail(c, pick) if direct else "upkeep"
+                        lapse_node(c, pick, cause)
+                    sust_rate = c["civ_pop"] * 0.05 * c["civ_frac"]["industry"]
+                    upkeep_total = sum(upkeep_scale * REG_SPECS[n][1] for n in c["tech"])
+                    if upkeep_total > sust_rate + 1e-12:
+                        deficit = upkeep_total - sust_rate
+                        draw = deficit * c["civ_dt"]
+                        if c["civ_stocks"]["industry"] >= draw - 1e-12:
+                            c["civ_stocks"]["industry"] = rnd(max(0.0, c["civ_stocks"]["industry"] - draw))
+                        else:
+                            c["civ_stocks"]["industry"] = 0.0
+                            while upkeep_total > sust_rate + 1e-12 and c["tech"]:
+                                cands = [n for n in c["tech"] if is_lapsable(c, n)]
+                                if not cands:
+                                    break
+                                pick = min(cands, key=lambda n: (-REG_SPECS[n][1], n))
+                                lapse_node(c, pick, "upkeep")
+                                upkeep_total -= upkeep_scale * REG_SPECS[pick][1]
+                rems = c.get("remnants")
+                if rems and c["civ_pop"] is not None and c["civ_pop"] < REMNANT_MIN_POP:
+                    for n in sorted(rems):
+                        rems.discard(n)
+                        events.append({"type": "REMNANT_LOST", "colony": c["sys"], "node": n, "at": t, "cause": "population"})
         # (3e) drift accrual (full only)
         if civ_full:
             for c in colony_order():
@@ -1845,7 +1956,8 @@ def compute(inp, profs, civ=None):
                         nd = node_by_id[node]
                         if nd["tier"] not in tiers_enabled or excluded(c, node):
                             continue
-                        if not all(p in c["tech"] for p in nd["prerequisites"]):
+                        rems = c.get("remnants", ())
+                        if not all((p in c["tech"] or (regression_on and node in rems and p in rems)) for p in nd["prerequisites"]):
                             continue
                         sender_col = c.get("latent_sender", {}).get(node) if civ_on else None
                         if civ_full and sender_col is not None and sender_col.get("civ_D") is not None \
@@ -1980,6 +2092,19 @@ def compute(inp, profs, civ=None):
             if tech_on:
                 oc["tech_unlocked"] = sorted(c["tech"])
                 oc["research_accrued"] = rnd(c["accrued"])
+                if regression_on:
+                    oc["tech_remnants"] = sorted(c.get("remnants", ()))
+                    oc["tech_lapsed"] = sorted(c.get("lapsed", ()))
+                    reg_sum = {
+                        "episodes": c.get("reg_episodes", 0),
+                        "max_depth": c.get("reg_max_depth", 0),
+                        "total_lost": c.get("reg_total_lost", 0),
+                    }
+                    if c.get("reg_first_yr") is not None:
+                        reg_sum["first_lapse_year"] = c["reg_first_yr"]
+                    if c.get("reg_recov_yr") is not None:
+                        reg_sum["recovered_year"] = c["reg_recov_yr"]
+                    oc["regression"] = reg_sum
             oc["population"] = c["civ_pop"]
             oc["capacity"] = c["civ_K"]
             oc["stocks"] = {"life-support": c["civ_stocks"]["life-support"],

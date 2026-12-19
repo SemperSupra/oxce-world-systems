@@ -1,0 +1,283 @@
+{
+  "cells": 20,
+  "parity_executions": 40,
+  "rows": [
+    {
+      "arm": "A",
+      "cell": "armA-cap2-ind0.05",
+      "expire_causes": {
+        "lifetime": 1
+      },
+      "ledger_sha256": "b18ffbb43d65fd9874c27d8e4e10bf2631166c6f258432c75c3ab272cf5b4209",
+      "matured": 5,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 0
+    },
+    {
+      "arm": "A",
+      "cell": "armA-cap2-ind0.8",
+      "expire_causes": {
+        "lifetime": 1
+      },
+      "ledger_sha256": "23f05abc466db3634c0a5a4d0ef5e80587ecc1a598609a62fdef186a79cc058e",
+      "matured": 5,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 0
+    },
+    {
+      "arm": "A",
+      "cell": "armA-cap5-ind0.05",
+      "expire_causes": {
+        "lifetime": 1
+      },
+      "ledger_sha256": "304cc77f681c047be5c2fb589d92ed9b4b3888ebacc46a5c23980f78d162769a",
+      "matured": 5,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 0
+    },
+    {
+      "arm": "A",
+      "cell": "armA-cap5-ind0.8",
+      "expire_causes": {
+        "lifetime": 1
+      },
+      "ledger_sha256": "4fbad63094897ec80699bd93b6e7bb21b330190e8be61901ad42ac5bf57d52d1",
+      "matured": 5,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 0
+    },
+    {
+      "arm": "B",
+      "cell": "armB-up0.5-end1000",
+      "expire_causes": {},
+      "ledger_sha256": "07010b66c625bbc398616bb6ab20009a29a2cca062dd9f61f6932421b968df71",
+      "matured": 6,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 6,
+      "tech_lost": 0
+    },
+    {
+      "arm": "B",
+      "cell": "armB-up0.5-end3400",
+      "expire_causes": {},
+      "ledger_sha256": "1cb2386754239de33d19c45311e2f39b6f40683d0fe0411cf766c014cd777382",
+      "matured": 6,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 6,
+      "tech_lost": 0
+    },
+    {
+      "arm": "B",
+      "cell": "armB-up1.0-end1000",
+      "expire_causes": {},
+      "ledger_sha256": "07010b66c625bbc398616bb6ab20009a29a2cca062dd9f61f6932421b968df71",
+      "matured": 6,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 6,
+      "tech_lost": 0
+    },
+    {
+      "arm": "B",
+      "cell": "armB-up1.0-end3400",
+      "expire_causes": {},
+      "ledger_sha256": "1cb2386754239de33d19c45311e2f39b6f40683d0fe0411cf766c014cd777382",
+      "matured": 6,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 6,
+      "tech_lost": 0
+    },
+    {
+      "arm": "B",
+      "cell": "armB-up2.0-end1000",
+      "expire_causes": {},
+      "ledger_sha256": "07010b66c625bbc398616bb6ab20009a29a2cca062dd9f61f6932421b968df71",
+      "matured": 6,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 6,
+      "tech_lost": 0
+    },
+    {
+      "arm": "B",
+      "cell": "armB-up2.0-end3400",
+      "expire_causes": {},
+      "ledger_sha256": "1cb2386754239de33d19c45311e2f39b6f40683d0fe0411cf766c014cd777382",
+      "matured": 6,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 6,
+      "tech_lost": 0
+    },
+    {
+      "arm": "C",
+      "cell": "armC-remtrue-modest",
+      "expire_causes": {},
+      "ledger_sha256": "7dd82d8a2e6daac4bd16c0e07764a1d61c1a0d7f81cc47cd5bb805426dc8982e",
+      "matured": 4,
+      "max_depth": 2,
+      "recoveries": 1,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 4,
+      "tech_lost": 2
+    },
+    {
+      "arm": "C",
+      "cell": "armC-remtrue-marginal",
+      "expire_causes": {
+        "overshoot": 43
+      },
+      "ledger_sha256": "d575cb727ed7dbae9ebf47f6a75f6205cae013907355bae0aaa75f00127d1fbb",
+      "matured": 4,
+      "max_depth": 7,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 4,
+      "tech_lost": 7
+    },
+    {
+      "arm": "C",
+      "cell": "armC-remfalse-modest",
+      "expire_causes": {},
+      "ledger_sha256": "0b36f921dfe4f783ff716ed6652666d82e568bb277823968cffb01772f317b83",
+      "matured": 4,
+      "max_depth": 2,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 4,
+      "tech_lost": 2
+    },
+    {
+      "arm": "C",
+      "cell": "armC-remfalse-marginal",
+      "expire_causes": {
+        "overshoot": 43
+      },
+      "ledger_sha256": "d575cb727ed7dbae9ebf47f6a75f6205cae013907355bae0aaa75f00127d1fbb",
+      "matured": 4,
+      "max_depth": 7,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 4,
+      "tech_lost": 7
+    },
+    {
+      "arm": "D",
+      "cell": "armD-remtrue-rr5.0",
+      "expire_causes": {},
+      "ledger_sha256": "baf7c0db85a8586ac8c9a33032eafaae80b04e98f907465672ec7dd157daa6a5",
+      "matured": 5,
+      "max_depth": 4,
+      "recoveries": 21,
+      "recovery_times": [
+        99.665241,
+        55.349999
+      ],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 23
+    },
+    {
+      "arm": "D",
+      "cell": "armD-remtrue-rr2.5",
+      "expire_causes": {},
+      "ledger_sha256": "a599ed15d2db4ca774b4df65a4f6de8d878c0151d8dc0a36cfb349a8850c6a22",
+      "matured": 5,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 0
+    },
+    {
+      "arm": "D",
+      "cell": "armD-remfalse-rr5.0",
+      "expire_causes": {},
+      "ledger_sha256": "715bd4eed6e9d5d9d72ea9ebc74b68c41fb1ab1723a116471e2e6edf34dcfbef",
+      "matured": 5,
+      "max_depth": 3,
+      "recoveries": 5,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 10
+    },
+    {
+      "arm": "D",
+      "cell": "armD-remfalse-rr2.5",
+      "expire_causes": {},
+      "ledger_sha256": "a599ed15d2db4ca774b4df65a4f6de8d878c0151d8dc0a36cfb349a8850c6a22",
+      "matured": 5,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 0
+    },
+    {
+      "arm": "control",
+      "cell": "ctrl-regression-off-r25",
+      "expire_causes": {},
+      "ledger_sha256": "59fabc7e55bec9a56cf81617c7da75210a750ecf1c332d7746616dbfcd54b846",
+      "matured": 5,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 5,
+      "tech_lost": 0
+    },
+    {
+      "arm": "control",
+      "cell": "ctrl-regression-off-r23",
+      "expire_causes": {},
+      "ledger_sha256": "ff0f2e31d7e9cfd2eefae377c2f12ea43e387fde1138a79d83484f3ea37cb745",
+      "matured": 6,
+      "max_depth": 0,
+      "recoveries": 0,
+      "recovery_times": [],
+      "remnant_lost": 0,
+      "settled": 6,
+      "tech_lost": 0
+    }
+  ],
+  "schema": "public.world-systems.r28-doe.v1",
+  "status": "R28_DOE_PASS"
+}

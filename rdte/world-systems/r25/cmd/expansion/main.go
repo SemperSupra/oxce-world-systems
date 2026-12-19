@@ -67,6 +67,10 @@ type Input struct {
 	CivMode      string            `json:"civ_mode"`
 	Civ          *CivScenario      `json:"civ"`
 	ReceiverCap  *float64          `json:"receiver_capability"`
+	// R28 regression & recovery fields (optional; default off).
+	RegressionMode  string   `json:"regression_mode"`
+	RemnantsEnabled *bool    `json:"remnants_enabled"`
+	UpkeepScale     *float64 `json:"upkeep_scale"`
 }
 
 // ---- R25 civ scenario additions (PINS section 1) ----
@@ -176,14 +180,24 @@ type Colony struct {
 	Mature     float64 `json:"mature"`
 	Generation int     `json:"generation"`
 }
+type RegressionSummary struct {
+	Episodes       int      `json:"episodes"`
+	FirstLapseYear *float64 `json:"first_lapse_year,omitempty"`
+	MaxDepth       int      `json:"max_depth"`
+	TotalLost      int      `json:"total_lost"`
+	RecoveredYear  *float64 `json:"recovered_year,omitempty"`
+}
 type ColonyTech struct {
-	ID              string   `json:"id"`
-	Parent          string   `json:"parent"`
-	Arrived         float64  `json:"arrived"`
-	Mature          float64  `json:"mature"`
-	Generation      int      `json:"generation"`
-	TechUnlocked    []string `json:"tech_unlocked"`
-	ResearchAccrued float64  `json:"research_accrued"`
+	ID              string             `json:"id"`
+	Parent          string             `json:"parent"`
+	Arrived         float64            `json:"arrived"`
+	Mature          float64            `json:"mature"`
+	Generation      int                `json:"generation"`
+	TechUnlocked    []string           `json:"tech_unlocked"`
+	ResearchAccrued float64            `json:"research_accrued"`
+	TechRemnants    *[]string          `json:"tech_remnants,omitempty"`
+	TechLapsed      *[]string          `json:"tech_lapsed,omitempty"`
+	Regression      *RegressionSummary `json:"regression,omitempty"`
 }
 type Event struct {
 	Type      string   `json:"type"`
@@ -220,6 +234,7 @@ type Event struct {
 	TextVersion string            `json:"text_version,omitempty"`
 	Adherence   *float64          `json:"adherence,omitempty"`
 	Normative   map[string]string `json:"normative,omitempty"`
+	Remnant     *bool             `json:"remnant,omitempty"`
 }
 type Result struct {
 	Schema    string      `json:"schema"`
@@ -291,8 +306,11 @@ type ColonyCivTech struct {
 	Drift           *float64   `json:"drift,omitempty"`
 	DriftRef        string     `json:"drift_reference,omitempty"`
 	OriginID        string     `json:"origin_id,omitempty"`
-	Belief          *BeliefMap `json:"belief,omitempty"`
-	Normative       *NormMap   `json:"normative,omitempty"`
+	Belief          *BeliefMap         `json:"belief,omitempty"`
+	Normative       *NormMap           `json:"normative,omitempty"`
+	TechRemnants    *[]string          `json:"tech_remnants,omitempty"`
+	TechLapsed      *[]string          `json:"tech_lapsed,omitempty"`
+	Regression      *RegressionSummary `json:"regression,omitempty"`
 }
 type Dep struct {
 	Colony   string `json:"colony"`
@@ -778,6 +796,16 @@ type colony struct {
 	ratesProd, ratesCons, coverage [3]float64
 	stepDt                         float64
 	civProcessed                   bool
+	// R28 regression & recovery state (unused unless regression_mode=on)
+	lapsed       map[string]bool
+	remnants     map[string]bool
+	regPreSet    map[string]bool
+	regActive    bool
+	regEpisodes  int
+	regFirstYr   *float64
+	regRecovYr   *float64
+	regMaxDepth  int
+	regTotalLost int
 }
 type lastLaunch struct {
 	to     string
@@ -1078,6 +1106,54 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			}
 		}
 	}
+	// ---- R28 regression & recovery validation ----
+	regMode := in.RegressionMode
+	if regMode == "" {
+		regMode = "off"
+	}
+	if regMode != "off" && regMode != "on" {
+		return nil, fmt.Errorf("bad regression_mode: %s", regMode)
+	}
+	regressionOn := regMode == "on"
+	if regressionOn && !civFull {
+		return nil, fmt.Errorf("regression_mode on requires civ_mode full")
+	}
+	if !regressionOn && (in.RemnantsEnabled != nil || in.UpkeepScale != nil) {
+		return nil, fmt.Errorf("remnants_enabled and upkeep_scale require regression_mode on")
+	}
+	remnantsEnabled := true
+	if in.RemnantsEnabled != nil {
+		remnantsEnabled = *in.RemnantsEnabled
+	}
+	upkeepScale := 1.0
+	if in.UpkeepScale != nil {
+		upkeepScale = *in.UpkeepScale
+		if !valid(upkeepScale) || upkeepScale < 0 {
+			return nil, fmt.Errorf("invalid upkeep_scale")
+		}
+	}
+	type regNodeSpec struct {
+		basis  string
+		upkeep float64
+		minPop float64
+	}
+	regSpecs := map[string]regNodeSpec{
+		"hibernation-torpor":       {basis: "population", upkeep: 1.0, minPop: 500},
+		"closed-loop-ecosystem":    {basis: "population", upkeep: 1.5, minPop: 500},
+		"artificial-gravity":       {basis: "industry", upkeep: 2.0},
+		"ectogenesis":              {basis: "industry", upkeep: 3.0},
+		"ai-childrearing":          {basis: "industry", upkeep: 4.0},
+		"genome-vault-synthesis":   {basis: "vault", upkeep: 2.0},
+		"radiation-hardening":      {basis: "population", upkeep: 3.0, minPop: 2000},
+		"directed-panspermia":      {basis: "industry", upkeep: 6.5},
+		"synbio-bootstrap":         {basis: "industry", upkeep: 7.0},
+		"longevity":                {basis: "population", upkeep: 4.0, minPop: 2000},
+		"self-repairing-materials": {basis: "fab", upkeep: 9.0},
+		"mind-uploading":           {basis: "fab", upkeep: 15.0},
+		"inertial-damping":         {basis: "industry", upkeep: 50.0},
+	}
+	const remnantMinPop = 200.0
+	const remnantCostFraction = 0.25
 	// ---- belief declaration validation (design section 4) ----
 	// Declared under the scenario civ object; the civ object is ignored
 	// entirely when civ_mode is off, so none of this runs then.
@@ -1395,17 +1471,40 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 		if c.tech[node] {
 			return false
 		}
+		if regressionOn && c.lapsed != nil && c.lapsed[node] {
+			cause = "recovery"
+			delete(c.lapsed, node)
+			if c.remnants != nil {
+				delete(c.remnants, node)
+			}
+		}
 		c.tech[node] = true
 		delete(c.latent, node)
 		if c.latentFrom != nil {
 			delete(c.latentFrom, node)
 		}
 		emit(Event{Type: "TECH_UNLOCK", Colony: c.sys, Node: node, Cause: cause, At: fptr(t)})
+		if regressionOn && c.regActive {
+			covered := true
+			for p := range c.regPreSet {
+				if !c.tech[p] {
+					covered = false
+					break
+				}
+			}
+			if covered {
+				c.regActive = false
+				c.regRecovYr = fptr(t)
+			}
+		}
 		sendTech(c, node, t)
 		return true
 	}
 	effCost := func(c *colony, node string) float64 {
 		cost := nodeByID[node].Cost
+		if regressionOn && c.remnants != nil && c.remnants[node] {
+			cost *= remnantCostFraction
+		}
 		if in.Jitter {
 			cost *= 0.5 + jitterU(in.Seed, c.sys, node)
 		}
@@ -1419,7 +1518,7 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 			}
 			okp := true
 			for _, p := range nd.Prereq {
-				if !c.tech[p] {
+				if !(c.tech[p] || (regressionOn && c.remnants != nil && c.remnants[nd.ID] && c.remnants[p])) {
 					okp = false
 					break
 				}
@@ -2461,6 +2560,163 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				break
 			}
 		}
+		if regressionOn {
+			// (3d-reg) R28 regression evaluation: sustainment, stock-grace debit, lapse, remnant rot
+			isLapsable := func(c *colony, n string) bool {
+				for held := range c.tech {
+					if held == n {
+						continue
+					}
+					for _, p := range nodeByID[held].Prereq {
+						if p == n {
+							return false
+						}
+					}
+				}
+				return true
+			}
+			basisFail := func(c *colony, n string) string {
+				sp, ok := regSpecs[n]
+				if !ok {
+					return ""
+				}
+				switch sp.basis {
+				case "population":
+					if c.pop != nil && *c.pop < sp.minPop {
+						return "population"
+					}
+				}
+				return ""
+			}
+			hasAncestorFail := func(c *colony, n string) bool {
+				var visit func(string) bool
+				visit = func(cur string) bool {
+					for _, p := range nodeByID[cur].Prereq {
+						if c.tech[p] && (basisFail(c, p) != "" || visit(p)) {
+							return true
+						}
+					}
+					return false
+				}
+				return visit(n)
+			}
+			lapseNode := func(c *colony, n, cause string) {
+				if !c.regActive {
+					c.regActive = true
+					c.regEpisodes++
+					c.regFirstYr = fptr(t)
+					c.regRecovYr = nil
+					c.regPreSet = make(map[string]bool, len(c.tech))
+					for k := range c.tech {
+						c.regPreSet[k] = true
+					}
+				}
+				delete(c.tech, n)
+				if c.lapsed == nil {
+					c.lapsed = map[string]bool{}
+				}
+				c.lapsed[n] = true
+				c.regTotalLost++
+				if len(c.lapsed) > c.regMaxDepth {
+					c.regMaxDepth = len(c.lapsed)
+				}
+				rem := remnantsEnabled && c.pop != nil && *c.pop >= remnantMinPop
+				if rem {
+					if c.remnants == nil {
+						c.remnants = map[string]bool{}
+					}
+					c.remnants[n] = true
+				}
+				emit(Event{Type: "TECH_LOST", Colony: c.sys, Node: n, At: fptr(t), Cause: cause, Remnant: &rem})
+			}
+			for _, c := range colonyOrder() {
+				if c.expired || alive[c.sys] != c || c.arrived > t || !c.civProcessed || c.stepDt <= 0 {
+					continue
+				}
+				if c.mature <= t && len(c.tech) > 0 {
+					// 1) basis failures (dependents first)
+					for {
+						var direct []string
+						var cascade []string
+						for n := range c.tech {
+							if !isLapsable(c, n) {
+								continue
+							}
+							if basisFail(c, n) != "" {
+								direct = append(direct, n)
+							} else if hasAncestorFail(c, n) {
+								cascade = append(cascade, n)
+							}
+						}
+						pick := ""
+						cause := ""
+						cands := direct
+						if len(cands) == 0 {
+							cands = cascade
+						}
+						if len(cands) == 0 {
+							break
+						}
+						for _, n := range cands {
+							if pick == "" || regSpecs[n].upkeep > regSpecs[pick].upkeep ||
+								(regSpecs[n].upkeep == regSpecs[pick].upkeep && n < pick) {
+								pick = n
+							}
+						}
+						if len(direct) > 0 {
+							cause = basisFail(c, pick)
+						} else {
+							cause = "upkeep"
+						}
+						lapseNode(c, pick, cause)
+					}
+					// 2) upkeep deficit + industry stock grace
+					sustRate := (*c.pop) * 0.05 * c.frac[2]
+					upkeepTotal := 0.0
+					for n := range c.tech {
+						upkeepTotal += upkeepScale * regSpecs[n].upkeep
+					}
+					if upkeepTotal > sustRate+1e-12 {
+						deficit := upkeepTotal - sustRate
+						draw := deficit * c.stepDt
+						if c.stocks[2] >= draw-1e-12 {
+							c.stocks[2] = round(math.Max(0, c.stocks[2]-draw))
+						} else {
+							c.stocks[2] = 0
+							for upkeepTotal > sustRate+1e-12 && len(c.tech) > 0 {
+								pick := ""
+								for n := range c.tech {
+									if !isLapsable(c, n) {
+										continue
+									}
+									if pick == "" || regSpecs[n].upkeep > regSpecs[pick].upkeep ||
+										(regSpecs[n].upkeep == regSpecs[pick].upkeep && n < pick) {
+										pick = n
+									}
+								}
+								if pick == "" {
+									break
+								}
+								lapseNode(c, pick, "upkeep")
+								upkeepTotal -= upkeepScale * regSpecs[pick].upkeep
+							}
+						}
+					}
+				}
+				// 3) remnant rot (P < remnant_min_population)
+				if len(c.remnants) > 0 && c.pop != nil && *c.pop < remnantMinPop {
+					rems := make([]string, 0, len(c.remnants))
+					for n := range c.remnants {
+						rems = append(rems, n)
+					}
+					sort.Strings(rems)
+					for _, n := range rems {
+						delete(c.remnants, n)
+						emit(Event{Type: "REMNANT_LOST", Colony: c.sys, Node: n, At: fptr(t), Cause: "population"})
+					}
+				}
+			}
+		}
 		if civFull {
 			// (3e) drift accrual
 			for _, c := range colonyOrder() {
@@ -3309,7 +3565,7 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 						}
 						okp := true
 						for _, p := range nd.Prereq {
-							if !c.tech[p] {
+							if !(c.tech[p] || (regressionOn && c.remnants != nil && c.remnants[node] && c.remnants[p])) {
 								okp = false
 								break
 							}
@@ -3527,6 +3783,27 @@ func simulateCfg(in Input, profs Profiles, cfgIn *civParams) (interface{}, error
 				cc := ColonyCivTech{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
 					Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued),
 					Population: c.pop, Capacity: c.K, Stocks: mkStocks(c)}
+				if regressionOn {
+					rems := []string{}
+					for r := range c.remnants {
+						rems = append(rems, r)
+					}
+					sort.Strings(rems)
+					laps := []string{}
+					for l := range c.lapsed {
+						laps = append(laps, l)
+					}
+					sort.Strings(laps)
+					cc.TechRemnants = &rems
+					cc.TechLapsed = &laps
+					cc.Regression = &RegressionSummary{
+						Episodes:       c.regEpisodes,
+						FirstLapseYear: c.regFirstYr,
+						MaxDepth:       c.regMaxDepth,
+						TotalLost:      c.regTotalLost,
+						RecoveredYear:  c.regRecovYr,
+					}
+				}
 				if civFull {
 					dv := c.drift
 					cc.Drift, cc.DriftRef, cc.OriginID = &dv, c.driftRef, c.originID

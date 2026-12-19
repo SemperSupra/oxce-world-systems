@@ -768,3 +768,39 @@ func TestNormValidation(t *testing.T) {
 		t.Fatalf("unknown protects site accepted")
 	}
 }
+
+func TestR28RegressionAndRecovery(t *testing.T) {
+	in := normInput(0, 2600, NormDecl{ID: "norm:x", Codification: fptr(0.3), Enforcement: "social"})
+	in.Geometry = loadGeom(t)
+	in.TechMode = "scheduled"
+	in.TechTiers = &[]string{"T1", "T2"}
+	in.Scheduled = []SchedEntry{{Node: "hibernation-torpor", Year: 2401, Scope: "origin"}}
+	in.RegressionMode = "on"
+	up := 2000.0
+	in.UpkeepScale = &up
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(ResultCiv)
+	var sawLost bool
+	for _, ev := range r.Events {
+		if ev.Type == "TECH_LOST" {
+			sawLost = true
+		}
+	}
+	if !sawLost {
+		t.Fatalf("expected TECH_LOST under upkeep_scale=2.0")
+	}
+	cols := r.Colonies.([]ColonyCivTech)
+	if len(cols) == 0 || cols[0].Regression == nil || cols[0].Regression.TotalLost == 0 {
+		t.Fatalf("expected regression summary with total_lost > 0")
+	}
+
+	// Fail-closed when civ_mode != full.
+	bad := in
+	bad.CivMode = "off"
+	if _, err := simulate(bad, loadProfiles(t)); err == nil {
+		t.Fatalf("regression_mode=on accepted without civ_mode=full")
+	}
+}

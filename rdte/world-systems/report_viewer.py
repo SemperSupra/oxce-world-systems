@@ -22,6 +22,7 @@ ARTIFACTS = [
     ("r27-s2", "R27 Slice 2: Overlapping Memberships", WS_DIR / "r27" / "results-memberships.json"),
     ("r27-s3", "R27 Slice 3: Emergent Polities", WS_DIR / "r27" / "results-emergent.json"),
     ("r27-s4", "R27 Slice 4: Economic Postures", WS_DIR / "r27" / "results-economic.json"),
+    ("r28", "R28 Regression & Recovery", WS_DIR / "r28" / "results-regression.json"),
 ]
 
 
@@ -93,6 +94,8 @@ def _row_timeline_note(row):
         return f"unlock_causes: {len(row['unlock_causes'])}"
     if "transmission_rescues" in row:
         return f"rescues: {row['transmission_rescues']}, corrupt: {row.get('held_corrupt', 0)}"
+    if "tech_lost" in row:
+        return f"lost: {row['tech_lost']}, recoveries: {row.get('recoveries', 0)}, depth: {row.get('max_depth', 0)}"
     return "-"
 
 
