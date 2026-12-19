@@ -87,6 +87,10 @@ python3 rdte/world-systems/r27/validate_polities.py
 # 5. Read-only DOE & emergent-history explorer (terminal summary, JSON, or offline HTML)
 python3 rdte/world-systems/report_viewer.py --format summary
 python3 rdte/world-systems/report_viewer.py --format html --output report.html
+
+# 6. Cloudflare Pages static Cabin bundle (deterministic HTML + SHA-256 manifest)
+python3 rdte/world-systems/cabin/build_cabin.py --self-test
+python3 rdte/world-systems/cabin/build_cabin.py --out-dir rdte/world-systems/cabin/dist
 ```
 
 ## Unknowns / not run

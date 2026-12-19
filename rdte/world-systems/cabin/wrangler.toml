@@ -1,0 +1,6 @@
+# Cloudflare Pages static configuration for the read-only OXCE World Systems Cabin.
+# Build output directory is generated deterministically by:
+#   python3 rdte/world-systems/cabin/build_cabin.py --out-dir rdte/world-systems/cabin/dist
+name = "oxce-world-systems-cabin"
+compatibility_date = "2026-12-19"
+pages_build_output_dir = "dist"

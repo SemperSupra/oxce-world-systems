@@ -95,6 +95,14 @@ def build_suites():
                 "kind": "python",
             },
         ],
+        "cabin": [
+            {
+                "name": "cabin_build_self_test",
+                "cwd": WS_DIR / "cabin",
+                "cmd": [py, "build_cabin.py", "--self-test"],
+                "kind": "python",
+            },
+        ],
     }
 
 
