@@ -1,3 +1,126 @@
+# R27 slice 4 — results: economic postures (Sol engine)
+
+Status: **R27_SLICE4_DOE_PASS** — the in-system economic arm runs
+8 cells / 16 parity executions (Go engine `r24/cmd/sol` +
+independent Python oracle `r24/oracle.py`), every cell
+Go == Python on the full parsed ledger. `results-economic.json`
+is byte-reproducible (regenerated and compared twice locally; CI
+replays and compares against the committed file). Harness:
+`doe_economic.py` in this directory. Owner-authorized 2026-12-19
+("Implement R27 slice 4: economic postures per polity"); claim
+and authority: mods-private #39 (comment 7862240930).
+
+## Scope determination (from the design text, recorded up front)
+
+Design §5 defines `economic_posture` as a parameter set on R25
+§2's laws — production-rate multipliers per resource, the
+stock-cap multiplier, the life-support export margin, a
+local-fraction bonus, and the §2.5 dependency supplier-selection
+rule — plus exactly one disclosed exception: the **commons**
+value also zeroes the R25 **§3.2** competition driver for pairs
+whose primary polities both hold commons. The Sol engine carries
+**no** §2 laws (no resources, stocks, or DEPEND edges; the r24
+oracle header has recorded "Resources and belief remain NOT_RUN
+in this engine" since slice 1), so the §2 parameters are
+**NOT_RUN in this engine** rather than given invented
+substitutes. The Sol engine **does** carry the §3.2 relations
+law (competition = the launch clause in `relations_target`), so
+slice 4 implements exactly the exception, plus validation:
+
+- **Commons exception live** (both engines): when the launch
+  clause sets the competition step to 0.3, it is zeroed if both
+  colonies' **primary** polities hold the commons posture.
+  Posture is read from the primary membership polity at each
+  evaluation (§5 read via §3.4: a primary flip is a posture
+  flip), so a turnover flip or a secession changes a colony's
+  effective posture by construction, and an emergent polity's
+  copied posture (slice 3 derivation) now has live effect.
+- **`economic_posture` validated fail-closed** against the five
+  designed values in polity mode (previously carried as
+  unvalidated data); absent defaults to `neutral`, the §5
+  identity element.
+
+## Hard gates (all PASS, re-run at this head)
+
+- (a) All committed prior results regenerate byte-for-byte with
+  the exception live: `r24/results.json` (36 cells),
+  `results-polities.json`, `results-memberships.json`,
+  `results-emergent.json`. The exception is a measured zero in
+  every committed fixture: no committed scenario has a
+  commons–commons primary pair meeting the launch clause, and
+  every committed fixture declares a valid posture.
+- (b) Posture-free / default scenarios are identical to slice-3
+  behavior (the r24 36-cell regeneration is exactly that check
+  for the legacy surface; the DOE control cells below cover
+  polity mode).
+
+## Findings (in-system economic arm; founding fixture, horizon 2200)
+
+The competition geometry is forced by ship failure
+(`failure_rate_per_year` 0.25): losses free callisto for a
+re-launch, and the helios seat / ganymede pair meets the launch
+clause (67 evaluations in an instrumented probe run). The arm
+varies only the helios-directorate posture:
+
+- **The exception bites, on relations only.** Firing-pair
+  relations: **0.869062** under planned / market / autarkic,
+  **1.0** under commons (+0.130938, saturating). The change
+  propagates through R_pol relaxation — 17 colony relations
+  pairs and all 6 R_pol pairs move (helios–meridian R_pol
+  0.811979 → 0.819275; helios–saffron 0.95706 → 0.964216;
+  helios–kestrel 0.928225 → 0.93869) — and changes **zero
+  events and zero colonies** in this horizon.
+- **Headline answer: margins, not rank order — in this engine.**
+  Settled count is 9 in every cell; no polity's outcome ordering
+  changes. The postures that could change who thrives (planned's
+  same-polity-first supplier order, autarkic's cross-polity
+  dependency ban, the production multipliers) act on §2 laws
+  this engine does not carry, so the honest in-system finding is
+  that posture is a relations-margin effect here, and the
+  outcome question stays open for the engine that carries §2.
+- **Measured zeros:** planned == market == autarkic
+  canon-identical at failure 0.25 (gate N in the harness); at
+  failure 0.0 all four postures are canon-identical (gate C —
+  the clause never fires and the exception is inert); in the
+  committed slice 1–3 fixtures the exception never fires at all
+  (gate (a) above).
+
+## Interpretations recorded (slice 4)
+
+1. The §3.2 competition driver in this engine is the launch
+   clause only (recorded since slice 2: no dependency edges
+   exist here). The commons exception therefore zeroes exactly
+   that clause's 0.3 step — the design's "0.3 otherwise,
+   unchanged" in `polities.json` names the same constant.
+2. Posture composition for multi-membership colonies needs no
+   new rule: §5 reads parameters "from the colony's primary
+   membership polity", so the primary's posture governs, and
+   slice 2's turnover rewriting the primary is the flip
+   mechanism. No gap was found in the design on this point.
+3. Validation defaults an absent `economic_posture` to
+   `neutral` rather than rejecting it, matching how slice 3
+   treated absent `secession_posture` / `establishment`, and
+   because `neutral` is §5's identity element.
+
+## NOT_RUN (slice 4, by scope)
+
+- Arm E as designed (R25 Arm C cascade: cascade size, RECOVER
+  counts, DEPEND polity composition) — §2 laws live in the R25
+  engine, where polities are NOT_RUN; no landed engine carries
+  both layers.
+- All §5 parameters on §2 laws (production multipliers, stock
+  cap, export margin, local-fraction bonus, supplier selection
+  incl. planned's selection-order change and autarkic's
+  cross-polity ban) in any engine.
+- Primary-flip posture change as a DOE cell (live by
+  construction — posture is read from the current primary at
+  every evaluation; no committed fixture both flips a primary
+  and meets the competition clause).
+- Interstellar (R25-engine) posture application; reverse export
+  control; belief / official-package parameters; warfare.
+
+---
+
 # R27 slice 3 — results: emergent polities (Sol engine)
 
 Status: **R27_SLICE3_DOE_PASS** — Arm D (emergent polity) runs

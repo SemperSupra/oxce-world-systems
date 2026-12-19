@@ -471,3 +471,97 @@ func TestScheduledVoidWarning(t *testing.T) {
 		t.Fatalf("warnings = %v", out["warnings"])
 	}
 }
+
+// --- R27 slice 4: economic postures ---
+
+// fixtureScenario builds the r27 founding-fixture scenario with the
+// helios-directorate posture swapped to econ, at failure rate lam.
+func fixtureScenario(t *testing.T, econ string, lam float64) Input {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "r27", "polities.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pf struct {
+		FoundingFixture struct {
+			Polities []map[string]interface{} `json:"polities"`
+		} `json:"founding_fixture"`
+	}
+	if err := json.Unmarshal(raw, &pf); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range pf.FoundingFixture.Polities {
+		if p["id"] == "helios-directorate" {
+			p["traits"].(map[string]interface{})["economic_posture"] = econ
+		}
+	}
+	pols, err := json.Marshal(pf.FoundingFixture.Polities)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc := `{"end_year":2200,"polity_mode":"on","failure_rate_per_year":` +
+		strconv.FormatFloat(lam, 'g', -1, 64) + `,"polities":` + string(pols) + `}`
+	var in Input
+	if err := json.Unmarshal([]byte(sc), &in); err != nil {
+		t.Fatal(err)
+	}
+	return in
+}
+
+func heliosPairR(t *testing.T, out map[string]interface{}) float64 {
+	t.Helper()
+	for _, x := range out["relations"].([]interface{}) {
+		rel := x.(map[string]interface{})
+		if rel["a_polity"] == "helios-directorate" &&
+			rel["b_polity"] == "helios-directorate" &&
+			((rel["a"] == "earth" && rel["b"] == "ganymede") ||
+				(rel["a"] == "ganymede" && rel["b"] == "earth")) {
+			return rel["r"].(float64)
+		}
+	}
+	t.Fatal("helios seat-ganymede relations pair missing")
+	return 0
+}
+
+func TestEconomicPostureValidationFailsClosed(t *testing.T) {
+	fx := loadFx(t)
+	pol := polJSON3("pol-x", `"reusable-heavy-lift"`, "open", "neutral", 1.0, 0)
+	pol = strings.Replace(pol, `"economic_posture":"market"`,
+		`"economic_posture":"bogus"`, 1)
+	var in Input
+	sc := `{"end_year":2100,"polity_mode":"on","polities":[` + pol + `]}`
+	if err := json.Unmarshal([]byte(sc), &in); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compute(in, fx); err == nil {
+		t.Fatal("bad economic_posture accepted")
+	}
+}
+
+func TestCommonsExceptionZeroesCompetition(t *testing.T) {
+	fx := loadFx(t)
+	planned := run(t, fx, fixtureScenario(t, "planned", 0.25))
+	commons := run(t, fx, fixtureScenario(t, "commons", 0.25))
+	if !(heliosPairR(t, commons) > heliosPairR(t, planned)) {
+		t.Fatalf("commons pair r %v not above planned %v",
+			heliosPairR(t, commons), heliosPairR(t, planned))
+	}
+	pe, _ := json.Marshal(planned["events"])
+	ce, _ := json.Marshal(commons["events"])
+	if string(pe) != string(ce) {
+		t.Fatal("events differ under the commons exception")
+	}
+	// The section 2 postures are indistinguishable in this engine.
+	market := run(t, fx, fixtureScenario(t, "market", 0.25))
+	pj, _ := json.Marshal(planned)
+	mj, _ := json.Marshal(market)
+	if string(pj) != string(mj) {
+		t.Fatal("market and planned runs differ in the Sol engine")
+	}
+	// Control: no ship losses, the clause never fires, identical.
+	p0, _ := json.Marshal(run(t, fx, fixtureScenario(t, "planned", 0)))
+	c0, _ := json.Marshal(run(t, fx, fixtureScenario(t, "commons", 0)))
+	if string(p0) != string(c0) {
+		t.Fatal("control runs differ at failure rate 0")
+	}
+}

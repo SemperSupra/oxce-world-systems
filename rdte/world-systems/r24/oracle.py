@@ -66,6 +66,11 @@ POSTURE_MODS = {              # (schism_mod, secede_mod, floor)
     "confederal": (-0.1, -0.2, 0.0),
 }
 
+# R27 slice 4 (economic postures): the five designed values of the
+# section 5 economic_posture trait (polities.json economic_traits).
+ECONOMIC_POSTURES = ("market", "planned", "autarkic", "commons",
+                     "neutral")
+
 
 def _clamp_thresh(x):
     """Design section 4: posture-modified thresholds clamp to (0, 1].
@@ -339,8 +344,12 @@ def compute(inp, fx, polities_data=None):
     # R_pol relaxation (3.3), and contact-neighbourhood turnover (3.4).
     # Slice 3 scope: threshold evaluation (SCHISM / SECEDE, R25
     # section 3.3 with the section 4 posture modifiers) and emergent
-    # polities (section 7). Resources and belief remain NOT_RUN in
-    # this engine (see r27 RESULTS.md).
+    # polities (section 7). Slice 4 scope: economic_posture validated
+    # fail-closed, and the section 5 commons exception live in
+    # relations_target (the section 3.2 competition step); the
+    # section 2-law posture parameters remain NOT_RUN in this
+    # engine. Resources and belief remain NOT_RUN in this engine
+    # (see r27 RESULTS.md).
     polity_mode = inp.get("polity_mode", "off")
     if polity_mode not in ("off", "on"):
         raise ValueError("unknown polity_mode: " + str(polity_mode))
@@ -413,6 +422,13 @@ def compute(inp, fx, polities_data=None):
                                      "none"):
                 raise ValueError("polity " + pid +
                                  " bad establishment: " + str(establishment))
+            # R27 slice 4: economic_posture is a live parameter (the
+            # section 5 commons exception reads it); validate it like
+            # the other traits. Absent means the neutral identity.
+            econ = traits.get("economic_posture") or "neutral"
+            if econ not in ECONOMIC_POSTURES:
+                raise ValueError("polity " + pid +
+                                 " bad economic_posture: " + str(econ))
             _belief = p.get("belief") or {}
             official_package = _belief.get("official_package") or ""
             lp = p.get("launch_policy") or {}
@@ -434,7 +450,7 @@ def compute(inp, fx, polities_data=None):
                    "post_floor": _pfloor,
                    "establishment": establishment,
                    "official_package": official_package,
-                   "economic_posture": traits.get("economic_posture", "")}
+                   "economic_posture": econ}
             poldefs.append(pol)
             pol_by_id[pid] = pol
         if not poldefs:
@@ -814,12 +830,24 @@ def compute(inp, fx, polities_data=None):
         +0.3 * Rbar_pol(a,b) over the previous step's R_pol. The
         belief term is 0 here (belief is NOT_RUN in this engine);
         competition is the launch clause only (no dependency edges
-        exist in this engine)."""
+        exist in this engine). R27 slice 4 (design section 5): the
+        commons exception zeroes that competition step for a pair
+        whose PRIMARY polities both hold the commons posture -
+        posture is read from the primary membership polity (section
+        3.4: a primary flip is a posture flip). The section 5
+        parameters that target R25 section 2 laws (production
+        multipliers, stock cap, export margin, local fraction,
+        supplier selection) remain NOT_RUN in this engine: no
+        resource laws exist here to parameterize."""
         comp = 0.0
         la, lb = a["last_launch"], b["last_launch"]
         if la is not None and lb is not None and la["to"] == lb["to"] \
                 and abs(la["depart"] - lb["depart"]) <= interval:
             comp = 0.3
+            if pol_by_id[a["polity"]]["economic_posture"] == "commons" \
+                    and pol_by_id[b["polity"]]["economic_posture"] \
+                    == "commons":
+                comp = 0.0
         dd = abs(a["drift"] - b["drift"])
         kin = 0.0
         if dd <= 0.5 and shared_parentage(a, b):

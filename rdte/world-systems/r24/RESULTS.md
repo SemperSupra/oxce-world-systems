@@ -99,6 +99,13 @@ penalty, leg overrides) live in `model.json`, each with its basis.
   the changes present, and the design's single-polity reduction was
   verified against this file's committed digests as a gate. Results,
   findings and the slice's NOT_RUN list: `../r27/RESULTS.md`.
+- **R27 slices 2–4 (2026-12-19)** — overlapping memberships +
+  weight dynamics (slice 2), emergent polities (slice 3), and
+  economic postures (slice 4: `economic_posture` validated; the
+  §5 commons exception to the §3.2 competition driver live in
+  `relationsTarget` / `relations_target`; the §2-law posture
+  parameters NOT_RUN in this engine). The R24 DOE above still
+  regenerates byte-for-byte. Results: `../r27/RESULTS.md`.
 
 ## Owner-open defaults used (design §7, overridable)
 
