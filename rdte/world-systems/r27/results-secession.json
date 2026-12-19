@@ -1,0 +1,830 @@
+{
+  "cells": 5,
+  "parity_executions": 10,
+  "rows": [
+    {
+      "cell": "posture-confederal",
+      "emergent_polities": [
+        {
+          "polity": "pol:ceres",
+          "seat": "ceres",
+          "tech_unlocked": [
+            "aerocapture-routine",
+            "closed-loop-eclss",
+            "fission-power-scale",
+            "fusion-propulsion",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift",
+            "spin-gravity"
+          ],
+          "traits": {
+            "diffusion_policy": "open",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:free-space",
+          "seat": "free-space",
+          "tech_unlocked": [
+            "aerocapture-routine",
+            "closed-loop-eclss",
+            "fission-power-scale",
+            "fusion-propulsion",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift",
+            "spin-gravity"
+          ],
+          "traits": {
+            "diffusion_policy": "open",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:moon",
+          "seat": "moon",
+          "tech_unlocked": [
+            "aerocapture-routine",
+            "closed-loop-eclss",
+            "fission-power-scale",
+            "fusion-propulsion",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift",
+            "spin-gravity"
+          ],
+          "traits": {
+            "diffusion_policy": "open",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:triton",
+          "seat": "triton",
+          "tech_unlocked": [
+            "aerocapture-routine",
+            "closed-loop-eclss",
+            "fission-power-scale",
+            "fusion-propulsion",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "reusable-heavy-lift",
+            "spin-gravity"
+          ],
+          "traits": {
+            "diffusion_policy": "open",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        }
+      ],
+      "ledger_sha256": "40284a3f659b4d9a133099f79de6c7ddbf2da875288cb1aec5efef808ab5fce2",
+      "matured": 9,
+      "polities_founded": [
+        {
+          "at": 2025.008214,
+          "colony": "moon",
+          "parent_polity": "meridian-compact",
+          "polity": "pol:moon"
+        },
+        {
+          "at": 2031.409309,
+          "colony": "ceres",
+          "parent_polity": "meridian-compact",
+          "polity": "pol:ceres"
+        },
+        {
+          "at": 2055.249144,
+          "colony": "free-space",
+          "parent_polity": "meridian-compact",
+          "polity": "pol:free-space"
+        },
+        {
+          "at": 2110.845311,
+          "colony": "triton",
+          "parent_polity": "pol:ceres",
+          "polity": "pol:triton"
+        }
+      ],
+      "scenario": {
+        "end_year": 2350,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.6,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "confederal"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "secede_count": 4,
+      "secedes": [
+        {
+          "at": 2025.008214,
+          "cause": "drift",
+          "colony": "moon"
+        },
+        {
+          "at": 2031.409309,
+          "cause": "drift",
+          "colony": "ceres"
+        },
+        {
+          "at": 2055.249144,
+          "cause": "drift",
+          "colony": "free-space"
+        },
+        {
+          "at": 2110.845311,
+          "cause": "drift",
+          "colony": "triton"
+        }
+      ],
+      "settled": 9
+    },
+    {
+      "cell": "posture-tolerant",
+      "emergent_polities": [
+        {
+          "polity": "pol:triton",
+          "seat": "triton",
+          "tech_unlocked": [
+            "aerocapture-routine",
+            "closed-loop-eclss",
+            "fission-power-scale",
+            "fusion-propulsion",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "reusable-heavy-lift",
+            "spin-gravity"
+          ],
+          "traits": {
+            "diffusion_policy": "open",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        }
+      ],
+      "ledger_sha256": "e94bcddc858cdc776349ada20b003ff56576c47e8e5be83444a0e0e733e3ef82",
+      "matured": 9,
+      "polities_founded": [
+        {
+          "at": 2110.845311,
+          "colony": "triton",
+          "parent_polity": "meridian-compact",
+          "polity": "pol:triton"
+        }
+      ],
+      "scenario": {
+        "end_year": 2350,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.6,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "tolerant"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "secede_count": 1,
+      "secedes": [
+        {
+          "at": 2110.845311,
+          "cause": "drift",
+          "colony": "triton"
+        }
+      ],
+      "settled": 9
+    },
+    {
+      "cell": "posture-neutral",
+      "emergent_polities": [],
+      "ledger_sha256": "a64f83526c4ef835cf3753f6c07fa7c5c3302563aeffcdbd0a4072feed73700e",
+      "matured": 9,
+      "polities_founded": [],
+      "scenario": {
+        "end_year": 2350,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.6,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "neutral"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "secede_count": 0,
+      "secedes": [],
+      "settled": 9
+    },
+    {
+      "cell": "posture-suppressive",
+      "emergent_polities": [],
+      "ledger_sha256": "234e84ebd3ad93cf0c07c68ba77c4f707a35282fe985811b1df76d56f62207d3",
+      "matured": 9,
+      "polities_founded": [],
+      "scenario": {
+        "end_year": 2350,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.6,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "suppressive"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "secede_count": 0,
+      "secedes": [],
+      "settled": 9
+    },
+    {
+      "cell": "joint-secession-2200",
+      "emergent_polities": [
+        {
+          "polity": "pol:callisto",
+          "seat": "callisto",
+          "tech_unlocked": [
+            "closed-loop-eclss",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift"
+          ],
+          "traits": {
+            "diffusion_policy": "guarded",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:ceres",
+          "seat": "ceres",
+          "tech_unlocked": [
+            "closed-loop-eclss",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift"
+          ],
+          "traits": {
+            "diffusion_policy": "guarded",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:ganymede",
+          "seat": "ganymede",
+          "tech_unlocked": [
+            "closed-loop-eclss",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift"
+          ],
+          "traits": {
+            "diffusion_policy": "guarded",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:mars",
+          "seat": "mars",
+          "tech_unlocked": [
+            "aerocapture-routine",
+            "closed-loop-eclss",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift",
+            "spin-gravity"
+          ],
+          "traits": {
+            "diffusion_policy": "guarded",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:moon",
+          "seat": "moon",
+          "tech_unlocked": [
+            "closed-loop-eclss",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift"
+          ],
+          "traits": {
+            "diffusion_policy": "guarded",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:titan",
+          "seat": "titan",
+          "tech_unlocked": [
+            "closed-loop-eclss",
+            "in-space-construction",
+            "isru-propellant",
+            "orbital-refuelling",
+            "reusable-heavy-lift"
+          ],
+          "traits": {
+            "diffusion_policy": "guarded",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        },
+        {
+          "polity": "pol:venus-cloud",
+          "seat": "venus-cloud",
+          "tech_unlocked": [
+            "closed-loop-eclss",
+            "in-space-construction",
+            "isru-propellant",
+            "nuclear-thermal-flight",
+            "orbital-refuelling",
+            "radiation-shielding-scale",
+            "reusable-heavy-lift"
+          ],
+          "traits": {
+            "diffusion_policy": "guarded",
+            "economic_posture": "market",
+            "establishment": "plural",
+            "launch_authority": "distributed",
+            "membership_regime": "dual",
+            "secession_posture": "tolerant"
+          }
+        }
+      ],
+      "ledger_sha256": "92ed75642f20daa41dc42accf50ba4d9e00bd926109ef474370b3651ddf50510",
+      "matured": 7,
+      "polities_founded": [
+        {
+          "at": 2025.008214,
+          "colony": "moon",
+          "parent_polity": "meridian-compact",
+          "polity": "pol:moon"
+        },
+        {
+          "at": 2028.597536,
+          "colony": "venus-cloud",
+          "parent_polity": "pol:moon",
+          "polity": "pol:venus-cloud"
+        },
+        {
+          "at": 2030.130732,
+          "colony": "ceres",
+          "parent_polity": "pol:venus-cloud",
+          "polity": "pol:ceres"
+        },
+        {
+          "at": 2032.085558,
+          "colony": "titan",
+          "parent_polity": "pol:moon",
+          "polity": "pol:titan"
+        },
+        {
+          "at": 2032.115674,
+          "colony": "mars",
+          "parent_polity": "meridian-compact",
+          "polity": "pol:mars"
+        },
+        {
+          "at": 2033.199863,
+          "colony": "callisto",
+          "parent_polity": "pol:ceres",
+          "polity": "pol:callisto"
+        },
+        {
+          "at": 2033.199863,
+          "colony": "ganymede",
+          "parent_polity": "meridian-compact",
+          "polity": "pol:ganymede"
+        }
+      ],
+      "scenario": {
+        "end_year": 2200,
+        "foundings": [
+          {
+            "founded_by": [
+              {
+                "polity": "meridian-compact",
+                "weight": 0.5
+              },
+              {
+                "polity": "saffron-concord",
+                "weight": 0.5
+              }
+            ],
+            "to": "mars"
+          }
+        ],
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.95,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "closed",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "confederal"
+            }
+          },
+          {
+            "archetype_note": "ARCHETYPE \u2014 a distributed concord of habitats and seeders: habitat-strong, ISRU-poor, the fixture's biopunk lean. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.2,
+            "id": "saffron-concord",
+            "launch_policy": {
+              "launch_interval_years": 6,
+              "payload_preferences": [
+                "seed",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 400,
+                "life-support": 800,
+                "propellant": 250
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.8,
+              "research_priority": [
+                "isru-propellant",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "in-space-construction",
+                "spin-gravity",
+                "aerocapture-routine",
+                "closed-loop-eclss"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "commons",
+              "establishment": "secular",
+              "launch_authority": "distributed",
+              "membership_regime": "open",
+              "secession_posture": "confederal"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "secede_count": 7,
+      "secedes": [
+        {
+          "at": 2025.008214,
+          "cause": "drift",
+          "colony": "moon"
+        },
+        {
+          "at": 2028.597536,
+          "cause": "drift",
+          "colony": "venus-cloud"
+        },
+        {
+          "at": 2030.130732,
+          "cause": "drift",
+          "colony": "ceres"
+        },
+        {
+          "at": 2032.085558,
+          "cause": "drift",
+          "colony": "titan"
+        },
+        {
+          "at": 2032.115674,
+          "cause": "drift",
+          "colony": "mars"
+        },
+        {
+          "at": 2033.199863,
+          "cause": "drift",
+          "colony": "callisto"
+        },
+        {
+          "at": 2033.199863,
+          "cause": "drift",
+          "colony": "ganymede"
+        }
+      ],
+      "settled": 9
+    }
+  ],
+  "schema": "public.world-systems.r27-doe-slice3.v1",
+  "status": "R27_SLICE3_DOE_PASS"
+}

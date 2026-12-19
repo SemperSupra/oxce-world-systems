@@ -383,9 +383,25 @@ const (
 	membershipFloor = 0.05  // polities.json membership_floor
 	kinshipOverlap  = 0.5   // polities.json shared_membership_kinship_overlap
 	affinityCoef    = 0.3   // polities.json polity_affinity_coefficient
+	schismBase      = 0.6   // civ.json thresholds.schism
+	secedeBase      = 0.75  // civ.json thresholds.secede
+	secedeRelBase   = -0.25 // civ.json thresholds.secede_relations
 )
 
 var membershipCaps = map[string]int{"exclusive": 1, "dual": 2, "open": 1 << 30}
+
+type postureSpec struct {
+	schismMod float64
+	secedeMod float64
+	relFloor  float64
+}
+
+var secessionPostures = map[string]postureSpec{
+	"neutral":     {0.0, 0.0, -0.25},
+	"suppressive": {0.05, 0.1, -0.25},
+	"tolerant":    {-0.05, -0.1, -0.25},
+	"confederal":  {-0.1, -0.2, 0.0},
+}
 
 func clampF(x, lo, hi float64) float64 {
 	if x < lo {
@@ -555,8 +571,12 @@ type PolityDef struct {
 		Interval *float64 `json:"launch_interval_years"`
 	} `json:"launch_policy"`
 	Traits struct {
+		LaunchAuthority  string `json:"launch_authority"`
+		SecessionPosture string `json:"secession_posture"`
 		DiffusionPolicy  string `json:"diffusion_policy"`
+		Establishment    string `json:"establishment"`
 		MembershipRegime string `json:"membership_regime"`
+		EconomicPosture  string `json:"economic_posture"`
 	} `json:"traits"`
 }
 
@@ -648,6 +668,8 @@ type colony struct {
 	hasLastLaunch bool
 	latentSender  map[string]*colony
 	idx           int
+	// R27 slice 3 secession state
+	schismed, seceded bool
 }
 type shipT struct {
 	arrive, depart   float64
@@ -683,10 +705,17 @@ type polityDef struct {
 	tierAccess      map[string]bool
 	accMult         float64
 	priority        []string
-	diffusionPolicy string
-	launchInterval  *float64
-	driftOffset     float64
-	memberCap       int
+	diffusionPolicy  string
+	launchInterval   *float64
+	driftOffset      float64
+	memberCap        int
+	launchAuthority  string
+	secessionPosture string
+	establishment    string
+	economicPosture  string
+	schismMod        float64
+	secedeMod        float64
+	relFloor         float64
 }
 
 // declT is a validated founding declaration: normalised weights plus
@@ -945,7 +974,7 @@ func (s *sim) sendDiffusion(c *colony, node string, t float64) {
 	// Seat-to-seat diffusion on the shared origin body (R27 section 6:
 	// Earth-internal lag is minutes - effectively the same step; policy,
 	// not distance, is the friction). Polity-id order.
-	if c.isSeat {
+	if c.isSeat && c.body == s.fx.Origin {
 		for _, s2 := range s.seatsByPolity {
 			if s2 == c || s2.expired || s2.tech[node] {
 				continue
@@ -1328,6 +1357,163 @@ func (s *sim) polityStep(t float64) {
 			c.polity = primaryOf(newW)
 		}
 	}
+	// (v) R27 slice 3: SCHISM + SECEDE + POLITY_FOUNDED + secession
+	// membership transfer (design sections 3.4, 7, 10).
+	colKeys := make([]string, 0, len(s.colonies))
+	for b := range s.colonies {
+		colKeys = append(colKeys, b)
+	}
+	sort.Strings(colKeys)
+	for _, b := range colKeys {
+		c := s.colonies[b]
+		if c == nil || c.expired || c.isSeat {
+			continue
+		}
+		pol := s.polByID[c.polity]
+		schismThr := clampF(schismBase+pol.schismMod, 1e-6, 1.0)
+		secedeThr := clampF(secedeBase+pol.secedeMod, 1e-6, 1.0)
+		if !c.schismed && c.drift >= schismThr-1e-9 {
+			c.schismed = true
+			c.iso = 0
+			s.emit(map[string]interface{}{"type": "SCHISM", "colony": c.body,
+				"at": rnd(t), "cause": "drift", "drift": rnd(c.drift)})
+		}
+		if !c.seceded {
+			driftOK := c.drift >= secedeThr-1e-9
+			relOK := false
+			pSeat := s.seatByPolity[c.polity]
+			var pairToSeat *relPair
+			if pSeat != nil {
+				pk := [2]int{c.idx, pSeat.idx}
+				if pk[0] > pk[1] {
+					pk[0], pk[1] = pk[1], pk[0]
+				}
+				pairToSeat = s.relations[pk]
+				if pairToSeat != nil && pairToSeat.value <= secedeRelBase+1e-9 {
+					relOK = true
+				}
+			}
+			if driftOK || relOK {
+				cause := "relations"
+				if driftOK {
+					cause = "drift"
+				}
+				c.seceded = true
+				parentID := c.polity
+				parentPol := s.polByID[parentID]
+				newID := "pol:" + c.body
+				if _, exists := s.polByID[newID]; exists {
+					for g := 2; ; g++ {
+						cand := fmt.Sprintf("%s:g%d", newID, g)
+						if _, exists2 := s.polByID[cand]; !exists2 {
+							newID = cand
+							break
+						}
+					}
+				}
+				c.isOrigin = true
+				if c.originSince == nil {
+					c.originSince = fptr(t)
+					if t > c.next {
+						c.next = t
+					}
+				}
+				c.isSeat = true
+				c.iso = 0
+				dp := parentPol.diffusionPolicy
+				if dp == "closed" {
+					dp = "guarded"
+				}
+				taCopy := map[string]bool{}
+				for k, v := range parentPol.tierAccess {
+					taCopy[k] = v
+				}
+				prioCopy := append([]string{}, parentPol.priority...)
+				tolSpec := secessionPostures["tolerant"]
+				newPol := &polityDef{
+					id:               newID,
+					tierAccess:       taCopy,
+					accMult:          parentPol.accMult,
+					priority:         prioCopy,
+					diffusionPolicy:  dp,
+					driftOffset:      c.drift,
+					memberCap:        membershipCaps["dual"],
+					launchAuthority:  "distributed",
+					secessionPosture: "tolerant",
+					establishment:    "plural",
+					economicPosture:  parentPol.economicPosture,
+					schismMod:        tolSpec.schismMod,
+					secedeMod:        tolSpec.secedeMod,
+					relFloor:         tolSpec.relFloor,
+				}
+				s.polByID[newID] = newPol
+				s.seatByPolity[newID] = c
+				s.multi = true
+
+				// Initial R_pol for the emergent polity (section 7).
+				otherPols := make([]string, 0, len(s.polByID))
+				for pid := range s.polByID {
+					if pid != newID {
+						otherPols = append(otherPols, pid)
+					}
+				}
+				sort.Strings(otherPols)
+				for _, q := range otherPols {
+					r0 := 0.0
+					if q == parentID {
+						if pairToSeat != nil {
+							r0 = pairToSeat.value
+						}
+						if r0 < parentPol.relFloor {
+							r0 = parentPol.relFloor
+						}
+					} else {
+						num, den := 0.0, 0.0
+						for _, r := range recs {
+							if r.expired || r == c {
+								continue
+							}
+							wq := r.memberships[q]
+							if wq <= 0 {
+								continue
+							}
+							pk := [2]int{c.idx, r.idx}
+							if pk[0] > pk[1] {
+								pk[0], pk[1] = pk[1], pk[0]
+							}
+							if pr := s.relations[pk]; pr != nil {
+								num += wq * pr.value
+								den += wq
+							}
+						}
+						if den > 0 {
+							r0 = num / den
+						}
+					}
+					rpKey := [2]string{newID, q}
+					if rpKey[0] > rpKey[1] {
+						rpKey[0], rpKey[1] = rpKey[1], rpKey[0]
+					}
+					s.rpol[rpKey] = clampF(rnd(r0), -1, 1)
+				}
+
+				// Secession membership transfer (section 3.4).
+				w := c.memberships[parentID]
+				delete(c.memberships, parentID)
+				c.memberships[newID] = w
+				c.polity = primaryOf(c.memberships)
+
+				s.emit(map[string]interface{}{"type": "SECEDE", "colony": c.body,
+					"new_origin": c.body, "at": rnd(t), "cause": cause})
+				s.emit(map[string]interface{}{"type": "POLITY_FOUNDED", "polity": newID,
+					"parent_polity": parentID, "colony": c.body, "at": rnd(t), "cause": "secession"})
+				s.emit(map[string]interface{}{"type": "MEMBERSHIP_LOST", "colony": c.body,
+					"polity": parentID, "at": rnd(t), "cause": "secession"})
+				s.emit(map[string]interface{}{"type": "MEMBERSHIP_GAINED", "colony": c.body,
+					"polity": newID, "weight": rnd(w), "at": rnd(t), "cause": "secession"})
+			}
+		}
+	}
 }
 
 func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
@@ -1509,7 +1695,30 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			}
 			pol := &polityDef{id: d.ID, unlocked: d.Tech.Unlocked,
 				tierAccess: map[string]bool{}, priority: d.Tech.Priority,
-				diffusionPolicy: d.Traits.DiffusionPolicy, driftOffset: d.DriftOffset}
+				diffusionPolicy: d.Traits.DiffusionPolicy, driftOffset: d.DriftOffset,
+				launchAuthority: d.Traits.LaunchAuthority,
+				secessionPosture: d.Traits.SecessionPosture,
+				establishment: d.Traits.Establishment,
+				economicPosture: d.Traits.EconomicPosture}
+			if pol.secessionPosture == "" {
+				pol.secessionPosture = "neutral"
+			}
+			pSpec, ok := secessionPostures[pol.secessionPosture]
+			if !ok {
+				return nil, fmt.Errorf("polity %s bad secession_posture: %s", d.ID, pol.secessionPosture)
+			}
+			pol.schismMod = pSpec.schismMod
+			pol.secedeMod = pSpec.secedeMod
+			pol.relFloor = pSpec.relFloor
+			if pol.launchAuthority == "" {
+				pol.launchAuthority = "distributed"
+			}
+			if pol.establishment == "" {
+				pol.establishment = "none"
+			}
+			if pol.economicPosture == "" {
+				pol.economicPosture = "neutral"
+			}
 			regime := d.Traits.MembershipRegime
 			if regime == "" {
 				regime = "open"
@@ -1767,6 +1976,37 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		bl := s.nextLaunch()
 		if bl != nil {
 			cand = append(cand, bl.dep)
+		}
+		if s.polityOn {
+			for _, c := range s.colonies {
+				if c == nil || c.expired || c.isSeat {
+					continue
+				}
+				pol := s.polByID[c.polity]
+				schismThr := clampF(schismBase+pol.schismMod, 1e-6, 1.0)
+				secedeThr := clampF(secedeBase+pol.secedeMod, 1e-6, 1.0)
+				if c.iso > 0 {
+					rate := driftRate * c.iso
+					if !c.schismed && c.drift < schismThr {
+						cand = append(cand, c.civLast+(schismThr-c.drift)/rate)
+					}
+					if !c.seceded && c.drift < secedeThr {
+						cand = append(cand, c.civLast+(secedeThr-c.drift)/rate)
+					}
+				}
+				if !c.seceded {
+					if pSeat := s.seatByPolity[c.polity]; pSeat != nil {
+						pk := [2]int{c.idx, pSeat.idx}
+						if pk[0] > pk[1] {
+							pk[0], pk[1] = pk[1], pk[0]
+						}
+						if pr := s.relations[pk]; pr != nil && pr.value > secedeRelBase &&
+							s.relationsTarget(c, pSeat) < secedeRelBase {
+							cand = append(cand, pr.last+(pr.value-secedeRelBase)/relationsRate)
+						}
+					}
+				}
+			}
 		}
 		var filt []float64
 		for _, t := range cand {
@@ -2402,7 +2642,13 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		// founding polities. Single-polity runs (including the section 11
 		// reduction) keep the legacy output schema exactly.
 		outPols := []interface{}{}
-		for _, sc := range s.seatsByPolity {
+		polKeys := make([]string, 0, len(s.polByID))
+		for pid := range s.polByID {
+			polKeys = append(polKeys, pid)
+		}
+		sort.Strings(polKeys)
+		for _, pid := range polKeys {
+			sc := s.seatByPolity[pid]
 			var techList []string
 			for n := range sc.tech {
 				techList = append(techList, n)
@@ -2411,8 +2657,26 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			if techList == nil {
 				techList = []string{}
 			}
-			outPols = append(outPols, map[string]interface{}{
-				"polity": sc.polity, "seat": fx.Origin, "tech_unlocked": techList})
+			pol := s.polByID[pid]
+			entry := map[string]interface{}{
+				"polity": pid, "seat": sc.body, "tech_unlocked": techList}
+			if strings.HasPrefix(pid, "pol:") {
+				regime := "open"
+				for k, v := range membershipCaps {
+					if v == pol.memberCap {
+						regime = k
+					}
+				}
+				entry["traits"] = map[string]interface{}{
+					"launch_authority":  pol.launchAuthority,
+					"secession_posture": pol.secessionPosture,
+					"diffusion_policy":  pol.diffusionPolicy,
+					"establishment":     pol.establishment,
+					"membership_regime": regime,
+					"economic_posture":  pol.economicPosture,
+				}
+			}
+			outPols = append(outPols, entry)
 		}
 		out["polities"] = outPols
 	}

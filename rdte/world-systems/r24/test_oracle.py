@@ -296,6 +296,49 @@ def test_foundings_validation_fails_closed():
     else:
         raise AssertionError("foundings accepted without polity_mode")
 
+def test_secession_founds_emergent_polity_and_transfers_membership():
+    fix = _fixture_polities()
+    pa = json.loads(json.dumps(fix["meridian-compact"]))
+    pa["drift_offset"] = 0.95
+    pa["traits"]["diffusion_policy"] = "closed"
+    pa["traits"]["secession_posture"] = "confederal"
+    pb = json.loads(json.dumps(fix["saffron-concord"]))
+    sc = {"end_year": 2150, "polity_mode": "on", "polities": [pa, pb],
+          "foundings": [{"to": "mars", "founded_by": [
+              {"polity": "meridian-compact", "weight": 0.5},
+              {"polity": "saffron-concord", "weight": 0.5}]}]}
+    r = compute(sc, fx)
+    evs = r["events"]
+    assert any(e["type"] == "POLITY_FOUNDED" and e["polity"] == "pol:mars"
+               and e["parent_polity"] == "meridian-compact" and e["cause"] == "secession" for e in evs)
+    assert any(e["type"] == "MEMBERSHIP_LOST" and e["colony"] == "mars"
+               and e["polity"] == "meridian-compact" and e["cause"] == "secession" for e in evs)
+    assert any(e["type"] == "MEMBERSHIP_GAINED" and e["colony"] == "mars"
+               and e["polity"] == "pol:mars" and e["cause"] == "secession" for e in evs)
+    mars = next(c for c in r["colonies"] if c["id"] == "mars")
+    mix = {m["polity"]: m["weight"] for m in mars["memberships"]}
+    assert "meridian-compact" not in mix
+    assert "pol:mars" in mix and "saffron-concord" in mix
+    pol_m = next(p for p in r["polities"] if p["polity"] == "pol:mars")
+    assert pol_m["traits"]["diffusion_policy"] == "guarded"
+    assert pol_m["traits"]["secession_posture"] == "tolerant"
+    assert pol_m["traits"]["launch_authority"] == "distributed"
+    assert pol_m["traits"]["membership_regime"] == "dual"
+    rp = next(x for x in r["polity_relations"]
+              if {x["a"], x["b"]} == {"meridian-compact", "pol:mars"})
+    assert rp["r"] >= 0.0
+
+def test_secession_posture_validation_fails_closed():
+    fix = _fixture_polities()
+    pa = json.loads(json.dumps(fix["meridian-compact"]))
+    pa["traits"]["secession_posture"] = "anarchic"
+    try:
+        compute({"end_year": 2100, "polity_mode": "on", "polities": [pa]}, fx)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid secession_posture accepted")
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for f in fns:

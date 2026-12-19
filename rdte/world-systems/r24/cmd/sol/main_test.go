@@ -338,3 +338,84 @@ func TestScheduledVoidWarning(t *testing.T) {
 		t.Fatalf("warnings = %v", out["warnings"])
 	}
 }
+
+func TestSecessionFoundsEmergentPolityAndTransfersMembership(t *testing.T) {
+	fx := loadFx(t)
+	polA := `{"id":"pol-a","seat":"earth","drift_offset":0.95,` +
+		`"tech":{"unlocked":["reusable-heavy-lift","closed-loop-eclss","isru-propellant"],"tier_access":["T1","T2","T3"],` +
+		`"accrual_rate_multiplier":1.0,"research_priority":[]},` +
+		`"traits":{"diffusion_policy":"closed","membership_regime":"dual","secession_posture":"confederal"}}`
+	polB := polJSON2("pol-b", `"reusable-heavy-lift","spin-gravity"`, "open", 0.8, 0.2)
+	sc := `{"end_year":2150,"polity_mode":"on","polities":[` + polA + `,` + polB + `],` +
+		`"foundings":[{"to":"mars","founded_by":[{"polity":"pol-a","weight":0.5},{"polity":"pol-b","weight":0.5}]}]}`
+	out := runJSON(t, fx, sc)
+	var founded, seceded, lostSec, gainedSec bool
+	for _, e := range out["events"].([]interface{}) {
+		ev := e.(map[string]interface{})
+		switch ev["type"] {
+		case "POLITY_FOUNDED":
+			if ev["polity"] == "pol:mars" && ev["parent_polity"] == "pol-a" && ev["cause"] == "secession" {
+				founded = true
+			}
+		case "SECEDE":
+			if ev["colony"] == "mars" {
+				seceded = true
+			}
+		case "MEMBERSHIP_LOST":
+			if ev["colony"] == "mars" && ev["polity"] == "pol-a" && ev["cause"] == "secession" {
+				lostSec = true
+			}
+		case "MEMBERSHIP_GAINED":
+			if ev["colony"] == "mars" && ev["polity"] == "pol:mars" && ev["cause"] == "secession" {
+				gainedSec = true
+			}
+		}
+	}
+	if !founded || !seceded || !lostSec || !gainedSec {
+		t.Fatalf("missing secession events: founded=%v seceded=%v lost=%v gained=%v",
+			founded, seceded, lostSec, gainedSec)
+	}
+	mix := marsMemberships(t, out)
+	if mix["pol-a"] != 0 || mix["pol:mars"] == 0 || mix["pol-b"] == 0 {
+		t.Fatalf("mars memberships after secession = %v", mix)
+	}
+	// Verify derived traits on pol:mars: closed -> guarded, dual, distributed, tolerant.
+	var foundPol bool
+	for _, p := range out["polities"].([]interface{}) {
+		pm := p.(map[string]interface{})
+		if pm["polity"] == "pol:mars" {
+			foundPol = true
+			tr := pm["traits"].(map[string]interface{})
+			if tr["diffusion_policy"] != "guarded" || tr["secession_posture"] != "tolerant" ||
+				tr["launch_authority"] != "distributed" || tr["membership_regime"] != "dual" {
+				t.Fatalf("unexpected derived traits: %v", tr)
+			}
+		}
+	}
+	if !foundPol {
+		t.Fatal("pol:mars missing from polities summary")
+	}
+	// Confederal floor: R_pol(pol:mars, pol-a) >= 0.0
+	for _, rp := range out["polity_relations"].([]interface{}) {
+		m := rp.(map[string]interface{})
+		if (m["a"] == "pol-a" && m["b"] == "pol:mars") || (m["a"] == "pol:mars" && m["b"] == "pol-a") {
+			if m["r"].(float64) < 0.0 {
+				t.Fatalf("confederal post-secession R_pol floor violated: %v", m["r"])
+			}
+		}
+	}
+}
+
+func TestSecessionPostureValidationFailsClosed(t *testing.T) {
+	fx := loadFx(t)
+	bad := `{"end_year":2100,"polity_mode":"on","polities":[{"id":"pol-a","seat":"earth","drift_offset":0.0,` +
+		`"tech":{"unlocked":["reusable-heavy-lift"],"tier_access":["T1"],"accrual_rate_multiplier":1.0,"research_priority":[]},` +
+		`"traits":{"diffusion_policy":"open","secession_posture":"anarchic"}}]}`
+	var in Input
+	if err := json.Unmarshal([]byte(bad), &in); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compute(in, fx); err == nil {
+		t.Fatal("invalid secession_posture accepted")
+	}
+}

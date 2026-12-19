@@ -50,7 +50,16 @@ TURNOVER_RATE = 0.01          # polities.json turnover_rate_per_year
 MEMBERSHIP_FLOOR = 0.05       # polities.json membership_floor
 KINSHIP_OVERLAP = 0.5         # polities.json shared_membership_kinship_overlap
 AFFINITY_COEF = 0.3           # polities.json polity_affinity_coefficient
+SCHISM_BASE = 0.6             # civ.json thresholds.schism
+SECEDE_BASE = 0.75            # civ.json thresholds.secede
+SECEDE_REL_BASE = -0.25       # civ.json thresholds.secede_relations
 MEMBERSHIP_CAPS = {"exclusive": 1, "dual": 2, "open": None}
+SECESSION_POSTURES = {
+    "neutral": (0.0, 0.0, -0.25),
+    "suppressive": (0.05, 0.1, -0.25),
+    "tolerant": (-0.05, -0.1, -0.25),
+    "confederal": (-0.1, -0.2, 0.0),
+}
 
 
 def _finalise_weights(raw):
@@ -363,14 +372,23 @@ def compute(inp, fx, polities_data=None):
                 if n not in fx.nodes:
                     raise ValueError("polity " + pid +
                                      " priority names unknown node: " + n)
-            policy = (p.get("traits") or {}).get("diffusion_policy", "open")
+            traits = p.get("traits") or {}
+            policy = traits.get("diffusion_policy", "open")
             if policy not in ("open", "guarded", "closed"):
                 raise ValueError("polity " + pid +
                                  " bad diffusion_policy: " + str(policy))
-            regime = (p.get("traits") or {}).get("membership_regime", "open")
+            regime = traits.get("membership_regime", "open")
             if regime not in MEMBERSHIP_CAPS:
                 raise ValueError("polity " + pid +
                                  " bad membership_regime: " + str(regime))
+            sec_posture = traits.get("secession_posture") or "neutral"
+            if sec_posture not in SECESSION_POSTURES:
+                raise ValueError("polity " + pid +
+                                 " bad secession_posture: " + str(sec_posture))
+            s_mod, sec_mod, r_floor = SECESSION_POSTURES[sec_posture]
+            launch_auth = traits.get("launch_authority") or "distributed"
+            estab = traits.get("establishment") or "none"
+            econ = traits.get("economic_posture") or "neutral"
             lp = p.get("launch_policy") or {}
             li = lp.get("launch_interval_years")
             if li is not None and not float(li) > 0:
@@ -382,7 +400,14 @@ def compute(inp, fx, polities_data=None):
                    "diffusion_policy": policy,
                    "member_cap": MEMBERSHIP_CAPS[regime],
                    "launch_interval": (float(li) if li is not None else None),
-                   "drift_offset": float(p.get("drift_offset", 0.0))}
+                   "drift_offset": float(p.get("drift_offset", 0.0)),
+                   "launch_authority": launch_auth,
+                   "secession_posture": sec_posture,
+                   "establishment": estab,
+                   "economic_posture": econ,
+                   "schism_mod": s_mod,
+                   "secede_mod": sec_mod,
+                   "rel_floor": r_floor}
             poldefs.append(pol)
             pol_by_id[pid] = pol
         if not poldefs:
@@ -662,7 +687,7 @@ def compute(inp, fx, polities_data=None):
         # Seat-to-seat diffusion on the shared origin body (R27 section 6:
         # Earth-internal lag is minutes - effectively the same step;
         # policy, not distance, is the friction). Polity-id order.
-        if col["is_seat"]:
+        if col["is_seat"] and col["body"] == fx.origin:
             for s2 in sorted(seats, key=lambda s: s["polity"]):
                 if s2 is col or s2["expired"] or node in s2["tech"]:
                     continue
@@ -871,6 +896,121 @@ def compute(inp, fx, polities_data=None):
                                    "weight": rnd(new[p]), "at": rnd(t),
                                    "cause": "turnover"})
                 c["polity"] = primary_of(new)
+        # (v) R27 slice 3: SCHISM + SECEDE + POLITY_FOUNDED + secession
+        # membership transfer (design sections 3.4, 7, 10).
+        nonlocal multi, memberships_active
+        for b in sorted(colonies):
+            c = colonies[b]
+            if c["expired"] or c["is_seat"]:
+                continue
+            pol = pol_by_id[c["polity"]]
+            schism_thr = max(1e-6, min(1.0, SCHISM_BASE + pol["schism_mod"]))
+            secede_thr = max(1e-6, min(1.0, SECEDE_BASE + pol["secede_mod"]))
+            if not c.get("schismed") and c["drift"] >= schism_thr - 1e-9:
+                c["schismed"] = True
+                c["iso"] = 0.0
+                events.append({"type": "SCHISM", "colony": c["body"],
+                               "at": rnd(t), "cause": "drift",
+                               "drift": rnd(c["drift"])})
+            if not c.get("seceded"):
+                drift_ok = c["drift"] >= secede_thr - 1e-9
+                rel_ok = False
+                p_seat = seat_by_polity.get(c["polity"])
+                pair_to_seat = None
+                if p_seat is not None:
+                    pk = (min(c["idx"], p_seat["idx"]), max(c["idx"], p_seat["idx"]))
+                    pair_to_seat = relations.get(pk)
+                    if pair_to_seat is not None and pair_to_seat["value"] <= SECEDE_REL_BASE + 1e-9:
+                        rel_ok = True
+                if drift_ok or rel_ok:
+                    cause = "drift" if drift_ok else "relations"
+                    c["seceded"] = True
+                    parent_id = c["polity"]
+                    parent_pol = pol_by_id[parent_id]
+                    new_id = "pol:" + c["body"]
+                    if new_id in pol_by_id:
+                        g = 2
+                        while f"{new_id}:g{g}" in pol_by_id:
+                            g += 1
+                        new_id = f"{new_id}:g{g}"
+                    c["is_origin"] = True
+                    if c["origin_since"] is None:
+                        c["origin_since"] = t
+                        if t > c["next"]:
+                            c["next"] = t
+                    c["is_seat"] = True
+                    c["iso"] = 0.0
+                    dp = parent_pol["diffusion_policy"]
+                    if dp == "closed":
+                        dp = "guarded"
+                    tol_s, tol_sec, tol_rf = SECESSION_POSTURES["tolerant"]
+                    new_pol = {
+                        "id": new_id,
+                        "unlocked": sorted(c["tech"]),
+                        "tier_access": set(parent_pol["tier_access"]),
+                        "acc_mult": parent_pol["acc_mult"],
+                        "priority": list(parent_pol["priority"]),
+                        "diffusion_policy": dp,
+                        "member_cap": MEMBERSHIP_CAPS["dual"],
+                        "launch_interval": None,
+                        "drift_offset": c["drift"],
+                        "launch_authority": "distributed",
+                        "secession_posture": "tolerant",
+                        "establishment": "plural",
+                        "economic_posture": parent_pol["economic_posture"],
+                        "schism_mod": tol_s,
+                        "secede_mod": tol_sec,
+                        "rel_floor": tol_rf,
+                    }
+                    pol_by_id[new_id] = new_pol
+                    seat_by_polity[new_id] = c
+                    multi = True
+                    memberships_active = True
+
+                    for q in sorted(pol_by_id):
+                        if q == new_id:
+                            continue
+                        r0 = 0.0
+                        if q == parent_id:
+                            if pair_to_seat is not None:
+                                r0 = pair_to_seat["value"]
+                            if r0 < parent_pol["rel_floor"]:
+                                r0 = parent_pol["rel_floor"]
+                        else:
+                            num = 0.0
+                            den = 0.0
+                            for r in recs:
+                                if r["expired"] or r is c:
+                                    continue
+                                wq = r["memberships"].get(q, 0.0)
+                                if wq <= 0.0:
+                                    continue
+                                pk = (min(c["idx"], r["idx"]), max(c["idx"], r["idx"]))
+                                pr = relations.get(pk)
+                                if pr is not None:
+                                    num += wq * pr["value"]
+                                    den += wq
+                            if den > 0.0:
+                                r0 = num / den
+                        rp_key = (min(new_id, q), max(new_id, q))
+                        rpol[rp_key] = max(-1.0, min(1.0, rnd(r0)))
+
+                    w = c["memberships"].pop(parent_id)
+                    c["memberships"][new_id] = w
+                    c["polity"] = primary_of(c["memberships"])
+
+                    events.append({"type": "SECEDE", "colony": c["body"],
+                                   "new_origin": c["body"], "at": rnd(t),
+                                   "cause": cause})
+                    events.append({"type": "POLITY_FOUNDED", "polity": new_id,
+                                   "parent_polity": parent_id, "colony": c["body"],
+                                   "at": rnd(t), "cause": "secession"})
+                    events.append({"type": "MEMBERSHIP_LOST", "colony": c["body"],
+                                   "polity": parent_id, "at": rnd(t),
+                                   "cause": "secession"})
+                    events.append({"type": "MEMBERSHIP_GAINED", "colony": c["body"],
+                                   "polity": new_id, "weight": rnd(w),
+                                   "at": rnd(t), "cause": "secession"})
 
     if polity_mode == "on":
         for sc in seats:
@@ -968,6 +1108,27 @@ def compute(inp, fx, polities_data=None):
         bl = next_launch()
         if bl is not None:
             cand.append(bl[4])
+        if polity_mode == "on":
+            for c in colonies.values():
+                if c["expired"] or c["is_seat"]:
+                    continue
+                pol = pol_by_id[c["polity"]]
+                schism_thr = max(1e-6, min(1.0, SCHISM_BASE + pol["schism_mod"]))
+                secede_thr = max(1e-6, min(1.0, SECEDE_BASE + pol["secede_mod"]))
+                if c["iso"] > 0:
+                    rate = DRIFT_RATE * c["iso"]
+                    if not c.get("schismed") and c["drift"] < schism_thr:
+                        cand.append(c["civ_last"] + (schism_thr - c["drift"]) / rate)
+                    if not c.get("seceded") and c["drift"] < secede_thr:
+                        cand.append(c["civ_last"] + (secede_thr - c["drift"]) / rate)
+                if not c.get("seceded"):
+                    p_seat = seat_by_polity.get(c["polity"])
+                    if p_seat is not None:
+                        pk = (min(c["idx"], p_seat["idx"]), max(c["idx"], p_seat["idx"]))
+                        pr = relations.get(pk)
+                        if pr is not None and pr["value"] > SECEDE_REL_BASE and \
+                                relations_target(c, p_seat) < SECEDE_REL_BASE:
+                            cand.append(pr["last"] + (pr["value"] - SECEDE_REL_BASE) / RELATIONS_RATE)
         cand = [t for t in cand if t >= now - 1e-12]
         if not cand:
             break
@@ -1304,12 +1465,31 @@ def compute(inp, fx, polities_data=None):
            "events": events, "warnings": warnings}
     if multi:
         # Polity summary: emitted only when the run declares two or more
-        # founding polities. Single-polity runs (including the section 11
-        # reduction) keep the legacy output schema exactly - attribution
-        # there is scenario context, and the reduction is byte-exact.
-        out["polities"] = [{"polity": s["polity"], "seat": fx.origin,
-                            "tech_unlocked": sorted(s["tech"])}
-                           for s in sorted(seats, key=lambda s: s["polity"])]
+        # founding polities (or an emergent polity secedes). Single-polity
+        # runs (including the section 11 reduction) keep the legacy output
+        # schema exactly - attribution there is scenario context, and the
+        # reduction is byte-exact.
+        pol_list = []
+        for pid in sorted(pol_by_id):
+            sc = seat_by_polity[pid]
+            pol = pol_by_id[pid]
+            entry = {"polity": pid, "seat": sc["body"],
+                     "tech_unlocked": sorted(sc["tech"])}
+            if pid.startswith("pol:"):
+                regime = "open"
+                for rk, rv in MEMBERSHIP_CAPS.items():
+                    if rv == pol["member_cap"]:
+                        regime = rk
+                entry["traits"] = {
+                    "launch_authority": pol["launch_authority"],
+                    "secession_posture": pol["secession_posture"],
+                    "diffusion_policy": pol["diffusion_policy"],
+                    "establishment": pol["establishment"],
+                    "membership_regime": regime,
+                    "economic_posture": pol["economic_posture"],
+                }
+            pol_list.append(entry)
+        out["polities"] = pol_list
     if memberships_active:
         out["relations"] = [
             {"a": relations[k]["a"]["body"],
