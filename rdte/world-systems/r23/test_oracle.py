@@ -294,3 +294,33 @@ class TestR23Meme(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             compute(ref_input(design_packages=pkgs), PROFS)
+
+    def test_normative_packages_and_refuse(self):
+        pkgs = [{
+            "id": "norm:biosphere-protection@v1",
+            "codification": 0.2,
+            "enforcement": "social",
+            "protects_biospheres": True,
+            "initial_adherence": 0.9,
+        }]
+        base = ref_input(
+            payload_profile="seed",
+            breakthroughs=["ai-childrearing"],
+            tech_mode="off",
+            spread_mode="two-carrier",
+            carrier_mode="transmission-only",
+            end_year=2470,
+            normative_packages=pkgs,
+            protected_systems=["B", "E"],
+            normative_transmit_interval=25.0,
+        )
+        rt = compute(base, PROFS)
+        self.assertTrue(any(e["type"] == "ADOPT" and e["carrier"] == "transmission" and e["adherence"] == 0.2 for e in rt["events"]))
+        self.assertFalse(any(e["type"] == "REFUSE" and e.get("reason") == "normative" for e in rt["events"]))
+
+        rc = compute({**base, "carrier_mode": "carriage-only"}, PROFS)
+        self.assertTrue(any(e["type"] == "ADOPT" and e["carrier"] == "carriage" and e["adherence"] == 0.9 for e in rc["events"]))
+        self.assertTrue(any(e["type"] == "REFUSE" and e.get("reason") == "normative" for e in rc["events"]))
+
+        with self.assertRaises(ValueError):
+            compute(ref_input(normative_packages=pkgs), PROFS)

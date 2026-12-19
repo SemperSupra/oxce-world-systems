@@ -1,0 +1,28 @@
+{
+  "cells": 2,
+  "parity_executions": 4,
+  "rows": [
+    {
+      "adopts": 4,
+      "cell": "armE-transmission",
+      "ledger_sha256": "452158d706c954df03066c213f9f28a1e1e709770a4b0da328e426d4e00e2acf",
+      "matured": 3,
+      "mean_daughter_adherence": 0.2,
+      "normative_refusals": 0,
+      "protected_settled": 1,
+      "settled": 5
+    },
+    {
+      "adopts": 4,
+      "cell": "armE-carriage",
+      "ledger_sha256": "1af845b9cae569d00359088f9a42c98f5fc0b6bdf0e86ddf7699a041c383c7a3",
+      "matured": 3,
+      "mean_daughter_adherence": 0.9,
+      "normative_refusals": 1,
+      "protected_settled": 0,
+      "settled": 4
+    }
+  ],
+  "schema": "public.world-systems.r26-doe-slice4.v1",
+  "status": "R26_SLICE4_DOE_PASS"
+}

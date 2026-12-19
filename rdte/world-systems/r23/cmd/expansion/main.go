@@ -78,6 +78,20 @@ type Input struct {
 	DesignCarryP   *float64           `json:"design_founder_carry_p"`
 	RadiationIndex map[string]float64 `json:"radiation_index"`
 	ColonyFabClass map[string]string  `json:"colony_fab_class"`
+	// R26 slice 4 additions (normative packages, section 6)
+	NormativePackages         []NormativePkg `json:"normative_packages"`
+	ProtectedSystems          []string       `json:"protected_systems"`
+	NormativeGateThreshold    *float64       `json:"normative_gate_threshold"`
+	AdherenceContactStep      *float64       `json:"adherence_contact_step"`
+	NormativeTransmitInterval *float64       `json:"normative_transmit_interval"`
+}
+
+type NormativePkg struct {
+	ID                 string   `json:"id"`
+	Codification       float64  `json:"codification"`
+	Enforcement        string   `json:"enforcement"`
+	ProtectsBiospheres bool     `json:"protects_biospheres"`
+	InitialAdherence   *float64 `json:"initial_adherence"`
 }
 
 type DesignPkg struct {
@@ -168,8 +182,9 @@ type Colony struct {
 	Mature     float64       `json:"mature"`
 	Generation int           `json:"generation"`
 	Memes      []MemeHolding `json:"memes,omitempty"`
-	Genes      []string      `json:"genes,omitempty"`
-	Designs    []string      `json:"designs,omitempty"`
+	Genes      []string           `json:"genes,omitempty"`
+	Designs    []string           `json:"designs,omitempty"`
+	Normative  map[string]float64 `json:"normative,omitempty"`
 }
 type ColonyTech struct {
 	ID              string        `json:"id"`
@@ -180,8 +195,9 @@ type ColonyTech struct {
 	TechUnlocked    []string      `json:"tech_unlocked"`
 	ResearchAccrued float64       `json:"research_accrued"`
 	Memes           []MemeHolding `json:"memes,omitempty"`
-	Genes           []string      `json:"genes,omitempty"`
-	Designs         []string      `json:"designs,omitempty"`
+	Genes           []string           `json:"genes,omitempty"`
+	Designs         []string           `json:"designs,omitempty"`
+	Normative       map[string]float64 `json:"normative,omitempty"`
 }
 type Event struct {
 	Type            string   `json:"type"`
@@ -200,6 +216,9 @@ type Event struct {
 	Package         string   `json:"package,omitempty"`
 	Variant     string   `json:"variant,omitempty"`
 	Gate        string   `json:"gate,omitempty"`
+	Reason      string   `json:"reason,omitempty"`
+	Enforcement string   `json:"enforcement,omitempty"`
+	Adherence   *float64 `json:"adherence,omitempty"`
 	MemePackage string   `json:"meme_package,omitempty"`
 	MemeVariant string   `json:"meme_variant,omitempty"`
 	Depart      *float64 `json:"depart,omitempty"`
@@ -474,6 +493,8 @@ type colony struct {
 	accrLast        *float64
 	meme            *MemeHolding
 	memeNext        float64
+	normative       map[string]float64
+	normNext        float64
 }
 type ship struct {
 	from, to       string
@@ -502,6 +523,10 @@ type designSignal struct {
 type designInst struct {
 	colony, pkg, cause string
 	at                 float64
+}
+type normSignal struct {
+	from, to, pkg          string
+	depart, arrive, adhere float64
 }
 
 const (
@@ -622,6 +647,55 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		designByID[dp.ID] = *dp
 	}
 	designsActive := twoCarrier && len(in.DesignPackages) > 0
+	// ---- R26 slice 4: normative packages (section 6) ----
+	if !twoCarrier && (len(in.NormativePackages) > 0 || len(in.ProtectedSystems) > 0 || in.NormativeGateThreshold != nil || in.AdherenceContactStep != nil || in.NormativeTransmitInterval != nil) {
+		return nil, fmt.Errorf("normative_packages, protected_systems, normative_gate_threshold, adherence_contact_step, and normative_transmit_interval require spread_mode two-carrier")
+	}
+	normGateThreshold := 0.5
+	if in.NormativeGateThreshold != nil {
+		normGateThreshold = *in.NormativeGateThreshold
+		if !valid(normGateThreshold) || normGateThreshold < 0 || normGateThreshold > 1 {
+			return nil, fmt.Errorf("normative_gate_threshold outside [0,1]")
+		}
+	}
+	adherenceStep := 0.05
+	if in.AdherenceContactStep != nil {
+		adherenceStep = *in.AdherenceContactStep
+		if !valid(adherenceStep) || adherenceStep < 0 || adherenceStep > 1 {
+			return nil, fmt.Errorf("adherence_contact_step outside [0,1]")
+		}
+	}
+	if in.NormativeTransmitInterval != nil && (!valid(*in.NormativeTransmitInterval) || *in.NormativeTransmitInterval <= 0) {
+		return nil, fmt.Errorf("normative_transmit_interval must be > 0")
+	}
+	normByID := map[string]NormativePkg{}
+	for i := range in.NormativePackages {
+		np := &in.NormativePackages[i]
+		if np.ID == "" {
+			return nil, fmt.Errorf("normative package id required")
+		}
+		if _, dup := normByID[np.ID]; dup {
+			return nil, fmt.Errorf("duplicate normative package: %s", np.ID)
+		}
+		if !valid(np.Codification) || np.Codification < 0 || np.Codification > 1 {
+			return nil, fmt.Errorf("normative package %s codification outside [0,1]", np.ID)
+		}
+		if np.Enforcement == "" {
+			np.Enforcement = "social"
+		}
+		if np.Enforcement != "institutional" && np.Enforcement != "social" && np.Enforcement != "none" {
+			return nil, fmt.Errorf("normative package %s bad enforcement: %s", np.ID, np.Enforcement)
+		}
+		if np.InitialAdherence != nil && (!valid(*np.InitialAdherence) || *np.InitialAdherence < 0 || *np.InitialAdherence > 1) {
+			return nil, fmt.Errorf("normative package %s initial_adherence outside [0,1]", np.ID)
+		}
+		normByID[np.ID] = *np
+	}
+	protectedSystems := map[string]bool{}
+	for _, ps := range in.ProtectedSystems {
+		protectedSystems[ps] = true
+	}
+	normativeActive := twoCarrier && len(in.NormativePackages) > 0
 	// ---- meme layer (README section 3.6 + ship-borne carriage) ----
 	memePayload := pay.LedgerVariant == "meme"
 	memePackage := ""
@@ -853,9 +927,18 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
 		genes: map[string]bool{}, heldGenes: map[string]bool{}, storedGenes: map[string]bool{},
 		designs: map[string]bool{}, heldDesigns: map[string]bool{}, fabClass: "F3",
-		memeNext: in.Start}
+		memeNext: in.Start, normative: map[string]float64{}, normNext: in.Start}
 	if fc, ok := in.ColonyFabClass[origin]; ok {
 		originCol.fabClass = fc
+	}
+	if normativeActive {
+		for _, np := range in.NormativePackages {
+			adh := 1.0
+			if np.InitialAdherence != nil {
+				adh = *np.InitialAdherence
+			}
+			originCol.normative[np.ID] = round(adh)
+		}
 	}
 	if designsActive {
 		for _, dp := range in.DesignPackages {
@@ -912,6 +995,40 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	var geneSignals []geneSignal
 	var designSignals []designSignal
 	var designInsts []designInst
+	var normSignals []normSignal
+	normSent := map[string]float64{}
+	refusedLaunch := map[[2]string]bool{}
+	sendNorm := func(c *colony, pkg string, t float64) {
+		if !normativeActive || carrierMode == "carriage-only" {
+			return
+		}
+		adh, ok := c.normative[pkg]
+		if !ok {
+			return
+		}
+		targets := []string{}
+		for _, dst := range colonies {
+			if dst.expired || dst.sys == c.sys {
+				continue
+			}
+			if dist(sites[c.sys], sites[dst.sys]) <= in.MaxLeg+1e-9 {
+				targets = append(targets, dst.sys)
+			}
+		}
+		sort.Strings(targets)
+		for _, nb := range targets {
+			key := c.sys + "|" + nb + "|" + pkg
+			if prev, seen := normSent[key]; seen && adh <= prev+1e-9 {
+				continue
+			}
+			d := dist(sites[c.sys], sites[nb])
+			arr := round(t + d/in.Speed)
+			if arr <= in.End {
+				normSent[key] = adh
+				normSignals = append(normSignals, normSignal{from: c.sys, to: nb, pkg: pkg, depart: t, arrive: arr, adhere: adh})
+			}
+		}
+	}
 	sendDesign := func(c *colony, pkg string, t float64) {
 		if !designsActive || carrierMode == "carriage-only" {
 			return
@@ -1113,7 +1230,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				continue
 			}
 			for id, s := range sites {
-				if alive[id] != nil || reserved[id] {
+				if alive[id] != nil || reserved[id] || refusedLaunch[[2]string{c.sys, id}] {
 					continue
 				}
 				d := dist(sites[c.sys], s)
@@ -1213,6 +1330,23 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 	}
 	executeLaunch := func(best *candidate) {
 		src := best.src
+		if normativeActive && protectedSystems[best.to] && (in.Payload == "seed" || in.Payload == "panspermia") {
+			npids := make([]string, 0, len(src.normative))
+			for pid := range src.normative {
+				npids = append(npids, pid)
+			}
+			sort.Strings(npids)
+			for _, pid := range npids {
+				np := normByID[pid]
+				adh := src.normative[pid]
+				if np.ProtectsBiospheres && adh >= normGateThreshold-1e-9 {
+					emit(Event{Type: "REFUSE", From: best.from, To: best.to, Depart: fptr(best.depart),
+						Package: pid, Reason: "normative", Adherence: fptr(adh)})
+					refusedLaunch[[2]string{best.from, best.to}] = true
+					return
+				}
+			}
+		}
 		eff := best.eff
 		src.next = round(best.depart + in.Interval)
 		d := dist(sites[best.from], sites[best.to])
@@ -1274,7 +1408,22 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				latentWaiveMat: map[string]bool{}, latentCause: map[string]string{},
 				genes: map[string]bool{}, heldGenes: map[string]bool{}, storedGenes: map[string]bool{},
 				designs: map[string]bool{}, heldDesigns: map[string]bool{}, fabClass: defFab,
-				meme: carried}
+				meme: carried, normative: map[string]float64{}, normNext: mat}
+			if normativeActive && carrierMode != "transmission-only" && len(src.normative) > 0 {
+				npids := make([]string, 0, len(src.normative))
+				for pid := range src.normative {
+					npids = append(npids, pid)
+				}
+				sort.Strings(npids)
+				for _, pid := range npids {
+					adh := src.normative[pid]
+					nc.normative[pid] = adh
+					np := normByID[pid]
+					emit(Event{Type: "ADOPT", From: best.from, To: best.to, Depart: fptr(best.depart),
+						Arrive: fptr(best.arrive), At: fptr(best.arrive), Carrier: "carriage",
+						Package: pid, Enforcement: np.Enforcement, Adherence: fptr(adh)})
+				}
+			}
 			var carriedDesigns []string
 			if designsActive && carrierMode != "transmission-only" && len(src.designs) > 0 {
 				pool := make([]string, 0, len(src.designs))
@@ -1589,6 +1738,22 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				t = di.at
 			}
 		}
+		for _, ns := range normSignals {
+			if ns.arrive < t {
+				t = ns.arrive
+			}
+		}
+		if normativeActive && carrierMode != "carriage-only" && in.NormativeTransmitInterval != nil {
+			for _, c := range colonies {
+				if c.expired || len(c.normative) == 0 {
+					continue
+				}
+				nt := math.Max(c.normNext, c.mature)
+				if nt <= in.End && nt < t {
+					t = nt
+				}
+			}
+		}
 		if genesActive {
 			for _, c := range colonies {
 				if !c.expired && len(c.storedGenes) > 0 && c.mature > now && c.mature <= in.End && c.mature < t {
@@ -1635,10 +1800,12 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			sigIdx         int
 			geneIdx        int
 			desIdx         int
+			normIdx        int
 			isShip         bool
 			isSignal       bool
 			isGene         bool
 			isDesign       bool
+			isNorm         bool
 		}
 		var arrs []arrival
 		for i, s := range pending {
@@ -1659,6 +1826,11 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		for i, ds := range designSignals {
 			if ds.arrive <= t {
 				arrs = append(arrs, arrival{from: ds.from, to: ds.to, node: ds.pkg, rank: 5, desIdx: i, isDesign: true})
+			}
+		}
+		for i, ns := range normSignals {
+			if ns.arrive <= t {
+				arrs = append(arrs, arrival{from: ns.from, to: ns.to, node: ns.pkg, rank: 6, normIdx: i, isNorm: true})
 			}
 		}
 		for i, tr := range transfers {
@@ -1687,6 +1859,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		usedSig := map[int]bool{}
 		usedGene := map[int]bool{}
 		usedDes := map[int]bool{}
+		usedNorm := map[int]bool{}
 		for _, a := range arrs {
 			if a.isShip {
 				usedShip[a.shipIdx] = true
@@ -1759,6 +1932,37 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 					designInsts = append(designInsts, designInst{colony: tgt.sys, pkg: ds.pkg,
 						at: round(t + lag), cause: "transmission"})
 				}
+			} else if a.isNorm {
+				usedNorm[a.normIdx] = true
+				ns := normSignals[a.normIdx]
+				tgt := alive[ns.to]
+				if tgt == nil || tgt.expired {
+					continue
+				}
+				np := normByID[ns.pkg]
+				if cur, ok := tgt.normative[ns.pkg]; !ok {
+					a0 := round(np.Codification)
+					tgt.normative[ns.pkg] = a0
+					emit(Event{Type: "ADOPT", From: ns.from, To: ns.to, Depart: fptr(ns.depart),
+						Arrive: fptr(t), At: fptr(t), Carrier: "transmission",
+						Package: ns.pkg, Enforcement: np.Enforcement, Adherence: fptr(a0)})
+				} else {
+					delta := ns.adhere - cur
+					if math.Abs(delta) > 1e-9 {
+						step := adherenceStep
+						if math.Abs(delta) < step {
+							step = math.Abs(delta)
+						}
+						if delta < 0 {
+							step = -step
+						}
+						nextAdh := round(cur + step)
+						tgt.normative[ns.pkg] = nextAdh
+						emit(Event{Type: "ADHERENCE_STEP", From: ns.from, To: ns.to, Depart: fptr(ns.depart),
+							Arrive: fptr(t), At: fptr(t), Carrier: "transmission",
+							Package: ns.pkg, Adherence: fptr(nextAdh)})
+					}
+				}
 			} else {
 				usedTr[a.trIdx] = true
 				tr := transfers[a.trIdx]
@@ -1826,6 +2030,15 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 				}
 			}
 			designSignals = keep
+		}
+		if len(usedNorm) > 0 {
+			var keep []normSignal
+			for i, ns := range normSignals {
+				if !usedNorm[i] {
+					keep = append(keep, ns)
+				}
+			}
+			normSignals = keep
 		}
 		if designsActive && len(designInsts) > 0 {
 			var due []designInst
@@ -1963,6 +2176,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 					c.storedGenes = map[string]bool{}
 					c.designs = map[string]bool{}
 					c.heldDesigns = map[string]bool{}
+					c.normative = map[string]float64{}
 					c.accrued = 0
 					c.accrLast = nil
 					c.meme = nil
@@ -2006,6 +2220,26 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			for _, ss := range scheds {
 				if !ss.done && ss.e.Year <= t {
 					applySched(ss, t)
+				}
+			}
+		}
+		// (4b) periodic normative transmissions when normative_transmit_interval is set
+		if normativeActive && carrierMode != "carriage-only" && in.NormativeTransmitInterval != nil {
+			for _, c := range colonyOrder() {
+				if c.expired || len(c.normative) == 0 {
+					continue
+				}
+				nt := math.Max(c.normNext, c.mature)
+				if nt <= t+1e-9 {
+					npids := make([]string, 0, len(c.normative))
+					for pid := range c.normative {
+						npids = append(npids, pid)
+					}
+					sort.Strings(npids)
+					for _, pid := range npids {
+						sendNorm(c, pid, t)
+					}
+					c.normNext = round(t + *in.NormativeTransmitInterval)
 				}
 			}
 		}
@@ -2084,6 +2318,16 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		sort.Strings(ds)
 		return ds
 	}
+	normativeOf := func(c *colony) map[string]float64 {
+		if !normativeActive || len(c.normative) == 0 {
+			return nil
+		}
+		out := make(map[string]float64, len(c.normative))
+		for k, v := range c.normative {
+			out[k] = v
+		}
+		return out
+	}
 	if techOn {
 		cols := []ColonyTech{}
 		for _, c := range ordered {
@@ -2093,7 +2337,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 			}
 			sort.Strings(ids)
 			cols = append(cols, ColonyTech{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
-				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued), Memes: memesOf(c), Genes: genesOf(c), Designs: designsOf(c)})
+				Generation: c.gen, TechUnlocked: ids, ResearchAccrued: round(c.accrued), Memes: memesOf(c), Genes: genesOf(c), Designs: designsOf(c), Normative: normativeOf(c)})
 			if c.sys != origin && !c.designStalled && c.mature <= in.End {
 				maturedSys[c.sys] = true
 			}
@@ -2103,7 +2347,7 @@ func simulate(in Input, profs Profiles) (interface{}, error) {
 		cols := []Colony{}
 		for _, c := range ordered {
 			cols = append(cols, Colony{ID: c.sys, Parent: c.parent, Arrived: c.arrived, Mature: c.mature,
-				Generation: c.gen, Memes: memesOf(c), Genes: genesOf(c), Designs: designsOf(c)})
+				Generation: c.gen, Memes: memesOf(c), Genes: genesOf(c), Designs: designsOf(c), Normative: normativeOf(c)})
 			if c.sys != origin && !c.designStalled && c.mature <= in.End {
 				maturedSys[c.sys] = true
 			}

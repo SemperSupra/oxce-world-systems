@@ -773,3 +773,65 @@ func TestDesignLethalAlleleStallRescueAndGates(t *testing.T) {
 		t.Fatal("design_packages accepted in legacy mode")
 	}
 }
+
+func TestNormativePackagesAndRefuse(t *testing.T) {
+	g := loadGeom(t)
+	profs := loadProfiles(t)
+	initAdh := 0.9
+	txInt := 25.0
+	pkgs := []NormativePkg{{
+		ID: "norm:biosphere-protection@v1", Codification: 0.2,
+		Enforcement: "social", ProtectsBiospheres: true, InitialAdherence: &initAdh,
+	}}
+	in := techInput(g)
+	in.Payload = "seed"
+	in.Toggles = []string{"ai-childrearing"}
+	in.TechMode = "off"
+	in.SpreadMode = "two-carrier"
+	in.CarrierMode = "transmission-only"
+	in.End = 2470
+	in.NormativePackages = pkgs
+	in.ProtectedSystems = []string{"B", "E"}
+	in.NormativeTransmitInterval = &txInt
+
+	rt, err := simulate(in, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawTxAdopt, sawTxRefuse bool
+	for _, ev := range rt.(Result).Events {
+		if ev.Type == "ADOPT" && ev.Carrier == "transmission" && ev.Adherence != nil && *ev.Adherence == 0.2 {
+			sawTxAdopt = true
+		}
+		if ev.Type == "REFUSE" && ev.Reason == "normative" {
+			sawTxRefuse = true
+		}
+	}
+	if !sawTxAdopt || sawTxRefuse {
+		t.Fatalf("transmission arm: sawTxAdopt=%v sawTxRefuse=%v", sawTxAdopt, sawTxRefuse)
+	}
+
+	in.CarrierMode = "carriage-only"
+	rc, err := simulate(in, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawCarriageAdopt, sawCarriageRefuse bool
+	for _, ev := range rc.(Result).Events {
+		if ev.Type == "ADOPT" && ev.Carrier == "carriage" && ev.Adherence != nil && *ev.Adherence == 0.9 {
+			sawCarriageAdopt = true
+		}
+		if ev.Type == "REFUSE" && ev.Reason == "normative" {
+			sawCarriageRefuse = true
+		}
+	}
+	if !sawCarriageAdopt || !sawCarriageRefuse {
+		t.Fatalf("carriage arm: sawCarriageAdopt=%v sawCarriageRefuse=%v", sawCarriageAdopt, sawCarriageRefuse)
+	}
+
+	bad := techInput(g)
+	bad.NormativePackages = pkgs
+	if _, err := simulate(bad, profs); err == nil {
+		t.Fatal("normative_packages accepted in legacy mode")
+	}
+}

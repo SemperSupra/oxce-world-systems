@@ -269,6 +269,58 @@ def compute(inp, profs):
         design_by_id[did] = norm_dp
         design_packages.append(norm_dp)
     designs_active = two_carrier and bool(design_packages)
+    # ---- R26 slice 4: normative packages (section 6) ----
+    norm_packages_in = list(inp.get("normative_packages") or [])
+    prot_systems_in = list(inp.get("protected_systems") or [])
+    norm_gate_thresh_in = inp.get("normative_gate_threshold")
+    adherence_step_in = inp.get("adherence_contact_step")
+    norm_tx_interval_in = inp.get("normative_transmit_interval")
+    if not two_carrier and (norm_packages_in or prot_systems_in or norm_gate_thresh_in is not None or adherence_step_in is not None or norm_tx_interval_in is not None):
+        raise ValueError("normative_packages, protected_systems, normative_gate_threshold, adherence_contact_step, and normative_transmit_interval require spread_mode two-carrier")
+    norm_gate_thresh = 0.5
+    if norm_gate_thresh_in is not None:
+        norm_gate_thresh = float(norm_gate_thresh_in)
+        if not math.isfinite(norm_gate_thresh) or not (0.0 <= norm_gate_thresh <= 1.0):
+            raise ValueError("normative_gate_threshold outside [0,1]")
+    adherence_step = 0.05
+    if adherence_step_in is not None:
+        adherence_step = float(adherence_step_in)
+        if not math.isfinite(adherence_step) or not (0.0 <= adherence_step <= 1.0):
+            raise ValueError("adherence_contact_step outside [0,1]")
+    norm_tx_interval = None
+    if norm_tx_interval_in is not None:
+        norm_tx_interval = float(norm_tx_interval_in)
+        if not math.isfinite(norm_tx_interval) or norm_tx_interval <= 0.0:
+            raise ValueError("normative_transmit_interval must be > 0")
+    norm_by_id = {}
+    norm_packages = []
+    for np in norm_packages_in:
+        nid = str(np.get("id") or "")
+        if not nid:
+            raise ValueError("normative package id required")
+        if nid in norm_by_id:
+            raise ValueError("duplicate normative package: " + nid)
+        cod = float(np.get("codification", 0.0))
+        if not math.isfinite(cod) or not (0.0 <= cod <= 1.0):
+            raise ValueError(f"normative package {nid} codification outside [0,1]")
+        enf = str(np.get("enforcement") or "social")
+        if enf not in ("institutional", "social", "none"):
+            raise ValueError(f"normative package {nid} bad enforcement: {enf}")
+        init_adh_in = np.get("initial_adherence")
+        init_adh = 1.0 if init_adh_in is None else float(init_adh_in)
+        if not math.isfinite(init_adh) or not (0.0 <= init_adh <= 1.0):
+            raise ValueError(f"normative package {nid} initial_adherence outside [0,1]")
+        norm_np = {
+            "id": nid,
+            "codification": cod,
+            "enforcement": enf,
+            "protects_biospheres": bool(np.get("protects_biospheres")),
+            "initial_adherence": init_adh,
+        }
+        norm_by_id[nid] = norm_np
+        norm_packages.append(norm_np)
+    protected_systems = set(prot_systems_in)
+    normative_active = two_carrier and bool(norm_packages)
     # ---- meme layer (README section 3.6 + ship-borne carriage) ----
     meme_payload = pay.get("ledger_variant") == "meme"
     meme_package = inp.get("meme_package")
@@ -416,7 +468,10 @@ def compute(inp, profs):
                       accrued=0.0, accr_last=None,
                       meme=({"package": meme_package, "variant": root_variant, "issuer": origin}
                             if meme_in_play else None),
-                      meme_next=start)
+                      meme_next=start,
+                      normative=({np["id"]: rnd(np["initial_adherence"]) for np in norm_packages}
+                                 if normative_active else {}),
+                      norm_next=start)
     colonies = [origin_col]
     alive = {origin: origin_col}
     ever_settled = set()
@@ -437,6 +492,26 @@ def compute(inp, profs):
     gene_signals = []
     design_signals = []
     design_insts = []
+    norm_signals = []
+    norm_sent = {}
+    refused_launch = set()
+    def send_norm(col, pkg, t):
+        if not normative_active or carrier_mode == "carriage-only" or pkg not in col["normative"]:
+            return
+        adh = col["normative"][pkg]
+        targets = sorted(
+            dst["sys"] for dst in colonies
+            if not dst["expired"] and dst["sys"] != col["sys"]
+            and sep(col["sys"], dst["sys"]) <= f["max_leg_ly"] + 1e-9
+        )
+        for nb in targets:
+            key = (col["sys"], nb, pkg)
+            if key in norm_sent and adh <= norm_sent[key] + 1e-9:
+                continue
+            arr = rnd(t + sep(col["sys"], nb) / float(inp.get("speed_c", 0)))
+            if arr <= end:
+                norm_sent[key] = adh
+                norm_signals.append({"from": col["sys"], "to": nb, "pkg": pkg, "depart": t, "arrive": arr, "adhere": adh})
     def send_design(col, pkg, t):
         if not designs_active or carrier_mode == "carriage-only":
             return
@@ -542,7 +617,7 @@ def compute(inp, profs):
             if Ts is not None and not (dep - c["arrived"] < Ts):
                 continue
             for dst in byid:
-                if dst in alive or dst in reserved:
+                if dst in alive or dst in reserved or (c["sys"], dst) in refused_launch:
                     continue
                 d = sep(c["sys"], dst)
                 if d < 1e-9 or d > f["max_leg_ly"] + 1e-9:
@@ -607,6 +682,15 @@ def compute(inp, profs):
                 void_sched(ss)
     def execute_launch(best):
         dep, arr, src, dst, srccol, eff = best
+        if normative_active and dst in protected_systems and pay["id"] in ("seed", "panspermia"):
+            for pid in sorted(srccol["normative"]):
+                np = norm_by_id[pid]
+                adh = srccol["normative"][pid]
+                if np["protects_biospheres"] and adh >= norm_gate_thresh - 1e-9:
+                    events.append({"type": "REFUSE", "from": src, "to": dst, "depart": dep,
+                                   "package": pid, "reason": "normative", "adherence": adh})
+                    refused_launch.add((src, dst))
+                    return
         srccol["next"] = rnd(dep + f["launch_interval_years"])
         d = sep(src, dst)
         tt_raw, crew, has_crew = travel_time(d, prof, eff["eff_cruise"], float(inp.get("speed_c", 0)))
@@ -647,7 +731,17 @@ def compute(inp, profs):
                       designs=set(), held_designs=set(), fab_class=def_fab, design_stalled=False,
                       accrued=0.0, accr_last=None,
                       meme=dict(carried) if carried is not None else None,
-                      meme_next=mat if carried is not None else 0.0)
+                      meme_next=mat if carried is not None else 0.0,
+                      normative={},
+                      norm_next=mat)
+            if normative_active and carrier_mode != "transmission-only" and srccol["normative"]:
+                for pid in sorted(srccol["normative"]):
+                    adh = srccol["normative"][pid]
+                    nc["normative"][pid] = adh
+                    np = norm_by_id[pid]
+                    events.append({"type": "ADOPT", "from": src, "to": dst, "depart": dep,
+                                   "arrive": arr, "at": arr, "carrier": "carriage",
+                                   "package": pid, "enforcement": np["enforcement"], "adherence": adh})
             carried_designs = []
             if designs_active and carrier_mode != "transmission-only" and srccol["designs"]:
                 pool = sorted(srccol["designs"])
@@ -820,6 +914,15 @@ def compute(inp, profs):
             t = min(t, ds["arrive"])
         for di in design_insts:
             t = min(t, di["at"])
+        for ns in norm_signals:
+            t = min(t, ns["arrive"])
+        if normative_active and carrier_mode != "carriage-only" and norm_tx_interval is not None:
+            for c in colonies:
+                if c["expired"] or not c["normative"]:
+                    continue
+                nt = max(c["norm_next"], c["mature"])
+                if nt <= end and nt < t:
+                    t = nt
         if genes_active:
             for c in colonies:
                 if not c["expired"] and c["stored_genes"] and now < c["mature"] <= end and c["mature"] < t:
@@ -863,6 +966,9 @@ def compute(inp, profs):
         for ds in design_signals:
             if ds["arrive"] <= t:
                 arrs.append((ds["from"], ds["to"], ds["pkg"], 5, "design", ds))
+        for ns in norm_signals:
+            if ns["arrive"] <= t:
+                arrs.append((ns["from"], ns["to"], ns["pkg"], 6, "norm", ns))
         arrs.sort(key=lambda a: (a[0], a[1], a[2], a[3]))
         for frm, to, node, rank, kind, obj in arrs:
             if kind == "ship":
@@ -919,6 +1025,30 @@ def compute(inp, profs):
                     integrate_design(tgt, node, "transmission", t)
                 else:
                     design_insts.append({"colony": to, "pkg": node, "at": rnd(t + lag_v), "cause": "transmission"})
+            elif kind == "norm":
+                norm_signals.remove(obj)
+                tgt = alive.get(to)
+                if tgt is None or tgt["expired"]:
+                    continue
+                np = norm_by_id[node]
+                if node not in tgt["normative"]:
+                    a0 = rnd(np["codification"])
+                    tgt["normative"][node] = a0
+                    events.append({"type": "ADOPT", "from": frm, "to": to, "depart": obj["depart"],
+                                   "arrive": t, "at": t, "carrier": "transmission",
+                                   "package": node, "enforcement": np["enforcement"], "adherence": a0})
+                else:
+                    cur = tgt["normative"][node]
+                    delta = obj["adhere"] - cur
+                    if abs(delta) > 1e-9:
+                        step = min(adherence_step, abs(delta))
+                        if delta < 0:
+                            step = -step
+                        next_adh = rnd(cur + step)
+                        tgt["normative"][node] = next_adh
+                        events.append({"type": "ADHERENCE_STEP", "from": frm, "to": to, "depart": obj["depart"],
+                                       "arrive": t, "at": t, "carrier": "transmission",
+                                       "package": node, "adherence": next_adh})
             else:
                 transfers.remove(obj)
                 tgt = alive.get(to)
@@ -1009,6 +1139,7 @@ def compute(inp, profs):
                     c["stored_genes"] = set()
                     c["designs"] = set()
                     c["held_designs"] = set()
+                    c["normative"] = {}
                     c["accrued"] = 0.0
                     c["accr_last"] = None
                     c["meme"] = None
@@ -1034,6 +1165,16 @@ def compute(inp, profs):
             for ss in scheds:
                 if not ss["done"] and ss["year"] <= t:
                     apply_sched(ss, t)
+        # (4b) periodic normative transmissions when normative_transmit_interval is set
+        if normative_active and carrier_mode != "carriage-only" and norm_tx_interval is not None:
+            for c in colony_order():
+                if c["expired"] or not c["normative"]:
+                    continue
+                nt = max(c["norm_next"], c["mature"])
+                if nt <= t + 1e-9:
+                    for pid in sorted(c["normative"]):
+                        send_norm(c, pid, t)
+                    c["norm_next"] = rnd(t + norm_tx_interval)
         # (5) launch selection: ships and transmissions share the greedy
         # order (depart, arrive, from, to); a ship wins an exact tie.
         best = best_launch()
@@ -1063,6 +1204,8 @@ def compute(inp, profs):
             d["genes"] = sorted(c["genes"])
         if designs_active and c["designs"]:
             d["designs"] = sorted(c["designs"])
+        if normative_active and c["normative"]:
+            d["normative"] = dict(c["normative"])
         return d
     if tech_on:
         out_col = [colony_out(c, {"tech_unlocked": sorted(c["tech"]),
