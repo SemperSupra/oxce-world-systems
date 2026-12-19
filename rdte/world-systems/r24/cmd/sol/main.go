@@ -371,6 +371,176 @@ func payloadLag(rule string, base float64) float64 {
 // political_traits[diffusion_policy].guarded.export_control_relations_threshold.
 const exportControlThreshold = -0.25
 
+// R27 slice 2 constants, pinned from r25/civ.json (drift_model,
+// relations_model) and r27/polities.json (constants,
+// overlap_model.membership_dynamics), as slice 1 pinned the threshold.
+const (
+	driftRate       = 0.002 // civ.json drift_rate_per_year
+	isoRefYears     = 10.0  // civ.json isolation_reference_years
+	contactPull     = 0.01  // civ.json contact_pull_value
+	relationsRate   = 0.05  // civ.json relations_rate_per_year
+	turnoverRate    = 0.01  // polities.json turnover_rate_per_year
+	membershipFloor = 0.05  // polities.json membership_floor
+	kinshipOverlap  = 0.5   // polities.json shared_membership_kinship_overlap
+	affinityCoef    = 0.3   // polities.json polity_affinity_coefficient
+)
+
+var membershipCaps = map[string]int{"exclusive": 1, "dual": 2, "open": 1 << 30}
+
+func clampF(x, lo, hi float64) float64 {
+	if x < lo {
+		return lo
+	}
+	if x > hi {
+		return hi
+	}
+	return x
+}
+
+func sortedFloatKeys(m map[string]float64) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// finaliseWeights renormalises a weight vector to sum 1 on the 6dp grid:
+// round each weight, then give the residual to the maximum-weight entry
+// (ties by polity id). Mirrors oracle.py exactly.
+func finaliseWeights(raw map[string]float64) map[string]float64 {
+	out := map[string]float64{}
+	if len(raw) == 0 {
+		return out
+	}
+	keys := sortedFloatKeys(raw)
+	ssum := 0.0
+	for _, p := range keys {
+		ssum += raw[p]
+	}
+	tot := 0.0
+	for _, p := range keys {
+		out[p] = rnd(raw[p] / ssum)
+		tot += out[p]
+	}
+	residual := rnd(1.0 - tot)
+	if residual != 0 {
+		top := keys[0]
+		for _, p := range keys[1:] {
+			if out[p] > out[top] {
+				top = p
+			}
+		}
+		out[top] = rnd(out[top] + residual)
+	}
+	return out
+}
+
+// turnoverWeights is the pure R27 section 3.4 turnover law (mirrors
+// oracle.py): relax toward the contact-neighbourhood mix (self and each
+// neighbour weighted 1) by at most turnoverRate*dt, drop sub-floor
+// memberships (never the maximum-weight entry), renormalise. An empty
+// neighbour list - or zero dt - is the identity: isolation preserves
+// the founding mix exactly.
+func turnoverWeights(own map[string]float64, neighbours []map[string]float64, dt float64) (map[string]float64, []string, []string) {
+	if len(neighbours) == 0 || dt <= 0 {
+		cp := map[string]float64{}
+		for k, v := range own {
+			cp[k] = v
+		}
+		return cp, nil, nil
+	}
+	tot := map[string]float64{}
+	vecs := append([]map[string]float64{own}, neighbours...)
+	for _, vec := range vecs {
+		for _, p := range sortedFloatKeys(vec) {
+			tot[p] += vec[p]
+		}
+	}
+	count := float64(1 + len(neighbours))
+	step := turnoverRate * dt
+	moved := map[string]float64{}
+	union := map[string]bool{}
+	for p := range own {
+		union[p] = true
+	}
+	for p := range tot {
+		union[p] = true
+	}
+	ukeys := make([]string, 0, len(union))
+	for p := range union {
+		ukeys = append(ukeys, p)
+	}
+	sort.Strings(ukeys)
+	for _, p := range ukeys {
+		w0 := own[p]
+		d := tot[p]/count - w0
+		if d > step {
+			d = step
+		} else if d < -step {
+			d = -step
+		}
+		moved[p] = w0 + d
+	}
+	kept := map[string]float64{}
+	for p, w := range moved {
+		if w >= membershipFloor {
+			kept[p] = w
+		}
+	}
+	if len(moved) > 0 {
+		mkeys := sortedFloatKeys(moved)
+		top := mkeys[0]
+		for _, p := range mkeys[1:] {
+			if moved[p] > moved[top] {
+				top = p
+			}
+		}
+		if _, ok := kept[top]; !ok {
+			kept[top] = moved[top]
+		}
+	}
+	var gained, lost []string
+	for p := range kept {
+		if _, ok := own[p]; !ok {
+			gained = append(gained, p)
+		}
+	}
+	for p := range own {
+		if _, ok := kept[p]; !ok {
+			lost = append(lost, p)
+		}
+	}
+	sort.Strings(gained)
+	sort.Strings(lost)
+	return finaliseWeights(kept), gained, lost
+}
+
+// primaryOf: section 1 - the maximum-weight entry, ties by polity id.
+func primaryOf(m map[string]float64) string {
+	keys := sortedFloatKeys(m)
+	best := keys[0]
+	for _, p := range keys[1:] {
+		if m[p] > m[best] {
+			best = p
+		}
+	}
+	return best
+}
+
+func weightsEqual(a, b map[string]float64) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if bv, ok := b[k]; !ok || bv != v {
+			return false
+		}
+	}
+	return true
+}
+
 type PolityDef struct {
 	ID          string  `json:"id"`
 	Seat        string  `json:"seat"`
@@ -385,8 +555,19 @@ type PolityDef struct {
 		Interval *float64 `json:"launch_interval_years"`
 	} `json:"launch_policy"`
 	Traits struct {
-		DiffusionPolicy string `json:"diffusion_policy"`
+		DiffusionPolicy  string `json:"diffusion_policy"`
+		MembershipRegime string `json:"membership_regime"`
 	} `json:"traits"`
+}
+
+// R27 slice 2 founding declarations (scenario input additions).
+type FoundingShare struct {
+	Polity string  `json:"polity"`
+	Weight float64 `json:"weight"`
+}
+type FoundingDecl struct {
+	To        string          `json:"to"`
+	FoundedBy []FoundingShare `json:"founded_by"`
 }
 type PolPair struct {
 	A string  `json:"a"`
@@ -434,6 +615,8 @@ type Input struct {
 	PolityRelations []PolPair       `json:"polity_relations"`
 	FoundedBy       json.RawMessage `json:"founded_by"`
 	PolitiesData    json.RawMessage `json:"-"`
+	// R27 slice 2 additions
+	Foundings []FoundingDecl `json:"foundings"`
 }
 
 type colony struct {
@@ -449,12 +632,22 @@ type colony struct {
 	originSince            *float64
 	next                   float64
 	// R27 slice 1 (zero/empty outside polity mode)
-	polity        string
-	isSeat        bool
-	tierAccess    map[string]bool // nil = no polity tier bound
-	accMult       float64
-	priority      []string
-	interval      float64
+	polity     string
+	isSeat     bool
+	tierAccess map[string]bool // nil = no polity tier bound
+	accMult    float64
+	priority   []string
+	interval   float64
+	// R27 slice 2 polity state (polity mode only)
+	memberships   map[string]float64
+	drift         float64
+	civLast       float64
+	iso           float64
+	lastLaunchTo  string
+	lastLaunchDep float64
+	hasLastLaunch bool
+	latentSender  map[string]*colony
+	idx           int
 }
 type shipT struct {
 	arrive, depart   float64
@@ -463,6 +656,14 @@ type shipT struct {
 	settle           bool
 	polity           string
 	priority         []string
+	// R27 slice 2 departure snapshots (polity mode only)
+	memberships map[string]float64
+	d0Base      float64
+	declared    bool
+	declShares  []FoundingShare
+	iRoute      float64
+	travelYears float64
+	launcher    *colony
 }
 type transferT struct {
 	arrive   float64
@@ -471,18 +672,35 @@ type transferT struct {
 	// R27 slice 1: holder attribution; toSeat is the target seat's polity
 	// id, empty for colony targets and outside polity mode.
 	fromPolity, toPolity, toSeat string
+	// R27 slice 2: the sending record (contact pull at activation).
+	sender *colony
 }
 
 // polityDef is the validated in-engine form of a PolityDef.
 type polityDef struct {
-	id               string
-	unlocked         []string
-	tierAccess       map[string]bool
-	accMult          float64
-	priority         []string
-	diffusionPolicy  string
-	launchInterval   *float64
-	driftOffset      float64
+	id              string
+	unlocked        []string
+	tierAccess      map[string]bool
+	accMult         float64
+	priority        []string
+	diffusionPolicy string
+	launchInterval  *float64
+	driftOffset     float64
+	memberCap       int
+}
+
+// declT is a validated founding declaration: normalised weights plus
+// the shares in declaration order (for founding GAINED events).
+type declT struct {
+	weights map[string]float64
+	shares  []FoundingShare
+}
+
+// relPair is one colony-pair relations entry (R25 section 3.2 state).
+type relPair struct {
+	a, b  *colony
+	value float64
+	last  float64
 }
 
 type sim struct {
@@ -517,6 +735,11 @@ type sim struct {
 	seatByPolity  map[string]*colony
 	rpol          map[[2]string]float64
 	refused       map[string]bool
+	// R27 slice 2 state
+	decls       map[string]*declT
+	declUsed    map[string]bool
+	relations   map[[2]int]*relPair
+	lastPolityT float64
 }
 
 func fptr(x float64) *float64 { return &x }
@@ -524,7 +747,9 @@ func fptr(x float64) *float64 { return &x }
 func (s *sim) newColony(body, parent, originID string, arrived float64, tech map[string]bool) *colony {
 	c := &colony{body: body, parent: parent, originID: originID, arrived: arrived,
 		tech: tech, latent: map[string]bool{}, tLast: arrived, next: arrived,
-		accMult: 1.0, priority: s.in.Priority, interval: s.interval}
+		accMult: 1.0, priority: s.in.Priority, interval: s.interval,
+		memberships: map[string]float64{}, civLast: arrived,
+		latentSender: map[string]*colony{}, idx: len(s.colonyList)}
 	s.colonies[body] = c
 	s.colonyList = append(s.colonyList, c)
 	return c
@@ -536,7 +761,9 @@ func (s *sim) newSeat(originID string, arrived float64, tech map[string]bool, po
 	c := &colony{body: s.fx.Origin, parent: "", originID: originID, arrived: arrived,
 		tech: tech, latent: map[string]bool{}, tLast: arrived, next: arrived,
 		polity: pol.id, isSeat: true, tierAccess: pol.tierAccess,
-		accMult: pol.accMult, interval: s.interval}
+		accMult: pol.accMult, interval: s.interval,
+		memberships: map[string]float64{}, civLast: arrived,
+		latentSender: map[string]*colony{}, idx: len(s.colonyList)}
 	if len(pol.priority) > 0 {
 		c.priority = pol.priority
 	} else {
@@ -565,6 +792,62 @@ func (s *sim) holderRecords() []*colony {
 	})
 	return recs
 }
+
+// memMult: section 3.2 accrual composition - the membership-weighted
+// blend over the colony's CURRENT weights. Outside polity mode the
+// slice-1 stored factor stands.
+func (s *sim) memMult(c *colony) float64 {
+	if !s.polityOn {
+		return c.accMult
+	}
+	acc := 0.0
+	for _, p := range sortedFloatKeys(c.memberships) {
+		acc += c.memberships[p] * s.polByID[p].accMult
+	}
+	return acc
+}
+
+// tierOK: section 6 tier access - outside polity mode the slice-1
+// stored set stands; in polity mode the union over CURRENT memberships.
+func (s *sim) tierOK(c *colony, tier string) bool {
+	if !s.polityOn {
+		return c.tierAccess == nil || c.tierAccess[tier]
+	}
+	for p := range c.memberships {
+		if s.polByID[p].tierAccess[tier] {
+			return true
+		}
+	}
+	return false
+}
+
+// sharedParentage: R25 section 3.2 kinship read, body-based as R25
+// keys it by system.
+func sharedParentage(a, b *colony) bool {
+	return a.parent == b.body || b.parent == a.body ||
+		(a.parent != "" && a.parent == b.parent)
+}
+
+// registerContact initialises a relations pair at first contact
+// (R25 section 3.2: +0.8 shared parentage, +0.4 otherwise).
+func (s *sim) registerContact(a, b *colony, t float64) {
+	if a == b {
+		return
+	}
+	key := [2]int{a.idx, b.idx}
+	if key[0] > key[1] {
+		key[0], key[1] = key[1], key[0]
+	}
+	if _, ok := s.relations[key]; ok {
+		return
+	}
+	init := 0.4
+	if sharedParentage(a, b) {
+		init = 0.8
+	}
+	s.relations[key] = &relPair{a: a, b: b, value: init, last: t}
+}
+
 func (s *sim) effCost(c *colony, node string) float64 {
 	cost := s.fx.Costs[node]
 	if s.jitter {
@@ -588,7 +871,7 @@ func (s *sim) retarget(c *colony) {
 		}
 		// R27 section 6: the holder polity's tier_access bounds emergent
 		// unlocks (and transfer activation, in the latent re-check).
-		if c.tierAccess != nil && !c.tierAccess[n.Tier] {
+		if !s.tierOK(c, n.Tier) {
 			continue
 		}
 		ok := true
@@ -630,9 +913,10 @@ func (s *sim) accrualRate(c *colony) float64 {
 	if c.body == s.fx.Origin {
 		site = s.fx.Model.Accrual.Home
 	}
-	// R27 section 3.2: single-membership accrual factor = the founding
-	// polity's multiplier (1.0 outside polity mode / neutral template).
-	return s.researchRate * s.pay.Mult * site * c.accMult
+	// R27 section 3.2: accrual is membership-weighted (memMult);
+	// single-membership colonies blend to the founding polity's
+	// multiplier (1.0 outside polity mode / neutral template).
+	return s.researchRate * s.pay.Mult * site * s.memMult(c)
 }
 func (s *sim) emit(ev map[string]interface{}) { s.events = append(s.events, ev) }
 
@@ -644,7 +928,12 @@ func (s *sim) sendDiffusion(c *colony, node string, t float64) {
 	emitSend := func(tgt *colony, toSeat string) {
 		lagY := math.Abs(s.fx.lagMin(c.body)-s.fx.lagMin(tgt.body)) / (60 * 24 * s.fx.DPY)
 		s.transfers = append(s.transfers, transferT{arrive: t + lagY, from: c.body,
-			to: tgt.body, node: node, fromPolity: sp, toPolity: tgt.polity, toSeat: toSeat})
+			to: tgt.body, node: node, fromPolity: sp, toPolity: tgt.polity, toSeat: toSeat,
+			sender: c})
+		if s.polityOn {
+			// Transmission counterparts are in contact (R25 3.2).
+			s.registerContact(c, tgt, t)
+		}
 		ev := map[string]interface{}{"type": "TECH_SEND", "from": c.body, "to": tgt.body,
 			"node": node, "at": rnd(t), "arrive": rnd(t + lagY)}
 		if s.multi {
@@ -709,7 +998,15 @@ func (s *sim) sendDiffusion(c *colony, node string, t float64) {
 		emitSend(oc, "")
 	}
 }
-func (s *sim) gain(c *colony, node, cause string, t float64) {
+func (s *sim) gain(c *colony, node, cause string, t float64, sender *colony) {
+	if s.polityOn && cause == "transfer" && sender != nil {
+		// R25 section 3.1 contact pull: an activating transmission
+		// from a lower-drift colony pulls the receiver toward home.
+		if sender.drift < c.drift {
+			c.drift = math.Max(0, c.drift-contactPull)
+			c.drift = rnd(c.drift)
+		}
+	}
 	c.tech[node] = true
 	delete(c.latent, node)
 	ev := map[string]interface{}{"type": "TECH_UNLOCK", "colony": c.body, "node": node,
@@ -841,6 +1138,198 @@ func (s *sim) nextLaunch() *launchCand {
 	return best
 }
 
+// relationsTarget: R25 section 3.2 target with R27 section 3.3's two
+// changes - kinship is the MAX of the shared-parentage value and the
+// shared-membership value (+0.2 each, same drift-difference decay),
+// and the target gains the polity-affinity term +0.3 * Rbar_pol(a,b)
+// over the previous step's R_pol. The belief term is 0 here (belief
+// is NOT_RUN in this engine); competition is the launch clause only
+// (no dependency edges exist in this engine).
+func (s *sim) relationsTarget(a, b *colony) float64 {
+	comp := 0.0
+	if a.hasLastLaunch && b.hasLastLaunch && a.lastLaunchTo == b.lastLaunchTo &&
+		math.Abs(a.lastLaunchDep-b.lastLaunchDep) <= s.interval {
+		comp = 0.3
+	}
+	dd := math.Abs(a.drift - b.drift)
+	kin := 0.0
+	if dd <= 0.5 && sharedParentage(a, b) {
+		kin = 0.2
+	}
+	if dd <= 0.5 && (len(a.memberships) >= 2 || len(b.memberships) >= 2) {
+		om := 0.0
+		union := map[string]bool{}
+		for p := range a.memberships {
+			union[p] = true
+		}
+		for p := range b.memberships {
+			union[p] = true
+		}
+		ukeys := make([]string, 0, len(union))
+		for p := range union {
+			ukeys = append(ukeys, p)
+		}
+		sort.Strings(ukeys)
+		for _, p := range ukeys {
+			om += math.Min(a.memberships[p], b.memberships[p])
+		}
+		if om >= kinshipOverlap && kin < 0.2 {
+			kin = 0.2
+		}
+	}
+	aff := 0.0
+	for _, p := range sortedFloatKeys(a.memberships) {
+		for _, q := range sortedFloatKeys(b.memberships) {
+			if p == q {
+				continue
+			}
+			key := [2]string{p, q}
+			if key[0] > key[1] {
+				key[0], key[1] = key[1], key[0]
+			}
+			aff += a.memberships[p] * b.memberships[q] * s.rpol[key]
+		}
+	}
+	return clampF(0.8-1.6*dd-comp+kin+affinityCoef*aff, -1, 1)
+}
+
+// polityStep is the R27 slice 2 polity sub-step (design section 10:
+// inside R25 section 6's step 3, in the order drift accrual, colony
+// relations relaxation, polity-relations relaxation, membership
+// turnover; evaluated at each scheduler step, after expiries and
+// before accrual, with per-entity clocks).
+func (s *sim) polityStep(t float64) {
+	dtStep := t - s.lastPolityT
+	s.lastPolityT = t
+	recs := s.holderRecords()
+	// (i) drift accrual (R25 3.1): dD/dt = drift_rate * I, per-record
+	// clock; seats have I = 0 (same body as the reference seat).
+	dts := map[int]float64{}
+	for _, c := range recs {
+		if c.expired {
+			continue
+		}
+		dt := t - c.civLast
+		dts[c.idx] = dt
+		if dt > 0 {
+			if c.iso > 0 {
+				c.drift = clampF(rnd(c.drift+driftRate*c.iso*dt), 0, 1)
+			}
+			c.civLast = t
+		}
+	}
+	// (ii) colony relations relaxation (R25 3.2 linear approach,
+	// per-pair clock), reading R_pol from the previous step.
+	relKeys := make([][2]int, 0, len(s.relations))
+	for k := range s.relations {
+		relKeys = append(relKeys, k)
+	}
+	sort.Slice(relKeys, func(i, j int) bool {
+		if relKeys[i][0] != relKeys[j][0] {
+			return relKeys[i][0] < relKeys[j][0]
+		}
+		return relKeys[i][1] < relKeys[j][1]
+	})
+	for _, k := range relKeys {
+		pr := s.relations[k]
+		a, b := pr.a, pr.b
+		if a.expired || b.expired {
+			continue
+		}
+		dt := t - pr.last
+		rstar := s.relationsTarget(a, b)
+		pr.value = clampF(rnd(pr.value+
+			clampF(rstar-pr.value, -relationsRate*dt, relationsRate*dt)), -1, 1)
+		pr.last = t
+	}
+	// (iii) polity-relations relaxation (section 3.3): toward the
+	// membership-weighted mean of the freshly relaxed colony-pair
+	// relations of colonies holding p and q.
+	if dtStep > 0 {
+		rpKeys := make([][2]string, 0, len(s.rpol))
+		for k := range s.rpol {
+			rpKeys = append(rpKeys, k)
+		}
+		sort.Slice(rpKeys, func(i, j int) bool {
+			if rpKeys[i][0] != rpKeys[j][0] {
+				return rpKeys[i][0] < rpKeys[j][0]
+			}
+			return rpKeys[i][1] < rpKeys[j][1]
+		})
+		for _, k := range rpKeys {
+			num, den := 0.0, 0.0
+			for _, rk := range relKeys {
+				pr := s.relations[rk]
+				a, b := pr.a, pr.b
+				if a.expired || b.expired {
+					continue
+				}
+				w := a.memberships[k[0]]*b.memberships[k[1]] +
+					a.memberships[k[1]]*b.memberships[k[0]]
+				if w > 0 {
+					num += w * pr.value
+					den += w
+				}
+			}
+			if den > 0 {
+				target := num / den
+				cur := s.rpol[k]
+				s.rpol[k] = clampF(rnd(cur+
+					clampF(target-cur, -relationsRate*dtStep, relationsRate*dtStep)), -1, 1)
+			}
+		}
+	}
+	// (iv) membership turnover (section 3.4). Seats are exempt: a
+	// seat's membership is constitutive (it IS the polity's seat),
+	// though seats count as neighbours in other colonies' mixes.
+	adj := map[string]map[string]bool{}
+	for e := range s.routes {
+		if adj[e[0]] == nil {
+			adj[e[0]] = map[string]bool{}
+		}
+		if adj[e[1]] == nil {
+			adj[e[1]] = map[string]bool{}
+		}
+		adj[e[0]][e[1]] = true
+		adj[e[1]][e[0]] = true
+	}
+	for _, c := range recs {
+		if c.expired || c.isSeat {
+			continue
+		}
+		dt := dts[c.idx]
+		if dt <= 0 {
+			continue
+		}
+		var nbrVecs []map[string]float64
+		for _, r := range recs {
+			if r == c || r.expired {
+				continue
+			}
+			if adj[c.body][r.body] {
+				nbrVecs = append(nbrVecs, r.memberships)
+			}
+		}
+		if len(nbrVecs) == 0 {
+			continue // isolated: the founding mix is preserved exactly
+		}
+		newW, gained, lost := turnoverWeights(c.memberships, nbrVecs, dt)
+		if len(gained) > 0 || len(lost) > 0 || !weightsEqual(newW, c.memberships) {
+			for _, p := range lost {
+				s.emit(map[string]interface{}{"type": "MEMBERSHIP_LOST",
+					"colony": c.body, "polity": p, "at": rnd(t), "cause": "turnover"})
+			}
+			c.memberships = newW
+			for _, p := range gained {
+				s.emit(map[string]interface{}{"type": "MEMBERSHIP_GAINED",
+					"colony": c.body, "polity": p, "weight": rnd(newW[p]),
+					"at": rnd(t), "cause": "turnover"})
+			}
+			c.polity = primaryOf(newW)
+		}
+	}
+}
+
 func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 	s := &sim{fx: fx, in: in, colonies: map[string]*colony{}, reserved: map[string]bool{},
 		everSettled: map[string]bool{}, routes: map[[2]string]bool{}, tiers: map[string]bool{}}
@@ -947,25 +1436,36 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 	if math.IsNaN(s.end) || math.IsInf(s.end, 0) || s.end < s.start {
 		return nil, fmt.Errorf("invalid horizon")
 	}
-	// --- R27 slice 1: founding polities (design: r27 README sections 2,
-	// 3.2, 6; polities.json). OFF unless polity_mode == "on". Slice 1:
-	// founding polities seated on the fixture origin, per-polity tech
-	// state, carriage inheritance, inter-polity diffusion gate (closed
-	// suppresses sends; guarded refuses at receipt, REFUSE case 5).
-	// Single-membership only; membership dynamics, emergent polities,
-	// drift/relations laws, resources and belief are NOT_RUN in this
-	// engine. R_pol is the fixture/scenario initial matrix, static here.
+	// --- R27 slices 1-2: founding polities (design: r27 README
+	// sections 2, 3, 6; polities.json). OFF unless polity_mode == "on".
+	// Slice 1: founding polities seated on the fixture origin, per-
+	// polity tech state, carriage inheritance, inter-polity diffusion
+	// gate (closed suppresses sends; guarded refuses at receipt,
+	// REFUSE case 5). Slice 2: weighted multi-polity memberships (3.1)
+	// via foundings[] declarations, union-by-carriage composition
+	// (3.2), membership-weighted accrual and drift blends (3.2),
+	// colony relations with the shared-membership kinship /
+	// polity-affinity terms (3.3), R_pol relaxation (3.3), and
+	// contact-neighbourhood turnover (3.4). Emergent polities,
+	// resources and belief remain NOT_RUN in this engine.
 	s.polByID = map[string]*polityDef{}
 	s.seatByPolity = map[string]*colony{}
 	s.rpol = map[[2]string]float64{}
 	s.refused = map[string]bool{}
+	s.decls = map[string]*declT{}
+	s.declUsed = map[string]bool{}
+	s.relations = map[[2]int]*relPair{}
+	s.lastPolityT = s.start
 	if in.PolityMode != "" && in.PolityMode != "off" && in.PolityMode != "on" {
 		return nil, fmt.Errorf("unknown polity_mode: %s", in.PolityMode)
+	}
+	if in.PolityMode != "on" && len(in.Foundings) > 0 {
+		return nil, fmt.Errorf("foundings requires polity_mode on")
 	}
 	if in.PolityMode == "on" {
 		s.polityOn = true
 		if len(in.FoundedBy) > 0 {
-			return nil, fmt.Errorf("founded_by has no founding-declaration surface in the Sol engine; multi-membership founding is NOT_RUN in R27 slice 1")
+			return nil, fmt.Errorf("founded_by has no founding-declaration surface in the Sol engine; use foundings[] declarations (R27 slice 2)")
 		}
 		if len(in.Polities) == 0 {
 			return nil, fmt.Errorf("polity_mode on requires polities")
@@ -1010,6 +1510,15 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			pol := &polityDef{id: d.ID, unlocked: d.Tech.Unlocked,
 				tierAccess: map[string]bool{}, priority: d.Tech.Priority,
 				diffusionPolicy: d.Traits.DiffusionPolicy, driftOffset: d.DriftOffset}
+			regime := d.Traits.MembershipRegime
+			if regime == "" {
+				regime = "open"
+			}
+			cap, ok := membershipCaps[regime]
+			if !ok {
+				return nil, fmt.Errorf("polity %s bad membership_regime: %s", d.ID, regime)
+			}
+			pol.memberCap = cap
 			for _, n := range d.Tech.Unlocked {
 				if fx.Nodes[n] == nil {
 					return nil, fmt.Errorf("polity %s unlocks unknown node: %s", d.ID, n)
@@ -1063,6 +1572,82 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			}
 			s.rpol[key] = pr.R
 		}
+		// R_pol is state over every distinct declared pair (section
+		// 3.3): unlisted pairs initialise at 0.0 and can still relax.
+		{
+			ids := make([]string, 0, len(s.polByID))
+			for id := range s.polByID {
+				ids = append(ids, id)
+			}
+			sort.Strings(ids)
+			for i, p := range ids {
+				for _, q := range ids[i+1:] {
+					if _, ok := s.rpol[[2]string{p, q}]; !ok {
+						s.rpol[[2]string{p, q}] = 0.0
+					}
+				}
+			}
+		}
+		// --- R27 slice 2: founding declarations (section 3.1). A
+		// declaration binds at the destination's first successful
+		// settle; its carried set is the union over contributor seats
+		// at departure (section 3.2). The binding membership cap is
+		// the minimum over the founders' membership_regime caps
+		// (section 4); exceeding it fails validation, closed.
+		for _, fd := range in.Foundings {
+			if _, ok := fx.Bodies[fd.To]; !ok || fd.To == fx.Origin {
+				return nil, fmt.Errorf("founding declaration names unknown or origin body: %s", fd.To)
+			}
+			if _, dup := s.decls[fd.To]; dup {
+				return nil, fmt.Errorf("duplicate founding declaration: %s", fd.To)
+			}
+			if len(fd.FoundedBy) == 0 {
+				return nil, fmt.Errorf("founding declaration with no founders: %s", fd.To)
+			}
+			total := 0.0
+			minCap := 1 << 30
+			seen := map[string]bool{}
+			for _, sh := range fd.FoundedBy {
+				pol := s.polByID[sh.Polity]
+				if pol == nil {
+					return nil, fmt.Errorf("founding declaration names undeclared polity: %s", sh.Polity)
+				}
+				if seen[sh.Polity] {
+					return nil, fmt.Errorf("founding declaration lists a polity twice: %s", sh.Polity)
+				}
+				seen[sh.Polity] = true
+				if !(sh.Weight > 0) {
+					return nil, fmt.Errorf("founding share must be > 0: %s", sh.Polity)
+				}
+				if pol.memberCap < minCap {
+					minCap = pol.memberCap
+				}
+				total += sh.Weight
+			}
+			if len(fd.FoundedBy) > minCap {
+				return nil, fmt.Errorf("joint founding exceeds the binding membership cap: %s", fd.To)
+			}
+			raw := map[string]float64{}
+			for _, sh := range fd.FoundedBy {
+				raw[sh.Polity] = sh.Weight / total
+			}
+			weights := map[string]float64{}
+			for p, w := range finaliseWeights(raw) {
+				if w > 0 {
+					weights[p] = w
+				}
+			}
+			if len(weights) == 0 {
+				return nil, fmt.Errorf("founding shares normalise to nothing: %s", fd.To)
+			}
+			d := &declT{weights: weights}
+			for _, sh := range fd.FoundedBy {
+				if w, ok := weights[sh.Polity]; ok {
+					d.shares = append(d.shares, FoundingShare{Polity: sh.Polity, Weight: w})
+				}
+			}
+			s.decls[fd.To] = d
+		}
 		// Seats: one per founding polity on the origin body, replacing the
 		// legacy single Earth colony as launcher/researcher. With the
 		// neutral single-polity template the seat is mechanically
@@ -1082,6 +1667,14 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			sc.mature = fptr(s.start)
 			sc.matureEmitted = true
 			sc.tLast = s.start
+			// Slice 2: a seat's membership is constitutive - it holds
+			// its own polity at weight 1 for the whole run (turnover
+			// exempts seats) - and its drift is the polity's
+			// drift_offset on the root scale (Earth-internal
+			// isolation is 0, so it does not accrue).
+			sc.memberships = map[string]float64{pol.id: 1.0}
+			sc.drift = pol.driftOffset
+			sc.civLast = s.start
 			s.seats = append(s.seats, sc)
 			s.seatByPolity[pol.id] = sc
 		}
@@ -1246,6 +1839,23 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			if sh.priority != nil {
 				nc.priority = sh.priority
 			}
+			if s.polityOn {
+				// Slice 2 founding state, snapshotted at departure on
+				// the ship: memberships (declared shares, or the
+				// launcher's mix inherited whole), initial drift
+				// (section 3.2 blend plus the R25 3.1 transit
+				// increment), founding-leg isolation factor. Contact
+				// with the launcher is route contact (R25 3.2).
+				for p, w := range sh.memberships {
+					nc.memberships[p] = w
+				}
+				nc.polity = primaryOf(nc.memberships)
+				nc.drift = clampF(rnd(sh.d0Base+
+					driftRate*sh.iRoute*sh.travelYears), 0, 1)
+				nc.iso = sh.iRoute
+				nc.civLast = sh.arrive
+				s.registerContact(sh.launcher, nc, t)
+			}
 			s.everSettled[sh.to] = true
 			e := [2]string{sh.from, sh.to}
 			if e[0] > e[1] {
@@ -1267,6 +1877,18 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				ev["mature"] = rnd(sh.arrive + s.lag)
 			}
 			s.emit(ev)
+			if s.polityOn && sh.declared {
+				// Section 3.4: a joint founding emits
+				// MEMBERSHIP_GAINED for each member beyond the
+				// first-listed.
+				s.declUsed[sh.to] = true
+				for _, sw := range sh.declShares[1:] {
+					s.emit(map[string]interface{}{"type": "MEMBERSHIP_GAINED",
+						"colony": sh.to, "polity": sw.Polity,
+						"weight": rnd(sw.Weight), "at": rnd(sh.arrive),
+						"cause": "founding"})
+				}
+			}
 			if s.techMode != "off" {
 				var nodes []string
 				for n := range nc.tech {
@@ -1358,6 +1980,10 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			}
 			s.emit(rev)
 			rc.latent[tr.node] = true
+			if s.polityOn {
+				// The activating sender, for the contact pull at gain.
+				rc.latentSender[tr.node] = tr.sender
+			}
 		}
 		// step (1) latent activations (fixpoint within step 1)
 		for changed := true; changed; {
@@ -1386,7 +2012,7 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 					}
 					// R27 section 6: a node in a tier outside the holder
 					// polity's tier_access stays latent (cause tier).
-					if c.tierAccess != nil && !c.tierAccess[fx.Nodes[node].Tier] {
+					if !s.tierOK(c, fx.Nodes[node].Tier) {
 						continue
 					}
 					inGate := false
@@ -1396,7 +2022,9 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 						}
 					}
 					if c.mature != nil || inGate {
-						s.gain(c, node, "transfer", t)
+						sender := c.latentSender[node]
+						delete(c.latentSender, node)
+						s.gain(c, node, "transfer", t, sender)
 						changed = true
 					}
 				}
@@ -1437,6 +2065,10 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				}
 			}
 		}
+		// step (3a) polity sub-step (slice 2; design section 10)
+		if s.polityOn {
+			s.polityStep(t)
+		}
 		// step (3) accrual + emergent unlocks
 		s.advanceAccrual(t)
 		if s.techMode == "emergent" || s.techMode == "both" {
@@ -1451,7 +2083,7 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				if c.accrued >= s.effCost(c, c.target)-1e-9 {
 					node := c.target
 					c.accrued = 0
-					s.gain(c, node, "emergent", t)
+					s.gain(c, node, "emergent", t, nil)
 				}
 			}
 		}
@@ -1526,7 +2158,7 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				applied := false
 				for _, c := range targets {
 					if !c.tech[node] {
-						s.gain(c, node, "scheduled", t)
+						s.gain(c, node, "scheduled", t, nil)
 						applied = true
 					}
 				}
@@ -1585,9 +2217,56 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			// Carriage (R27 section 3.2): the ship carries the launching
 			// record's tech state at departure; the founding polity is
 			// the launcher's.
-			s.ships = append(s.ships, shipT{arrive: bl.arr, depart: bl.dep, from: c.body,
+			sh := shipT{arrive: bl.arr, depart: bl.dep, from: c.body,
 				to: bl.to, origin: c.body, tech: techCopy, settle: outcomeSettle,
-				polity: c.polity, priority: c.priority})
+				polity: c.polity, priority: c.priority}
+			if s.polityOn {
+				// Slice 2 departure snapshots: memberships, drift base
+				// and the founding leg's isolation factor, stamped at
+				// departure and fixed at arrival (section 3.2). A
+				// declared founding carries the union over contributor
+				// seats and blends their seats' drift by the declared
+				// shares; the union does not alter launch feasibility,
+				// which remains the launching record's own gates.
+				c.lastLaunchTo, c.lastLaunchDep, c.hasLastLaunch = bl.to, bl.dep, true
+				lagY := math.Abs(s.fx.lagMin(c.body)-s.fx.lagMin(bl.to)) / (60 * 24 * s.fx.DPY)
+				sh.launcher = c
+				sh.travelYears = bl.tt
+				sh.iRoute = math.Min(1, (lagY+bl.tt)/isoRefYears)
+				if d, ok := s.decls[bl.to]; ok && !s.declUsed[bl.to] {
+					union := map[string]bool{}
+					for k := range c.tech {
+						union[k] = true
+					}
+					d0 := 0.0
+					for _, p := range sortedFloatKeys(d.weights) {
+						seat := s.seatByPolity[p]
+						for n := range seat.tech {
+							union[n] = true
+						}
+						d0 += d.weights[p] * seat.drift
+					}
+					prim := primaryOf(d.weights)
+					sh.tech = union
+					sh.memberships = map[string]float64{}
+					for p, w := range d.weights {
+						sh.memberships[p] = w
+					}
+					sh.d0Base = d0
+					sh.declared = true
+					sh.declShares = d.shares
+					sh.polity = prim
+					sh.priority = s.seatByPolity[prim].priority
+				} else {
+					sh.memberships = map[string]float64{}
+					for p, w := range c.memberships {
+						sh.memberships[p] = w
+					}
+					sh.d0Base = c.drift
+					sh.declared = false
+				}
+			}
+			s.ships = append(s.ships, sh)
 			s.reserved[bl.to] = true
 		}
 		if guard == 999999 {
@@ -1611,6 +2290,26 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		}
 		return false
 	})
+	// Slice 2 output surface: memberships/drift on colony records and
+	// the relations summaries are emitted only when the membership
+	// layer is active in the run (a founding declaration exists, a
+	// colony holds two or more memberships, or a membership event
+	// fired). Inactive runs - including every slice-1 DOE cell - keep
+	// the slice-1 output schema exactly.
+	membershipsActive := false
+	if s.polityOn {
+		membershipsActive = len(s.decls) > 0
+		for _, c := range s.colonyList {
+			if len(c.memberships) >= 2 {
+				membershipsActive = true
+			}
+		}
+		for _, e := range s.events {
+			if e["type"] == "MEMBERSHIP_GAINED" || e["type"] == "MEMBERSHIP_LOST" {
+				membershipsActive = true
+			}
+		}
+	}
 	outCols := []interface{}{}
 	maturedSet := map[string]bool{}
 	for _, c := range cols {
@@ -1636,6 +2335,15 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			"origin_since": osince, "tech_unlocked": techList}
 		if s.multi {
 			entry["polity"] = c.polity
+		}
+		if membershipsActive {
+			mems := []interface{}{}
+			for _, p := range sortedFloatKeys(c.memberships) {
+				mems = append(mems, map[string]interface{}{
+					"polity": p, "weight": c.memberships[p]})
+			}
+			entry["memberships"] = mems
+			entry["drift"] = rnd(c.drift)
 		}
 		outCols = append(outCols, entry)
 		if c.body != fx.Origin && c.mature != nil && *c.mature <= s.end {
@@ -1707,6 +2415,43 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				"polity": sc.polity, "seat": fx.Origin, "tech_unlocked": techList})
 		}
 		out["polities"] = outPols
+	}
+	if membershipsActive {
+		relKeys := make([][2]int, 0, len(s.relations))
+		for k := range s.relations {
+			relKeys = append(relKeys, k)
+		}
+		sort.Slice(relKeys, func(i, j int) bool {
+			if relKeys[i][0] != relKeys[j][0] {
+				return relKeys[i][0] < relKeys[j][0]
+			}
+			return relKeys[i][1] < relKeys[j][1]
+		})
+		rels := []interface{}{}
+		for _, k := range relKeys {
+			pr := s.relations[k]
+			rels = append(rels, map[string]interface{}{
+				"a": pr.a.body, "a_polity": pr.a.polity,
+				"b": pr.b.body, "b_polity": pr.b.polity,
+				"r": rnd(pr.value)})
+		}
+		out["relations"] = rels
+		rpKeys := make([][2]string, 0, len(s.rpol))
+		for k := range s.rpol {
+			rpKeys = append(rpKeys, k)
+		}
+		sort.Slice(rpKeys, func(i, j int) bool {
+			if rpKeys[i][0] != rpKeys[j][0] {
+				return rpKeys[i][0] < rpKeys[j][0]
+			}
+			return rpKeys[i][1] < rpKeys[j][1]
+		})
+		prs := []interface{}{}
+		for _, k := range rpKeys {
+			prs = append(prs, map[string]interface{}{
+				"a": k[0], "b": k[1], "r": rnd(s.rpol[k])})
+		}
+		out["polity_relations"] = prs
 	}
 	return out, nil
 }

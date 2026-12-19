@@ -1,0 +1,956 @@
+{
+  "carried_advantage_joint_vs_solo": {
+    "2100": {
+      "meridian-compact": [
+        "aerocapture-routine",
+        "spin-gravity"
+      ],
+      "saffron-concord": [
+        "isru-propellant",
+        "orbital-refuelling"
+      ]
+    },
+    "2200": {
+      "meridian-compact": [
+        "aerocapture-routine",
+        "spin-gravity"
+      ],
+      "saffron-concord": [
+        "isru-propellant",
+        "orbital-refuelling"
+      ]
+    }
+  },
+  "cells": 7,
+  "gates": {
+    "contact_moves": "contact-2200 Mars memberships != founding mix",
+    "isolation_invariant": "joint-2200 Mars memberships == founding mix exactly; zero turnover events on Mars"
+  },
+  "not_run": [
+    "Arm B on the R18 interstellar fixture (R23/R25 lineage engine)",
+    "Arm C embargo (interstellar fixture)",
+    "Arm D emergent polity (SECEDE-founded polities)",
+    "Arm E economic traits (R25 resource laws)"
+  ],
+  "parity_executions": 14,
+  "rows": [
+    {
+      "cell": "solo-meridian-compact-2100",
+      "ledger_sha256": "f4768e807d43b149ebc35dc3eda4a02179aebdc35edc181436380ba76629f16c",
+      "mars": {
+        "arrival_tech": [
+          "closed-loop-eclss",
+          "in-space-construction",
+          "isru-propellant",
+          "orbital-refuelling",
+          "reusable-heavy-lift"
+        ],
+        "arrived": 2047.064339,
+        "drift": null,
+        "horizon_tech_count": 7,
+        "mature": 2062.064339,
+        "memberships": null,
+        "primary": null
+      },
+      "mars_turnover_events": 0,
+      "matured": 7,
+      "membership_events": {
+        "gained_founding": 0,
+        "gained_turnover": 0,
+        "lost_turnover": 0
+      },
+      "scenario": {
+        "end_year": 2100,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.0,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "tolerant"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "settled": 8
+    },
+    {
+      "cell": "solo-meridian-compact-2200",
+      "ledger_sha256": "3088f5e66a5298be170d6b97b4ffb5f6a963a2b9808703c49a606e0fb755b49d",
+      "mars": {
+        "arrival_tech": [
+          "closed-loop-eclss",
+          "in-space-construction",
+          "isru-propellant",
+          "orbital-refuelling",
+          "reusable-heavy-lift"
+        ],
+        "arrived": 2047.064339,
+        "drift": null,
+        "horizon_tech_count": 10,
+        "mature": 2062.064339,
+        "memberships": null,
+        "primary": null
+      },
+      "mars_turnover_events": 0,
+      "matured": 9,
+      "membership_events": {
+        "gained_founding": 0,
+        "gained_turnover": 0,
+        "lost_turnover": 0
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.0,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "tolerant"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "solo-saffron-concord-2100",
+      "ledger_sha256": "3d2cbc6dfb79b9eb5c0a50dfafe7b3c109bd47106a6a68f93397cd584e79ece7",
+      "mars": {
+        "arrival_tech": [
+          "aerocapture-routine",
+          "closed-loop-eclss",
+          "in-space-construction",
+          "reusable-heavy-lift",
+          "spin-gravity"
+        ],
+        "arrived": 2042.793292,
+        "drift": null,
+        "horizon_tech_count": 7,
+        "mature": 2057.793292,
+        "memberships": null,
+        "primary": null
+      },
+      "mars_turnover_events": 0,
+      "matured": 7,
+      "membership_events": {
+        "gained_founding": 0,
+        "gained_turnover": 0,
+        "lost_turnover": 0
+      },
+      "scenario": {
+        "end_year": 2100,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a distributed concord of habitats and seeders: habitat-strong, ISRU-poor, the fixture's biopunk lean. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.2,
+            "id": "saffron-concord",
+            "launch_policy": {
+              "launch_interval_years": 6,
+              "payload_preferences": [
+                "seed",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 400,
+                "life-support": 800,
+                "propellant": 250
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.8,
+              "research_priority": [
+                "isru-propellant",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "in-space-construction",
+                "spin-gravity",
+                "aerocapture-routine",
+                "closed-loop-eclss"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "commons",
+              "establishment": "secular",
+              "launch_authority": "distributed",
+              "membership_regime": "open",
+              "secession_posture": "confederal"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "solo-saffron-concord-2200",
+      "ledger_sha256": "ff7eaf7bfdfc98220a6c9180fcf48efec4a80200e3480ba2b4362510ad4979bd",
+      "mars": {
+        "arrival_tech": [
+          "aerocapture-routine",
+          "closed-loop-eclss",
+          "in-space-construction",
+          "reusable-heavy-lift",
+          "spin-gravity"
+        ],
+        "arrived": 2042.793292,
+        "drift": null,
+        "horizon_tech_count": 9,
+        "mature": 2057.793292,
+        "memberships": null,
+        "primary": null
+      },
+      "mars_turnover_events": 0,
+      "matured": 7,
+      "membership_events": {
+        "gained_founding": 0,
+        "gained_turnover": 0,
+        "lost_turnover": 0
+      },
+      "scenario": {
+        "end_year": 2200,
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a distributed concord of habitats and seeders: habitat-strong, ISRU-poor, the fixture's biopunk lean. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.2,
+            "id": "saffron-concord",
+            "launch_policy": {
+              "launch_interval_years": 6,
+              "payload_preferences": [
+                "seed",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 400,
+                "life-support": 800,
+                "propellant": 250
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.8,
+              "research_priority": [
+                "isru-propellant",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "in-space-construction",
+                "spin-gravity",
+                "aerocapture-routine",
+                "closed-loop-eclss"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "commons",
+              "establishment": "secular",
+              "launch_authority": "distributed",
+              "membership_regime": "open",
+              "secession_posture": "confederal"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "joint-2100",
+      "ledger_sha256": "27a39a65765fb8be1d2ed47ee68025ed0f7ebce1bec9fae5fa578e2385dfc8ac",
+      "mars": {
+        "arrival_tech": [
+          "aerocapture-routine",
+          "closed-loop-eclss",
+          "in-space-construction",
+          "isru-propellant",
+          "orbital-refuelling",
+          "reusable-heavy-lift",
+          "spin-gravity"
+        ],
+        "arrived": 2038.522245,
+        "drift": 0.106653,
+        "horizon_tech_count": 7,
+        "mature": 2053.522245,
+        "memberships": {
+          "meridian-compact": 0.5,
+          "saffron-concord": 0.5
+        },
+        "primary": "meridian-compact"
+      },
+      "mars_turnover_events": 0,
+      "matured": 7,
+      "membership_events": {
+        "gained_founding": 1,
+        "gained_turnover": 6,
+        "lost_turnover": 0
+      },
+      "scenario": {
+        "end_year": 2100,
+        "foundings": [
+          {
+            "founded_by": [
+              {
+                "polity": "meridian-compact",
+                "weight": 0.5
+              },
+              {
+                "polity": "saffron-concord",
+                "weight": 0.5
+              }
+            ],
+            "to": "mars"
+          }
+        ],
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.0,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "tolerant"
+            }
+          },
+          {
+            "archetype_note": "ARCHETYPE \u2014 a distributed concord of habitats and seeders: habitat-strong, ISRU-poor, the fixture's biopunk lean. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.2,
+            "id": "saffron-concord",
+            "launch_policy": {
+              "launch_interval_years": 6,
+              "payload_preferences": [
+                "seed",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 400,
+                "life-support": 800,
+                "propellant": 250
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.8,
+              "research_priority": [
+                "isru-propellant",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "in-space-construction",
+                "spin-gravity",
+                "aerocapture-routine",
+                "closed-loop-eclss"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "commons",
+              "establishment": "secular",
+              "launch_authority": "distributed",
+              "membership_regime": "open",
+              "secession_posture": "confederal"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "joint-2200",
+      "ledger_sha256": "947c721d8496a5b29f2071e49a239c14800a39a0cc9bb166ae5f3fd05affc29f",
+      "mars": {
+        "arrival_tech": [
+          "aerocapture-routine",
+          "closed-loop-eclss",
+          "in-space-construction",
+          "isru-propellant",
+          "orbital-refuelling",
+          "reusable-heavy-lift",
+          "spin-gravity"
+        ],
+        "arrived": 2038.522245,
+        "drift": 0.11662,
+        "horizon_tech_count": 10,
+        "mature": 2053.522245,
+        "memberships": {
+          "meridian-compact": 0.5,
+          "saffron-concord": 0.5
+        },
+        "primary": "meridian-compact"
+      },
+      "mars_turnover_events": 0,
+      "matured": 9,
+      "membership_events": {
+        "gained_founding": 1,
+        "gained_turnover": 7,
+        "lost_turnover": 0
+      },
+      "scenario": {
+        "end_year": 2200,
+        "foundings": [
+          {
+            "founded_by": [
+              {
+                "polity": "meridian-compact",
+                "weight": 0.5
+              },
+              {
+                "polity": "saffron-concord",
+                "weight": 0.5
+              }
+            ],
+            "to": "mars"
+          }
+        ],
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.0,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "tolerant"
+            }
+          },
+          {
+            "archetype_note": "ARCHETYPE \u2014 a distributed concord of habitats and seeders: habitat-strong, ISRU-poor, the fixture's biopunk lean. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.2,
+            "id": "saffron-concord",
+            "launch_policy": {
+              "launch_interval_years": 6,
+              "payload_preferences": [
+                "seed",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 400,
+                "life-support": 800,
+                "propellant": 250
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.8,
+              "research_priority": [
+                "isru-propellant",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "in-space-construction",
+                "spin-gravity",
+                "aerocapture-routine",
+                "closed-loop-eclss"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "commons",
+              "establishment": "secular",
+              "launch_authority": "distributed",
+              "membership_regime": "open",
+              "secession_posture": "confederal"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "settled": 9
+    },
+    {
+      "cell": "contact-2200",
+      "ledger_sha256": "0cb21bbc841eb24dca664f266ad41d13a74d7037d544c9864ac9452aea574a84",
+      "mars": {
+        "arrival_tech": [
+          "aerocapture-routine",
+          "closed-loop-eclss",
+          "in-space-construction",
+          "isru-propellant",
+          "orbital-refuelling",
+          "radiation-shielding-scale",
+          "reusable-heavy-lift",
+          "spin-gravity"
+        ],
+        "arrived": 2025.709103,
+        "drift": 0.11844,
+        "horizon_tech_count": 10,
+        "mature": 2040.709103,
+        "memberships": {
+          "helios-directorate": 0.249983,
+          "kestrel-autarky": 0.249983,
+          "meridian-compact": 0.250017,
+          "saffron-concord": 0.250017
+        },
+        "primary": "meridian-compact"
+      },
+      "mars_turnover_events": 2,
+      "matured": 9,
+      "membership_events": {
+        "gained_founding": 1,
+        "gained_turnover": 26,
+        "lost_turnover": 0
+      },
+      "scenario": {
+        "end_year": 2200,
+        "foundings": [
+          {
+            "founded_by": [
+              {
+                "polity": "meridian-compact",
+                "weight": 0.5
+              },
+              {
+                "polity": "saffron-concord",
+                "weight": 0.5
+              }
+            ],
+            "to": "mars"
+          }
+        ],
+        "payload_profile": "generation",
+        "polities": [
+          {
+            "archetype_note": "ARCHETYPE \u2014 a federal compact of spacefaring members: settlement-strong, propulsion-poor. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.0,
+            "id": "meridian-compact",
+            "launch_policy": {
+              "launch_interval_years": 5,
+              "payload_preferences": [
+                "generation",
+                "sleeper"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 600,
+                "life-support": 1000,
+                "propellant": 400
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.0,
+              "research_priority": [
+                "spin-gravity",
+                "fusion-propulsion"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "isru-propellant",
+                "closed-loop-eclss",
+                "in-space-construction"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "market",
+              "establishment": "plural",
+              "launch_authority": "federal",
+              "membership_regime": "dual",
+              "secession_posture": "tolerant"
+            }
+          },
+          {
+            "archetype_note": "ARCHETYPE \u2014 a centralized directorate that bought propulsion first: it can fly anywhere in the fixture and cannot yet live there. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": "belief:helios-creed"
+            },
+            "drift_offset": 0.3,
+            "id": "helios-directorate",
+            "launch_policy": {
+              "launch_interval_years": 4,
+              "payload_preferences": [
+                "robotic",
+                "cyborg"
+              ],
+              "topology_preference": "central"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 900,
+                "life-support": 1000,
+                "propellant": 700
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 1.25,
+              "research_priority": [
+                "closed-loop-eclss",
+                "isru-propellant"
+              ],
+              "tier_access": [
+                "T1",
+                "T2"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "orbital-refuelling",
+                "nuclear-thermal-flight",
+                "fission-power-scale",
+                "fusion-propulsion",
+                "radiation-shielding-scale"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "guarded",
+              "economic_posture": "planned",
+              "establishment": "established",
+              "launch_authority": "centralized",
+              "membership_regime": "dual",
+              "secession_posture": "suppressive"
+            }
+          },
+          {
+            "archetype_note": "ARCHETYPE \u2014 a distributed concord of habitats and seeders: habitat-strong, ISRU-poor, the fixture's biopunk lean. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": null
+            },
+            "drift_offset": 0.2,
+            "id": "saffron-concord",
+            "launch_policy": {
+              "launch_interval_years": 6,
+              "payload_preferences": [
+                "seed",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 400,
+                "life-support": 800,
+                "propellant": 250
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.8,
+              "research_priority": [
+                "isru-propellant",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2",
+                "T3"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "in-space-construction",
+                "spin-gravity",
+                "aerocapture-routine",
+                "closed-loop-eclss"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "open",
+              "economic_posture": "commons",
+              "establishment": "secular",
+              "launch_authority": "distributed",
+              "membership_regime": "open",
+              "secession_posture": "confederal"
+            }
+          },
+          {
+            "archetype_note": "ARCHETYPE \u2014 a small self-reliance autarky: shielded and independent, thin everywhere else, closed to diffusion by doctrine. Defined by its traits and tech state, not by any real-world counterpart.",
+            "belief": {
+              "official_package": "belief:kestrel-covenant"
+            },
+            "drift_offset": 0.45,
+            "id": "kestrel-autarky",
+            "launch_policy": {
+              "launch_interval_years": 8,
+              "payload_preferences": [
+                "sleeper",
+                "generation"
+              ],
+              "topology_preference": "branching"
+            },
+            "resources": {
+              "initial_stocks": {
+                "industry": 300,
+                "life-support": 600,
+                "propellant": 200
+              }
+            },
+            "seat": "earth",
+            "tech": {
+              "accrual_rate_multiplier": 0.7,
+              "research_priority": [
+                "closed-loop-eclss",
+                "orbital-refuelling"
+              ],
+              "tier_access": [
+                "T1",
+                "T2"
+              ],
+              "unlocked": [
+                "reusable-heavy-lift",
+                "radiation-shielding-scale"
+              ]
+            },
+            "traits": {
+              "diffusion_policy": "closed",
+              "economic_posture": "autarkic",
+              "establishment": "established",
+              "launch_authority": "distributed",
+              "membership_regime": "exclusive",
+              "secession_posture": "suppressive"
+            }
+          }
+        ],
+        "polity_mode": "on",
+        "tech_mode": "emergent"
+      },
+      "settled": 9
+    }
+  ],
+  "schema": "public.world-systems.r27-doe-slice2.v1",
+  "status": "R27_SLICE2_DOE_PASS"
+}

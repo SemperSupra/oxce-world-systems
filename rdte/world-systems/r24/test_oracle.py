@@ -124,6 +124,12 @@ def test_polity_closed_blocks_outgoing_seat_transfer():
 def test_polity_guarded_refusal_is_export_control():
     a = _pol("pol-a", ["isru-propellant"], policy="guarded")
     b = _pol("pol-b", ["orbital-refuelling"], policy="open")
+    # Slice 2 note: R_pol now relaxes toward colony-pair relations
+    # (design 3.3), so a bare hostile initial thaws in contact. This
+    # test pins the sustained-hostility regime - pol-b's seat sits at
+    # drift offset 1.0, the pair's relations target is -0.8, and the
+    # embargo holds at receipt.
+    b["drift_offset"] = 1.0
     r = compute({"end_year": 2060, "tech_tiers_enabled": ["T1", "T2"],
                  "propulsion": "chem", "polity_mode": "on",
                  "polities": [a, b],
@@ -132,8 +138,13 @@ def test_polity_guarded_refusal_is_export_control():
     assert any(e["reason"] == "export-control" and e["from_polity"] == "pol-a"
                and e["to_polity"] == "pol-b" for e in ref)
     assert "isru-propellant" not in _seat(r, "pol-b")["tech_unlocked"]
+    # The seat-to-seat receipt is refused while R_pol <= -0.25. (Slice 2:
+    # later receipts to pol-b COLONIES can pass once frontier relations
+    # pull R_pol above the threshold - the embargo thaws endogenously;
+    # see r27 RESULTS.md slice 2.)
     assert not any(e["type"] == "TECH_RECEIVE" and e["node"] == "isru-propellant"
-                   and e.get("to_polity") == "pol-b" for e in r["events"])
+                   and e["to"] == "earth" and e.get("to_polity") == "pol-b"
+                   for e in r["events"])
 
 def test_polity_tier_access_holds_transfer_latent():
     a = _pol("pol-a", [], tiers=("T1",))
@@ -160,6 +171,130 @@ def test_polity_validation_fails_closed():
         except ValueError:
             continue
         raise AssertionError("invalid polity scenario accepted: %s" % sc)
+
+# --- R27 slice 2: overlapping memberships + weight dynamics ---
+
+from oracle import turnover_weights
+
+def test_turnover_isolation_preserves_mix_exactly():
+    # Gate (c), law level: an isolated colony's neighbourhood is itself,
+    # so the founding mix is preserved exactly, for any dt - and the
+    # pure law with no neighbours at all is the identity by construction.
+    own = {"pol-a": 0.5, "pol-b": 0.5}
+    for dt in (0.0, 1.0, 37.5, 1000.0):
+        new, gained, lost = turnover_weights(own, [], dt)
+        assert new == own and gained == [] and lost == []
+        new, gained, lost = turnover_weights(own, [dict(own)], dt)
+        assert new == own and gained == [] and lost == []
+    own = {"pol-a": 0.25, "pol-b": 0.75}
+    new, gained, lost = turnover_weights(own, [dict(own)], 500.0)
+    assert new == own and gained == [] and lost == []
+
+def test_turnover_gain_and_floor_drop():
+    # Contact with a pure neighbour blends; a full approach gains it.
+    new, gained, lost = turnover_weights({"pol-a": 1.0}, [{"pol-b": 1.0}], 1000.0)
+    assert new == {"pol-a": 0.5, "pol-b": 0.5} and gained == ["pol-b"] and lost == []
+    # A small share pulled below the floor is dropped (cause turnover).
+    new, gained, lost = turnover_weights(
+        {"pol-a": 0.9, "pol-b": 0.1}, [{"pol-a": 1.0}, {"pol-a": 1.0}], 1000.0)
+    assert new == {"pol-a": 1.0} and gained == [] and lost == ["pol-b"]
+    # Movement is rate-limited: 1 year of contact moves at most 0.01.
+    new, gained, lost = turnover_weights({"pol-a": 1.0}, [{"pol-b": 1.0}], 1.0)
+    assert new == {"pol-a": 0.99, "pol-b": 0.01} or new == {"pol-a": 1.0}
+    # (pol-b enters at 0.01 < floor on the moved weights only if the
+    # floor keeps it out; the assertion that matters is the rate cap:)
+    assert abs(new["pol-a"] - 1.0) <= 0.01 + 1e-9
+
+def _fixture_polities():
+    pol = json.load(open(HERE.parent / "r27" / "polities.json"))
+    return {p["id"]: p for p in pol["founding_fixture"]["polities"]}
+
+def test_joint_founding_memberships_and_union_carriage():
+    fix = _fixture_polities()
+    sc = {"end_year": 2200, "polity_mode": "on",
+          "polities": [fix["meridian-compact"], fix["saffron-concord"]],
+          "foundings": [{"to": "mars", "founded_by": [
+              {"polity": "meridian-compact", "weight": 0.5},
+              {"polity": "saffron-concord", "weight": 0.5}]}]}
+    r = compute(sc, fx)
+    mars = next(c for c in r["colonies"] if c["id"] == "mars")
+    # Memberships at horizon are the founding mix EXACTLY: the two seats
+    # are the colony's Earth contact and their pure vectors average back
+    # to the founding shares (the symmetric-neighbourhood case of the
+    # isolation invariant, exercised end-to-end).
+    assert mars["memberships"] == [
+        {"polity": "meridian-compact", "weight": 0.5},
+        {"polity": "saffron-concord", "weight": 0.5}], mars["memberships"]
+    # No turnover event touches mars; the only membership event is the
+    # founding GAINED for the second-listed member.
+    mev = [e for e in r["events"]
+           if e["type"].startswith("MEMBERSHIP") and e["colony"] == "mars"]
+    assert mev == [{"type": "MEMBERSHIP_GAINED", "colony": "mars",
+                    "polity": "saffron-concord", "weight": 0.5,
+                    "at": mars["arrived"], "cause": "founding"}], mev
+    # Union by carriage: the founding's arrival tech holds nodes unique
+    # to each contributor (saffron's spin-gravity, meridian's isru).
+    arr_tech = {e["node"] for e in r["events"]
+                if e["type"] == "TECH_UNLOCK" and e["cause"] == "inheritance"
+                and e["colony"] == "mars"}
+    assert {"spin-gravity", "aerocapture-routine", "isru-propellant",
+            "orbital-refuelling", "closed-loop-eclss"} <= arr_tech
+
+def test_contact_moves_memberships():
+    fix = _fixture_polities()
+    sc = {"end_year": 2200, "polity_mode": "on",
+          "polities": [fix[p] for p in ("meridian-compact",
+                                        "helios-directorate",
+                                        "saffron-concord",
+                                        "kestrel-autarky")],
+          "foundings": [{"to": "mars", "founded_by": [
+              {"polity": "meridian-compact", "weight": 0.5},
+              {"polity": "saffron-concord", "weight": 0.5}]}]}
+    r = compute(sc, fx)
+    mars = next(c for c in r["colonies"] if c["id"] == "mars")
+    mix = {m["polity"]: m["weight"] for m in mars["memberships"]}
+    # Four seats on Earth make the contact mix four-way: the founding
+    # shares do NOT survive contact.
+    assert mix != {"meridian-compact": 0.5, "saffron-concord": 0.5}
+    assert any(e["type"] == "MEMBERSHIP_GAINED" and e["cause"] == "turnover"
+               for e in r["events"])
+
+def test_foundings_validation_fails_closed():
+    fix = _fixture_polities()
+    base = {"end_year": 2100, "polity_mode": "on",
+            "polities": [fix["meridian-compact"], fix["saffron-concord"],
+                         fix["kestrel-autarky"]]}
+    bad = [
+        # kestrel is exclusive (cap 1): a 3-founder declaration exceeds
+        # the binding minimum cap.
+        {"foundings": [{"to": "mars", "founded_by": [
+            {"polity": "meridian-compact", "weight": 0.4},
+            {"polity": "saffron-concord", "weight": 0.3},
+            {"polity": "kestrel-autarky", "weight": 0.3}]}]},
+        {"foundings": [{"to": "mars", "founded_by": [
+            {"polity": "no-such-polity", "weight": 1.0}]}]},
+        {"foundings": [{"to": "mars", "founded_by": [
+            {"polity": "meridian-compact", "weight": 0.5},
+            {"polity": "saffron-concord", "weight": 0.5}]},
+                       {"to": "mars", "founded_by": [
+            {"polity": "meridian-compact", "weight": 1.0}]}]},
+        {"foundings": [{"to": "earth", "founded_by": [
+            {"polity": "meridian-compact", "weight": 1.0}]}]},
+    ]
+    for extra in bad:
+        try:
+            compute({**base, **extra}, fx)
+        except ValueError:
+            continue
+        raise AssertionError("invalid foundings accepted: %s" % extra)
+    # foundings without polity_mode is rejected, not ignored.
+    try:
+        compute({"end_year": 2100, "foundings": [{"to": "mars", "founded_by": [
+            {"polity": "meridian-compact", "weight": 1.0}]}]}, fx)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("foundings accepted without polity_mode")
 
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
