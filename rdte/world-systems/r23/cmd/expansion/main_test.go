@@ -703,3 +703,73 @@ func TestGeneFounderSamplingStoredCarriageAndSynthesisGate(t *testing.T) {
 		t.Fatal("gene_packages accepted in legacy mode")
 	}
 }
+
+func TestDesignLethalAlleleStallRescueAndGates(t *testing.T) {
+	g := loadGeom(t)
+	profs := loadProfiles(t)
+	pkgs := []DesignPkg{
+		{ID: "design:core-fab@v1", RequiresFab: "F2", ReplicationCritical: true},
+	}
+	zero := 0.0
+	// Missing critical package with carriage-only: robotic colony stalls (matured == 0).
+	st := techInput(g)
+	st.Payload = "robotic"
+	st.SpreadMode = "two-carrier"
+	st.CarrierMode = "carriage-only"
+	st.DesignPackages = pkgs
+	st.DesignCarryP = &zero
+	st.End = 2470
+	rSt, err := simulate(st, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rSt.(Result).Matured != 0 {
+		t.Fatalf("stalled robotic colonies matured = %d, want 0", rSt.(Result).Matured)
+	}
+
+	// Rescue via transmission (carrier_mode=both): colonies mature after rescue.
+	rs := st
+	rs.CarrierMode = "both"
+	rRs, err := simulate(rs, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rRs.(Result).Matured == 0 {
+		t.Fatal("expected rescued robotic colonies to mature")
+	}
+
+	// High radiation_index triggers held-corrupt; F0 fab triggers held-no-fabricator.
+	co := rs
+	co.ColonyFabClass = map[string]string{"A": "F0"}
+	rCo, err := simulate(co, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	coRad := rs
+	coRad.RadiationIndex = map[string]float64{"A": 20.0}
+	rCoRad, err := simulate(coRad, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawCorrupt, sawNoFab bool
+	for _, ev := range rCoRad.(Result).Events {
+		if ev.Type == "DESIGN_RECEIVE" && ev.Outcome == "held-corrupt" {
+			sawCorrupt = true
+		}
+	}
+	for _, ev := range rCo.(Result).Events {
+		if ev.Type == "DESIGN_RECEIVE" && ev.Outcome == "held-no-fabricator" {
+			sawNoFab = true
+		}
+	}
+	if !sawCorrupt || !sawNoFab {
+		t.Fatalf("expected held-corrupt (%v) and held-no-fabricator (%v)", sawCorrupt, sawNoFab)
+	}
+
+	// Fail-closed in legacy mode.
+	bad := techInput(g)
+	bad.DesignPackages = pkgs
+	if _, err := simulate(bad, profs); err == nil {
+		t.Fatal("design_packages accepted in legacy mode")
+	}
+}

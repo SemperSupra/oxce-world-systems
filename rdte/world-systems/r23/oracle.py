@@ -54,6 +54,23 @@ GENE_FOUNDER_CARRY_P = {
     "cyborg": 0.9,
     "seed": 0.5,
 }
+FAB_CLASS_RANK = {"F0": 0, "F1": 1, "F2": 2, "F3": 3}
+FAB_DEFECT_RATE = {"F0": 0.0, "F1": 0.05, "F2": 0.02, "F3": 0.005}
+
+def design_draw_u(seed, frm, to, pkg, depart):
+    key = f"design|{frm}|{to}|{pkg}|{depart:.6f}".encode("utf-8")
+    z = splitmix64((seed & MASK) ^ fnv1a64(key))
+    return (z >> 11) * (2.0 ** -53)
+
+def corrupt_draw_u(seed, frm, to, pkg, arrive):
+    key = f"corrupt|{frm}|{to}|{pkg}|{arrive:.6f}".encode("utf-8")
+    z = splitmix64((seed & MASK) ^ fnv1a64(key))
+    return (z >> 11) * (2.0 ** -53)
+
+def fab_draw_u(seed, colony, pkg, at):
+    key = f"fab|{colony}|{pkg}|{at:.6f}".encode("utf-8")
+    z = splitmix64((seed & MASK) ^ fnv1a64(key))
+    return (z >> 11) * (2.0 ** -53)
 
 def travel_time(d, prof, eff_cruise, speed_c):
     pid = prof["id"]
@@ -216,6 +233,42 @@ def compute(inp, profs):
             raise ValueError("invalid or duplicate gene package: " + str(gp))
         gene_seen.add(gp)
     genes_active = two_carrier and bool(gene_packages)
+    design_packages_in = list(inp.get("design_packages") or [])
+    design_carry_override = inp.get("design_founder_carry_p")
+    rad_index = {k: float(v) for k, v in (inp.get("radiation_index") or {}).items()}
+    col_fab_class = dict(inp.get("colony_fab_class") or {})
+    if not two_carrier and (design_packages_in or design_carry_override is not None or rad_index or col_fab_class):
+        raise ValueError("design_packages, design_founder_carry_p, radiation_index, and colony_fab_class require spread_mode two-carrier")
+    if design_carry_override is not None:
+        design_carry_override = float(design_carry_override)
+        if not math.isfinite(design_carry_override) or not (0.0 <= design_carry_override <= 1.0):
+            raise ValueError("design_founder_carry_p outside [0,1]")
+    for s, ri in rad_index.items():
+        if not math.isfinite(ri) or ri < 0:
+            raise ValueError(f"radiation_index[{s}] must be >= 0")
+    for s, fc in col_fab_class.items():
+        if fc not in FAB_CLASS_RANK:
+            raise ValueError(f"colony_fab_class[{s}] invalid: {fc}")
+    design_by_id = {}
+    design_packages = []
+    for dp in design_packages_in:
+        did = dp.get("id", "")
+        if not did:
+            raise ValueError("design package id required")
+        if did in design_by_id:
+            raise ValueError("duplicate design package: " + did)
+        req_fab = dp.get("requires_fab") or "F1"
+        if req_fab not in FAB_CLASS_RANK:
+            raise ValueError(f"design package {did} bad requires_fab: {req_fab}")
+        lag_v = dp.get("fab_lag_years")
+        if lag_v is not None and (not math.isfinite(float(lag_v)) or float(lag_v) < 0):
+            raise ValueError(f"design package {did} bad fab_lag_years")
+        norm_dp = {"id": did, "requires_fab": req_fab,
+                   "replication_critical": bool(dp.get("replication_critical")),
+                   "fab_lag_years": (float(lag_v) if lag_v is not None else 1.0)}
+        design_by_id[did] = norm_dp
+        design_packages.append(norm_dp)
+    designs_active = two_carrier and bool(design_packages)
     # ---- meme layer (README section 3.6 + ship-borne carriage) ----
     meme_payload = pay.get("ledger_variant") == "meme"
     meme_package = inp.get("meme_package")
@@ -356,6 +409,10 @@ def compute(inp, profs):
                       latent_waive_mat=set(), latent_cause={},
                       genes=set(gene_packages) if genes_active else set(),
                       held_genes=set(), stored_genes=set(),
+                      designs={dp["id"] for dp in design_packages} if designs_active else set(),
+                      held_designs=set(),
+                      fab_class=col_fab_class.get(origin, "F3"),
+                      design_stalled=False,
                       accrued=0.0, accr_last=None,
                       meme=({"package": meme_package, "variant": root_variant, "issuer": origin}
                             if meme_in_play else None),
@@ -378,6 +435,34 @@ def compute(inp, profs):
         return (node == "longevity" and "mind-uploading" in col["tech"]) or \
                (node == "mind-uploading" and "longevity" in col["tech"])
     gene_signals = []
+    design_signals = []
+    design_insts = []
+    def send_design(col, pkg, t):
+        if not designs_active or carrier_mode == "carriage-only":
+            return
+        for nb in sorted(adjacency.get(col["sys"], ())):
+            tgt = alive.get(nb)
+            if tgt is None or pkg in tgt["designs"]:
+                continue
+            events.append({"type": "DESIGN_SEND", "from": col["sys"], "to": nb, "package": pkg, "depart": t})
+            design_signals.append({"from": col["sys"], "to": nb, "pkg": pkg, "arrive": rnd(t + sep(col["sys"], nb))})
+    def integrate_design(col, pkg, cause, t):
+        if pkg in col["designs"]:
+            return
+        col["designs"].add(pkg)
+        col["held_designs"].discard(pkg)
+        def_rate = FAB_DEFECT_RATE[col["fab_class"]]
+        defective = def_rate > 0 and fab_draw_u(int(inp["scenario_seed"]), col["sys"], pkg, t) < def_rate
+        ev = {"type": "DESIGN_INTEGRATE", "colony": col["sys"], "package": pkg, "at": t, "cause": cause}
+        if defective:
+            ev["defective"] = True
+        events.append(ev)
+        if col["design_stalled"]:
+            if all(dp["id"] in col["designs"] for dp in design_packages if dp["replication_critical"]):
+                col["design_stalled"] = False
+                col["mature"] = rnd(t + f["maturation_years"])
+                col["next"] = col["mature"]
+        send_design(col, pkg, t)
     def send_gene(col, pkg, t):
         if not genes_active or carrier_mode == "carriage-only":
             return
@@ -446,7 +531,7 @@ def compute(inp, profs):
             return None  # section 3.6: there is no ship
         options = []
         for c in colonies:
-            if c["expired"]:
+            if c["expired"] or c["design_stalled"]:
                 continue
             if not inp["branching"] and c["sys"] != origin:
                 continue
@@ -554,13 +639,41 @@ def compute(inp, profs):
             events.append(ev)
             gen = 1 if (dst not in ever_settled and dst != origin) else last_gen.get(dst, 0) + 1
             last_gen[dst] = gen
+            def_fab = col_fab_class.get(dst, "F2" if pay["id"] == "robotic" else "F1")
             nc = dict(sys=dst, parent=src, arrived=arr, mature=mat, next=mat, gen=gen, expired=False,
                       tech=(set(srccol["tech"]) if (tech_on and (not two_carrier or carrier_mode != "transmission-only")) else set()),
                       latent=set(), latent_waive_mat=set(), latent_cause={},
                       genes=set(), held_genes=set(), stored_genes=set(),
+                      designs=set(), held_designs=set(), fab_class=def_fab, design_stalled=False,
                       accrued=0.0, accr_last=None,
                       meme=dict(carried) if carried is not None else None,
                       meme_next=mat if carried is not None else 0.0)
+            carried_designs = []
+            if designs_active and carrier_mode != "transmission-only" and srccol["designs"]:
+                pool = sorted(srccol["designs"])
+                crit_missing = []
+                for d in pool:
+                    dp = design_by_id[d]
+                    p = design_carry_override if design_carry_override is not None else (0.95 if dp["replication_critical"] else 0.7)
+                    if p >= 1.0 or (p > 0.0 and design_draw_u(int(inp["scenario_seed"]), src, dst, d, dep) < p):
+                        carried_designs.append(d)
+                    elif dp["replication_critical"]:
+                        crit_missing.append(d)
+                ev = {"type": "DESIGN_CARRY", "from": src, "to": dst, "depart": dep, "arrive": arr,
+                      "via": "founding", "packages_carried": len(carried_designs), "packages_total": len(pool)}
+                if crit_missing:
+                    ev["critical_missing"] = crit_missing
+                events.append(ev)
+                if pay["id"] == "robotic" and crit_missing:
+                    nc["design_stalled"] = True
+                for d in carried_designs:
+                    nc["designs"].add(d)
+                    def_rate = FAB_DEFECT_RATE[nc["fab_class"]]
+                    defective = def_rate > 0 and fab_draw_u(int(inp["scenario_seed"]), dst, d, arr) < def_rate
+                    iev = {"type": "DESIGN_INTEGRATE", "colony": dst, "package": d, "at": arr, "cause": "carriage"}
+                    if defective:
+                        iev["defective"] = True
+                    events.append(iev)
             carried_genes = []
             if genes_active and carrier_mode != "transmission-only" and srccol["genes"]:
                 p = gene_carry_override if gene_carry_override is not None else GENE_FOUNDER_CARRY_P.get(pay["id"], 0.0)
@@ -590,6 +703,13 @@ def compute(inp, profs):
             if not (pay["id"] == "seed" and mat > arr):
                 for g in carried_genes:
                     send_gene(nc, g, arr)
+            for d in carried_designs:
+                send_design(nc, d, arr)
+            if designs_active and carrier_mode != "carriage-only" and srccol["designs"]:
+                for d in sorted(srccol["designs"]):
+                    if d not in nc["designs"]:
+                        events.append({"type": "DESIGN_SEND", "from": src, "to": dst, "package": d, "depart": arr})
+                        design_signals.append({"from": src, "to": dst, "pkg": d, "arrive": rnd(arr + sep(src, dst))})
             if genes_active and carrier_mode != "carriage-only" and srccol["genes"]:
                 for g in sorted(srccol["genes"]):
                     if g not in nc["genes"] and g not in nc["stored_genes"]:
@@ -696,6 +816,10 @@ def compute(inp, profs):
             t = min(t, sg["arrive"])
         for gs in gene_signals:
             t = min(t, gs["arrive"])
+        for ds in design_signals:
+            t = min(t, ds["arrive"])
+        for di in design_insts:
+            t = min(t, di["at"])
         if genes_active:
             for c in colonies:
                 if not c["expired"] and c["stored_genes"] and now < c["mature"] <= end and c["mature"] < t:
@@ -736,6 +860,9 @@ def compute(inp, profs):
         for gs in gene_signals:
             if gs["arrive"] <= t:
                 arrs.append((gs["from"], gs["to"], gs["pkg"], 4, "gene", gs))
+        for ds in design_signals:
+            if ds["arrive"] <= t:
+                arrs.append((ds["from"], ds["to"], ds["pkg"], 5, "design", ds))
         arrs.sort(key=lambda a: (a[0], a[1], a[2], a[3]))
         for frm, to, node, rank, kind, obj in arrs:
             if kind == "ship":
@@ -768,6 +895,30 @@ def compute(inp, profs):
                                    "package": node, "arrive": t, "outcome": "held-no-synthesis"})
                     if node not in tgt["genes"]:
                         tgt["held_genes"].add(node)
+            elif kind == "design":
+                design_signals.remove(obj)
+                tgt = alive.get(to)
+                if tgt is None:
+                    continue
+                p_corrupt = min(1.0, 0.05 * rad_index.get(to, 0.0))
+                if p_corrupt > 0.0 and corrupt_draw_u(int(inp["scenario_seed"]), frm, to, node, t) < p_corrupt:
+                    events.append({"type": "DESIGN_RECEIVE", "from": frm, "to": to,
+                                   "package": node, "arrive": t, "outcome": "held-corrupt"})
+                    continue
+                dp = design_by_id[node]
+                if FAB_CLASS_RANK[tgt["fab_class"]] < FAB_CLASS_RANK[dp["requires_fab"]]:
+                    events.append({"type": "DESIGN_RECEIVE", "from": frm, "to": to,
+                                   "package": node, "arrive": t, "outcome": "held-no-fabricator"})
+                    if node not in tgt["designs"]:
+                        tgt["held_designs"].add(node)
+                    continue
+                events.append({"type": "DESIGN_RECEIVE", "from": frm, "to": to,
+                               "package": node, "arrive": t, "outcome": "integrated"})
+                lag_v = dp["fab_lag_years"]
+                if lag_v == 0.0:
+                    integrate_design(tgt, node, "transmission", t)
+                else:
+                    design_insts.append({"colony": to, "pkg": node, "at": rnd(t + lag_v), "cause": "transmission"})
             else:
                 transfers.remove(obj)
                 tgt = alive.get(to)
@@ -785,6 +936,13 @@ def compute(inp, profs):
                     elif node not in tgt["latent_cause"]:
                         tgt["latent_cause"][node] = "transfer"
         # (1b) latent re-check + stored/held genes
+        if designs_active and design_insts:
+            due = sorted([di for di in design_insts if di["at"] <= t], key=lambda x: (x["colony"], x["pkg"]))
+            design_insts[:] = [di for di in design_insts if di["at"] > t]
+            for di in due:
+                c = alive.get(di["colony"])
+                if c is not None and not c["expired"]:
+                    integrate_design(c, di["pkg"], di["cause"], t)
         if genes_active:
             for c in colony_order():
                 if not c["expired"] and t >= c["mature"] and c["stored_genes"]:
@@ -849,6 +1007,8 @@ def compute(inp, profs):
                     c["genes"] = set()
                     c["held_genes"] = set()
                     c["stored_genes"] = set()
+                    c["designs"] = set()
+                    c["held_designs"] = set()
                     c["accrued"] = 0.0
                     c["accr_last"] = None
                     c["meme"] = None
@@ -859,7 +1019,7 @@ def compute(inp, profs):
         # (3) accrual + emergent unlocks
         if tech_on and emergent_on:
             for c in colony_order():
-                if c["expired"] or t < c["mature"]:
+                if c["expired"] or c["design_stalled"] or t < c["mature"]:
                     continue
                 base = c["mature"] if c["accr_last"] is None else c["accr_last"]
                 if t > base:
@@ -901,6 +1061,8 @@ def compute(inp, profs):
             d["memes"] = [dict(c["meme"])]
         if genes_active and c["genes"]:
             d["genes"] = sorted(c["genes"])
+        if designs_active and c["designs"]:
+            d["designs"] = sorted(c["designs"])
         return d
     if tech_on:
         out_col = [colony_out(c, {"tech_unlocked": sorted(c["tech"]),
@@ -908,7 +1070,7 @@ def compute(inp, profs):
     else:
         out_col = [colony_out(c, {}) for c in ordered]
     settled = len({s for s in ever_settled if s != origin})
-    matured = len({c["sys"] for c in colonies if c["sys"] != origin and c["mature"] <= end})
+    matured = len({c["sys"] for c in colonies if c["sys"] != origin and not c.get("design_stalled") and c["mature"] <= end})
     return {"schema": "public.world-systems.expansion.r23.v1", "branching": inp["branching"],
             "settled": settled, "matured": matured, "colonies": out_col, "events": events, "warnings": warnings}
 
