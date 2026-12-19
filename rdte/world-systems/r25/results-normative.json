@@ -1,0 +1,159 @@
+{
+  "cells": 2,
+  "deltas": {
+    "adoption_adherence": {
+      "carriage_values": [],
+      "note": "every transmission adoption lands at exactly a0 = codification (0.3); carriage has no ADOPT events at all \u2014 practice arrives by ship or not at all",
+      "transmission_values": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    "carrier_asymmetry": {
+      "carriage_transmit_normative": 0,
+      "note": "measured zero: with carriage the only carrier, no normative TRANSMIT is ever sent",
+      "transmission_transmit_normative": 829
+    },
+    "contact_step": {
+      "note": "adopters sit above a0 at the horizon by whole adherence_contact_step (0.05) increments \u2014 the in-flight duplicates of section 6.2's contact rule, counted off the ledger",
+      "transmission_adherence_at_horizon": {
+        "A": 0.35,
+        "B": 0.4,
+        "C": 0.35,
+        "D": 0.35,
+        "E": 0.35,
+        "F": 0.35,
+        "SOL": 1
+      }
+    },
+    "fork_text_version": {
+      "carriage_forks": 12,
+      "carriage_with_text_version": 12,
+      "note": "codification 0.3 > 0, so every normative fork records text_version (the parent variant id)",
+      "transmission_forks": 6,
+      "transmission_with_text_version": 6
+    },
+    "normative_launch_refusals": {
+      "carriage": 2,
+      "transmission": 0
+    },
+    "protected_system_outcome": {
+      "carriage_settled": false,
+      "note": "carriage delivers the practice at adherence 1.0 (the issuer's declared initial adherence), at the 0.5 gate threshold: A and B refuse their own seed launches to the protected system and it is never settled. Transmission delivers the text at a0 = codification 0.3; contact steps lift adopters to at most 0.4, below the threshold, so the gate never binds and the protected system is settled",
+      "transmission_settled": true
+    }
+  },
+  "gates": {
+    "no_normative_reproduction": "doe.py output == committed results.json byte-for-byte (includes the slice-2 civ-off regeneration gate) AND doe_belief.py output == committed results-belief.json byte-for-byte, with the normative machinery in place"
+  },
+  "parity_executions": 4,
+  "rows": [
+    {
+      "adherence_at_horizon": {
+        "A": 1,
+        "B": 1,
+        "C": 1,
+        "D": 1,
+        "E": 1,
+        "F": 1,
+        "SOL": 1
+      },
+      "adoption_adherence_values": [],
+      "belief_forks": 12,
+      "carriers": [
+        "carriage"
+      ],
+      "cell": "E-carriage",
+      "civ_mode": "full",
+      "drift_rate": 0.002,
+      "end_year": 3400,
+      "events": {
+        "BELIEF_FORK": 12,
+        "DEPEND": 6,
+        "REFUSE": 14,
+        "SCHISM": 6,
+        "SECEDE": 6,
+        "SETTLE": 6,
+        "TECH_RECEIVE": 24,
+        "TECH_SEND": 36,
+        "TECH_UNLOCK": 27
+      },
+      "forks_with_text_version": 12,
+      "ledger_sha256": "58181105a1e47cb977bcb4b11aa2b9676fbd7d84490608de00646df7b45d0125",
+      "matured": 6,
+      "normative": "on",
+      "normative_adoptions": 0,
+      "protected_settled": false,
+      "receive_normative": 0,
+      "refuse_by_kind_reason": {
+        "launch:normative": 2,
+        "transfer:relations": 12
+      },
+      "settled": 6,
+      "transmit_normative": 0,
+      "warnings": []
+    },
+    {
+      "adherence_at_horizon": {
+        "A": 0.35,
+        "B": 0.4,
+        "C": 0.35,
+        "D": 0.35,
+        "E": 0.35,
+        "F": 0.35,
+        "SOL": 1
+      },
+      "adoption_adherence_values": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "belief_forks": 6,
+      "carriers": [
+        "transmission"
+      ],
+      "cell": "E-transmission",
+      "civ_mode": "full",
+      "drift_rate": 0.002,
+      "end_year": 3400,
+      "events": {
+        "ADOPT": 6,
+        "BELIEF_FORK": 6,
+        "DEPEND": 7,
+        "RECEIVE": 829,
+        "REFUSE": 18,
+        "REJECTED": 29,
+        "SCHISM": 6,
+        "SECEDE": 5,
+        "SETTLE": 7,
+        "TECH_RECEIVE": 30,
+        "TECH_SEND": 40,
+        "TECH_UNLOCK": 31,
+        "TRANSMIT": 829
+      },
+      "forks_with_text_version": 6,
+      "ledger_sha256": "9e1233fa733aeb7f9c73fc7ef5aeeacbaddba67135fbaa5967cb4e752d1fc336",
+      "matured": 7,
+      "normative": "on",
+      "normative_adoptions": 6,
+      "protected_settled": true,
+      "receive_normative": 829,
+      "refuse_by_kind_reason": {
+        "adoption:belief": 8,
+        "transfer:relations": 10
+      },
+      "settled": 7,
+      "transmit_normative": 829,
+      "warnings": []
+    }
+  ],
+  "schema": "public.world-systems.r25-doe-normative.v1",
+  "status": "R25_DOE_NORMATIVE_PASS"
+}

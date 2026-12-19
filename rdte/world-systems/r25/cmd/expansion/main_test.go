@@ -549,3 +549,222 @@ func TestTechLossOnExpire(t *testing.T) {
 		t.Fatal("no inheritance unlock for hibernation-torpor")
 	}
 }
+
+// ---- R26 section 6 normative tests (in the R25 civ engine) ----
+
+func normInput(driftRate float64, end float64, decl NormDecl) Input {
+	geom := Geometry{Schema: "synthetic.stellar-route.v1", Origin: "SOL", Objects: []Site{
+		{ID: "SOL", RA: 0, Dec: 0, Distance: 0},
+		{ID: "X", RA: 0, Dec: 0, Distance: 10},
+	}}
+	return Input{Geometry: geom, Branching: true, MaxLeg: 11, Speed: 2, Lag: 15,
+		Interval: 5, Start: 2400, End: end, Propulsion: "legacy-ftl",
+		Payload: "generation", CivMode: "full",
+		Civ: &CivScenario{DriftRate: fptr(driftRate),
+			NormativePackages: []NormDecl{decl}}}
+}
+
+func TestNormCarriageInheritsAdherence(t *testing.T) {
+	decl := NormDecl{ID: "norm:protection", Codification: fptr(0.3),
+		Enforcement: "institutional", InitialAdherence: fptr(0.7)}
+	res, err := simulate(normInput(0, 2600, decl), loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(ResultCiv)
+	if r.Settled != 1 {
+		t.Fatalf("settled = %d, want 1", r.Settled)
+	}
+	for _, e := range r.Events {
+		if e.Type == "TRANSMIT" {
+			t.Fatalf("TRANSMIT under carriage-only spread: %+v", e)
+		}
+		if e.Type == "SETTLE" && e.Normative["norm:protection"] != "norm:protection@SOL" {
+			t.Fatalf("SETTLE normative = %v", e.Normative)
+		}
+	}
+	cols := r.Colonies.([]ColonyCiv)
+	for _, c := range cols {
+		if c.ID == "X" {
+			if c.Normative == nil || (*c.Normative)["norm:protection"].Adherence != 0.7 ||
+				(*c.Normative)["norm:protection"].Variant != "norm:protection@SOL" {
+				t.Fatalf("X normative = %v", c.Normative)
+			}
+		}
+	}
+}
+
+func TestNormTransmissionAdoptionSetsA0(t *testing.T) {
+	decl := NormDecl{ID: "norm:protection", Codification: fptr(0.3), Enforcement: "social"}
+	in := normInput(0, 2600, decl)
+	in.Civ.NormativeCarriers = []string{"transmission"}
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(ResultCiv)
+	adopts := 0
+	for _, e := range r.Events {
+		if e.Type == "SETTLE" && e.Normative != nil {
+			t.Fatalf("SETTLE carried a normative record under transmission-only: %+v", e)
+		}
+		if e.Type == "ADOPT" && e.Kind == "normative" {
+			adopts++
+			if e.Adherence == nil || *e.Adherence != 0.3 {
+				t.Fatalf("ADOPT adherence = %v, want a0 = codification 0.3", e.Adherence)
+			}
+		}
+	}
+	if adopts != 1 {
+		t.Fatalf("normative ADOPT count = %d, want 1", adopts)
+	}
+	// One in-flight duplicate steps X from a0 to 0.35 (section 6.2
+	// contact step), as in the oracle test.
+	cols := r.Colonies.([]ColonyCiv)
+	for _, c := range cols {
+		if c.ID == "X" && (*c.Normative)["norm:protection"].Adherence != 0.35 {
+			t.Fatalf("X adherence = %v, want 0.35", (*c.Normative)["norm:protection"].Adherence)
+		}
+	}
+}
+
+func TestNormForkTextVersion(t *testing.T) {
+	decl := NormDecl{ID: "norm:protection", Codification: fptr(0.3), Enforcement: "institutional"}
+	res, err := simulate(normInput(0.02, 2500, decl), loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(ResultCiv)
+	forks := 0
+	for _, e := range r.Events {
+		if e.Type == "BELIEF_FORK" {
+			forks++
+			if e.TextVersion != e.FromVariant {
+				t.Fatalf("fork text_version = %q, want from_variant %q", e.TextVersion, e.FromVariant)
+			}
+		}
+	}
+	if forks == 0 {
+		t.Fatalf("no BELIEF_FORK in drifted normative run")
+	}
+	decl0 := NormDecl{ID: "norm:protection", Codification: fptr(0.0), Enforcement: "none"}
+	res0, err := simulate(normInput(0.02, 2500, decl0), loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	forks0 := 0
+	for _, e := range res0.(ResultCiv).Events {
+		if e.Type == "BELIEF_FORK" {
+			forks0++
+			if e.TextVersion != "" {
+				t.Fatalf("uncodified fork carried text_version %q", e.TextVersion)
+			}
+		}
+	}
+	if forks0 == 0 {
+		t.Fatalf("no BELIEF_FORK in uncodified run")
+	}
+}
+
+func normProtectionInput(initialAdherence float64) Input {
+	geom := Geometry{Schema: "synthetic.stellar-route.v1", Origin: "SOL", Objects: []Site{
+		{ID: "SOL", RA: 0, Dec: 0, Distance: 0},
+		{ID: "X", RA: 0, Dec: 0, Distance: 10},
+		{ID: "G", RA: 0, Dec: 0, Distance: 20},
+	}}
+	decl := NormDecl{ID: "norm:protection", Codification: fptr(0.3),
+		Enforcement: "institutional", InitialAdherence: fptr(initialAdherence),
+		Protects: []string{"G"}}
+	return Input{Geometry: geom, Branching: true, MaxLeg: 15, Speed: 2, Lag: 15,
+		Interval: 5, Start: 2400, End: 3400, Propulsion: "legacy-ftl",
+		Payload: "seed", Toggles: []string{"ai-childrearing"}, CivMode: "full",
+		Civ: &CivScenario{DriftRate: fptr(0),
+			Sites: map[string]CivSite{
+				"X": {CapacityClass: sptr("modest")},
+				"G": {CapacityClass: sptr("modest")}},
+			NormativePackages: []NormDecl{decl}}}
+}
+
+func TestNormProtectionGate(t *testing.T) {
+	res, err := simulate(normProtectionInput(1.0), loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(ResultCiv)
+	if r.Settled != 1 {
+		t.Fatalf("gated: settled = %d, want 1 (G refused)", r.Settled)
+	}
+	ref := 0
+	for _, e := range r.Events {
+		if e.Type == "REFUSE" && e.Refused == "launch" && e.Reason == "normative" {
+			ref++
+			if e.Colony != "X" || e.From != "X" {
+				t.Fatalf("protection REFUSE = %+v, want colony X from X", e)
+			}
+		}
+	}
+	if ref != 1 {
+		t.Fatalf("protection REFUSE count = %d, want 1", ref)
+	}
+	res2, err := simulate(normProtectionInput(0.4), loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r2 := res2.(ResultCiv)
+	if r2.Settled != 2 {
+		t.Fatalf("ungated: settled = %d, want 2 (G settled)", r2.Settled)
+	}
+	for _, e := range r2.Events {
+		if e.Type == "REFUSE" && e.Reason == "normative" {
+			t.Fatalf("ungated run emitted normative REFUSE: %+v", e)
+		}
+	}
+}
+
+func TestNormForbidsAdoption(t *testing.T) {
+	in := normInput(0, 2600, NormDecl{ID: "norm:guard", Codification: fptr(0.5),
+		Enforcement: "institutional", Forbids: []string{"belief:aurora"}})
+	in.Civ.BeliefPackages = []string{"belief:aurora"}
+	in.Civ.BeliefCarriers = []string{"transmission"}
+	res, err := simulate(in, loadProfiles(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.(ResultCiv)
+	ref := 0
+	gate := false
+	for _, e := range r.Events {
+		if e.Type == "ADOPT" {
+			t.Fatalf("ADOPT despite the forbids gate: %+v", e)
+		}
+		if e.Type == "REFUSE" && e.Refused == "adoption" && e.Reason == "normative" && e.Colony == "X" {
+			ref++
+		}
+		if e.Type == "REJECTED" && e.Gate == "normative-forbidden" {
+			gate = true
+		}
+	}
+	if ref != 1 || !gate {
+		t.Fatalf("refusals = %d, gate seen = %v; events = %v", ref, gate, r.Events)
+	}
+}
+
+func TestNormValidation(t *testing.T) {
+	bad := normInput(0, 2600, NormDecl{ID: "belief:x", Codification: fptr(0.3), Enforcement: "social"})
+	if _, err := simulate(bad, loadProfiles(t)); err == nil {
+		t.Fatalf("bad package id accepted")
+	}
+	nocod := normInput(0, 2600, NormDecl{ID: "norm:x", Enforcement: "social"})
+	if _, err := simulate(nocod, loadProfiles(t)); err == nil {
+		t.Fatalf("missing codification accepted")
+	}
+	badenf := normInput(0, 2600, NormDecl{ID: "norm:x", Codification: fptr(0.3), Enforcement: "strict"})
+	if _, err := simulate(badenf, loadProfiles(t)); err == nil {
+		t.Fatalf("bad enforcement accepted")
+	}
+	badprot := normInput(0, 2600, NormDecl{ID: "norm:x", Codification: fptr(0.3),
+		Enforcement: "social", Protects: []string{"ZZ"}})
+	if _, err := simulate(badprot, loadProfiles(t)); err == nil {
+		t.Fatalf("unknown protects site accepted")
+	}
+}

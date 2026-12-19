@@ -190,7 +190,9 @@ DEFAULT_CIV = {
                    "refuse_transfer_relations": -0.5,
                    "diffusion_tolerance": 0.7,
                    "belief_schism": 0.4, "belief_tolerance": 0.5,
-                   "retention_drift_limit": 0.8},
+                   "retention_drift_limit": 0.8,
+                   "normative_gate_threshold": 0.5,
+                   "adherence_contact_step": 0.05},
 }
 
 def compute(inp, profs, civ=None):
@@ -278,6 +280,17 @@ def compute(inp, profs, civ=None):
     belief_packages = []
     belief_carriers = {"transmission", "carriage"}
     belief_on = False
+    # Normative inputs (R26 section 6): a meme subclass declared under
+    # the civ object, validated in the civ validation block below. In
+    # play only under civ_mode full with at least one declared package;
+    # constants are R26 carriers.json's ASSUMED values, carried in
+    # civ.json thresholds (normative_model section).
+    norm_gate_thr = float(civ_thresholds.get("normative_gate_threshold", 0.5))
+    adherence_step = float(civ_thresholds.get("adherence_contact_step", 0.05))
+    norm_packages = []
+    norm_by_id = {}
+    norm_carriers = {"transmission", "carriage"}
+    norm_on = False
     rc_inp = inp.get("receiver_capability")
     receiver_capability = 1.0
     tech_on = mode != "off"
@@ -387,6 +400,57 @@ def compute(inp, profs, civ=None):
             if not math.isfinite(float(rc_inp)) or float(rc_inp) < 0 or float(rc_inp) > 1:
                 raise ValueError("receiver_capability outside [0,1]")
             receiver_capability = float(rc_inp)
+        # Normative declaration validation (R26 section 6.1): a
+        # normative package is a meme package (kind: normative) with
+        # declared codification and enforcement; protects / forbids are
+        # the section 6.4 gate declarations.
+        np_raw = civ_inp.get("normative_packages")
+        if np_raw is not None:
+            if not civ_full:
+                raise ValueError("normative_packages require civ_mode full (R26 section 6)")
+            if not isinstance(np_raw, list):
+                raise ValueError("invalid normative_packages")
+            for decl in np_raw:
+                if not isinstance(decl, dict):
+                    raise ValueError("invalid normative package declaration")
+                pid = decl.get("id")
+                if not isinstance(pid, str) or not pid.startswith("norm:") or \
+                        len(pid) <= len("norm:") or len(pid) > 64 or pid in norm_by_id:
+                    raise ValueError("invalid normative package id: " + str(pid))
+                cod = decl.get("codification")
+                if cod is None or not math.isfinite(float(cod)) or not (0 <= float(cod) <= 1):
+                    raise ValueError("invalid codification for normative package " + pid)
+                enf = decl.get("enforcement")
+                if enf not in ("institutional", "social", "none"):
+                    raise ValueError("invalid enforcement for normative package " + pid)
+                ia = decl.get("initial_adherence", 1.0)
+                if not math.isfinite(float(ia)) or not (0 <= float(ia) <= 1):
+                    raise ValueError("invalid initial_adherence for normative package " + pid)
+                protects = decl.get("protects", [])
+                if not isinstance(protects, list) or \
+                        any((not isinstance(s, str)) or s not in byid for s in protects):
+                    raise ValueError("invalid protects for normative package " + pid)
+                forbids = decl.get("forbids", [])
+                if not isinstance(forbids, list) or \
+                        any((not isinstance(s, str)) or not s or len(s) > 64 for s in forbids):
+                    raise ValueError("invalid forbids for normative package " + pid)
+                nd = {"id": pid, "codification": float(cod),
+                      "enforcement": enf, "initial_adherence": float(ia),
+                      "protects": set(protects), "forbids": set(forbids)}
+                norm_packages.append(nd)
+                norm_by_id[pid] = nd
+        nc_raw = civ_inp.get("normative_carriers")
+        if nc_raw is not None:
+            if not norm_packages:
+                raise ValueError("normative_carriers declared but no normative_packages in play")
+            if not isinstance(nc_raw, list) or not nc_raw:
+                raise ValueError("normative_carriers must be a non-empty subset of [transmission, carriage]")
+            norm_carriers = set()
+            for cname in nc_raw:
+                if cname not in ("transmission", "carriage"):
+                    raise ValueError("unknown normative carrier: " + str(cname))
+                norm_carriers.add(cname)
+        norm_on = civ_full and len(norm_packages) > 0
     if tech_on and sched_on:
         for se in inp["scheduled_unlocks"]:
             nd = node_by_id.get(se["node"])
@@ -506,6 +570,10 @@ def compute(inp, profs, civ=None):
             col["belief"] = {}
             col["belief_next"] = {}
             col["belief_forks"] = {}
+        if norm_on:
+            col["norm"] = {}
+            col["norm_next"] = {}
+            col["norm_forks"] = {}
         if launcher is None:
             col["origin_id"] = col["sys"]
             col["origin_via"] = ""
@@ -517,6 +585,7 @@ def compute(inp, profs, civ=None):
         col["last_launch"] = None
         col["refused_transfers"] = set()
         col["refused_launches"] = set()
+        col["norm_refused_launches"] = set()
         col["civ_rates"] = None
         col["civ_coverage"] = None
         col["civ_dt"] = None
@@ -581,6 +650,19 @@ def compute(inp, profs, civ=None):
                                              "issuer": origin, "issuer_drift": 0.0}
                 origin_col["belief_next"][pkg] = start
                 origin_col["belief_forks"][pkg] = 0
+        if norm_on:
+            # The origin holds each declared normative package's root
+            # variant from the start, at its declared initial adherence
+            # (R26 section 6.2: the carriage rule reads a parent's
+            # adherence for the issuer too; the declaration supplies
+            # it, defaulting to full adherence).
+            for decl in norm_packages:
+                pid = decl["id"]
+                origin_col["norm"][pid] = {"variant": pid + "@" + origin,
+                                           "issuer": origin, "issuer_drift": 0.0,
+                                           "adherence": decl["initial_adherence"]}
+                origin_col["norm_next"][pid] = start
+                origin_col["norm_forks"][pid] = 0
     colonies = [origin_col]
     relations = {}
     loop_state = {"changed": False}
@@ -612,6 +694,9 @@ def compute(inp, profs, civ=None):
         if belief_on:
             col["belief"] = {}
             col["belief_next"] = {}
+        if norm_on:
+            col["norm"] = {}
+            col["norm_next"] = {}
         ev = {"type": "EXPIRE", "colony": col["sys"], "at": event_at}
         if civ_on:
             ev["cause"] = cause
@@ -625,6 +710,8 @@ def compute(inp, profs, civ=None):
     transfers = []
     belief_signals = []
     belief_rejected = set()
+    norm_signals = []
+    norm_rejected = set()
     adjacency = {}
     events = []
     warnings = []
@@ -841,6 +928,13 @@ def compute(inp, profs, civ=None):
                 # issuer_drift preserved. No admission gate applies.
                 ev["belief"] = {pkg: srccol["belief"][pkg]["variant"]
                                 for pkg in sorted(srccol["belief"])}
+            if norm_on and "carriage" in norm_carriers and srccol["norm"]:
+                # Ship-borne normative carriage (R26 section 6.2):
+                # practice rides with practitioners — the daughter
+                # inherits the launcher's variants AND its adherence
+                # at departure, issuer preserved. No admission gate.
+                ev["normative"] = {pkg: srccol["norm"][pkg]["variant"]
+                                   for pkg in sorted(srccol["norm"])}
             events.append(ev)
             gen = 1 if (dst not in ever_settled and dst != origin) else last_gen.get(dst, 0) + 1
             last_gen[dst] = gen
@@ -857,6 +951,11 @@ def compute(inp, profs, civ=None):
                         nc["belief"][pkg] = dict(srccol["belief"][pkg])
                         nc["belief_next"][pkg] = mat
                         nc["belief_forks"][pkg] = 0
+                if norm_on and "carriage" in norm_carriers:
+                    for pkg in sorted(srccol["norm"]):
+                        nc["norm"][pkg] = dict(srccol["norm"][pkg])
+                        nc["norm_next"][pkg] = mat
+                        nc["norm_forks"][pkg] = 0
             colonies.append(nc)
             alive[dst] = nc
             ever_settled.add(dst)
@@ -874,6 +973,17 @@ def compute(inp, profs, civ=None):
             events.append({"type": "FLYBY", "from": src, "to": dst, "depart": dep, "arrive": arr})
             reserved.add(dst)
             pending.append({"from": src, "to": dst, "depart": dep, "arrive": arr})
+    # R26 section 6.4 gate test, shared by every receive path: does
+    # the receiving colony hold a normative package at or above the
+    # gate threshold whose declaration forbids this item (a package id
+    # for adoptions, a node id for tech transfers)?
+    def norm_forbids(tgt, item):
+        if not norm_on:
+            return False
+        for qpkg, qh in tgt["norm"].items():
+            if qh["adherence"] >= norm_gate_thr and item in norm_by_id[qpkg]["forbids"]:
+                return True
+        return False
     # --- belief transmission machinery (design section 4, over the R23
     # section 3.6 semantics): TRANSMIT at exactly c, RECEIVE at arrival,
     # ADOPT after the adoption lag if admission passes, REJECTED if not.
@@ -969,6 +1079,14 @@ def compute(inp, profs, civ=None):
                 refused("belief", "belief-incompatible")
             return
         else:
+            # R26 section 6.4: a held normative package whose content
+            # forbids this package refuses its adoption on stated
+            # ethical grounds, ahead of the drift gates — the refusal
+            # is a property of the receiver's commitments, not of the
+            # geometry.
+            if norm_forbids(tgt, pkg):
+                refused("normative", "normative-forbidden")
+                return
             # Section 4 transplant ceiling (gap to the variant's
             # issuer), then section 3.4 case 3b (gap to the sender).
             if abs(tgt["civ_D"] - sg["issuer_drift"]) >= retention_limit:
@@ -989,6 +1107,135 @@ def compute(inp, profs, civ=None):
         tgt["belief_next"][pkg] = adopt
         if pkg not in tgt["belief_forks"]:
             tgt["belief_forks"][pkg] = 0
+    # --- normative transmission machinery (R26 section 6): the section
+    # 3.6 carrier semantics unchanged — same selection rule (a holder
+    # of the same variant is never a target), same drift gates, same
+    # capability admission — with the section 6.2 adherence state on
+    # top: adoption by transmission sets a0 = codification; a
+    # reception by a same-variant holder (an in-flight signal sent
+    # before the receiver adopted) steps the receiver's adherence
+    # toward the sender's departure adherence by adherence_contact_
+    # step, never overshooting. No draws are added (section 7.2).
+    def best_norm_transmit():
+        if not norm_on or "transmission" not in norm_carriers:
+            return None
+        options = []
+        for c in colonies:
+            if c["expired"] or not c["norm"]:
+                continue
+            if not inp["branching"] and c["sys"] != origin:
+                continue
+            for pkg in sorted(c["norm"]):
+                dep = max(c["norm_next"].get(pkg, now), now)
+                for dst_sys in sorted(alive):
+                    if dst_sys == c["sys"]:
+                        continue
+                    if (pkg, c["sys"], dst_sys) in norm_rejected:
+                        continue
+                    held = alive[dst_sys]["norm"].get(pkg)
+                    if held is not None and held["variant"] == c["norm"][pkg]["variant"]:
+                        continue
+                    d = sep(c["sys"], dst_sys)
+                    if d < 1e-9 or d > f["max_leg_ly"] + 1e-9:
+                        continue
+                    arr = rnd(dep + rnd(d))
+                    if arr <= end:
+                        options.append((dep, arr, c["sys"], dst_sys, pkg, c))
+        if not options:
+            return None
+        return min(options, key=lambda o: (o[0], o[1], o[2], o[3], o[4]))
+    def execute_norm_transmit(best):
+        dep, arr, src, dst, pkg, srccol = best
+        srccol["norm_next"][pkg] = rnd(dep + f["launch_interval_years"])
+        holding = srccol["norm"][pkg]
+        events.append({"type": "TRANSMIT", "from": src, "to": dst, "depart": dep,
+                       "package": pkg, "variant": holding["variant"], "kind": "normative"})
+        norm_signals.append({"from": src, "to": dst, "depart": dep, "arrive": arr,
+                             "package": pkg, "variant": holding["variant"],
+                             "issuer": holding["issuer"],
+                             "issuer_drift": holding["issuer_drift"],
+                             "sender_adherence": holding["adherence"],
+                             "sender_col": srccol})
+        register_contact(src, dst, dep)
+        loop_state["changed"] = True
+    def process_norm_receive(sg, t):
+        frm, to, pkg = sg["from"], sg["to"], sg["package"]
+        arr = sg["arrive"]
+        events.append({"type": "RECEIVE", "from": frm, "to": to, "depart": sg["depart"],
+                       "arrive": arr, "package": pkg, "variant": sg["variant"],
+                       "kind": "normative"})
+        loop_state["changed"] = True
+        register_contact(to, frm, t)
+        tgt = alive.get(to)
+        sender_col = sg["sender_col"]
+        # Contact pull (section 3.1): a meme RECEIVE from a colony of
+        # lower drift reduces the receiver's D, floor 0 — normative
+        # traffic is meme traffic for contact purposes.
+        if tgt is not None and sender_col["civ_D"] < tgt["civ_D"]:
+            tgt["civ_D"] = rnd(max(0.0, tgt["civ_D"] - contact_pull))
+        def rejected(gate):
+            events.append({"type": "REJECTED", "from": frm, "to": to,
+                           "depart": sg["depart"], "arrive": arr, "gate": gate,
+                           "package": pkg, "variant": sg["variant"], "kind": "normative"})
+            norm_rejected.add((pkg, frm, to))
+            loop_state["changed"] = True
+        def refused(reason, gate):
+            if (pkg, frm, to) not in norm_rejected:
+                emit_civ({"type": "REFUSE", "colony": to, "refused": "adoption",
+                          "from": frm, "at": t, "reason": reason})
+            rejected(gate)
+        if tgt is None:
+            rejected("no-receiver")
+            return
+        held = tgt["norm"].get(pkg)
+        if held is not None:
+            if held["variant"] == sg["variant"]:
+                # Section 6.2 contact step: the sender's practice, as
+                # embodied in the transmission at departure, pulls the
+                # receiver's adherence toward it by one step.
+                delta = sg["sender_adherence"] - held["adherence"]
+                if delta != 0:
+                    step = min(adherence_step, abs(delta))
+                    held["adherence"] = rnd(held["adherence"] +
+                                            (step if delta > 0 else -step))
+                    loop_state["changed"] = True
+                return
+            # Section 3.4 case 3a, as for belief: a held variant is
+            # never displaced by broadcast; past tolerance the colony
+            # actively refuses.
+            if abs(tgt["civ_D"] - sender_col["civ_D"]) > belief_tolerance:
+                refused("belief", "belief-incompatible")
+            return
+        else:
+            # Section 6.4 forbids gate first (the receiver's own
+            # commitments), then the section 4 ceiling and case 3b.
+            if norm_forbids(tgt, pkg):
+                refused("normative", "normative-forbidden")
+                return
+            if abs(tgt["civ_D"] - sg["issuer_drift"]) >= retention_limit:
+                refused("drift", "retention-ceiling")
+                return
+            if abs(tgt["civ_D"] - sender_col["civ_D"]) > belief_tolerance:
+                refused("drift", "belief-tolerance")
+                return
+        if capability_u(int(inp["scenario_seed"]), to) >= receiver_capability:
+            rejected("receiver-capability")
+            return
+        adopt = rnd(arr + f["maturation_years"])
+        # Section 6.2: adoption by transmission sets initial adherence
+        # a0 = codification — the written part is what a signal can
+        # carry. The ADOPT event gains the adherence field (R26
+        # carriers.json, event delta for section 6.2).
+        a0 = norm_by_id[pkg]["codification"]
+        events.append({"type": "ADOPT", "from": frm, "to": to, "depart": sg["depart"],
+                       "arrive": arr, "at": adopt, "package": pkg,
+                       "variant": sg["variant"], "kind": "normative",
+                       "adherence": a0})
+        tgt["norm"][pkg] = {"variant": sg["variant"], "issuer": sg["issuer"],
+                            "issuer_drift": sg["issuer_drift"], "adherence": a0}
+        tgt["norm_next"][pkg] = adopt
+        if pkg not in tgt["norm_forks"]:
+            tgt["norm_forks"][pkg] = 0
     # --- civ step machinery (PINS sections 5 and 6) ---
     civ_state = {"processed": set()}
     def emit_civ(ev):
@@ -1027,6 +1274,16 @@ def compute(inp, profs, civ=None):
             for pkg in sorted(set(ca["belief"]) | set(cb["belief"])):
                 ha = ca["belief"].get(pkg)
                 hb = cb["belief"].get(pkg)
+                if ha is not None and hb is not None:
+                    belief_term += 0.2 if ha["variant"] == hb["variant"] else -0.4
+        if norm_on:
+            # R26 section 6.5: a normative variant IS a belief variant
+            # for relations purposes — the same unweighted term, summed
+            # over normative packages (adherence weighting deferred by
+            # the design, section 9).
+            for pkg in sorted(set(ca["norm"]) | set(cb["norm"])):
+                ha = ca["norm"].get(pkg)
+                hb = cb["norm"].get(pkg)
                 if ha is not None and hb is not None:
                     belief_term += 0.2 if ha["variant"] == hb["variant"] else -0.4
         return max(-1.0, min(1.0, 0.8 - 1.6 * abs(ca["civ_D"] - cb["civ_D"]) - comp + kin + belief_term))
@@ -1268,6 +1525,44 @@ def compute(inp, profs, civ=None):
                                 c["drift_ref"] = c["sys"]
                                 emit_civ({"type": "SCHISM", "colony": c["sys"], "at": t,
                                           "cause": "belief", "drift": c["civ_D"]})
+                if norm_on:
+                    # R26 section 6.3: a normative package forks
+                    # exactly as a belief package does, with one
+                    # addition — for codification > 0 the fork records
+                    # text_version, the identifier of the codified
+                    # text the fork revises (the parent variant id: a
+                    # schism with a paper trail). The forked holding
+                    # keeps the colony's adherence to the parent
+                    # variant (section 6.2).
+                    for pkg in sorted(c["norm"]):
+                        h = c["norm"][pkg]
+                        if abs(c["civ_D"] - h["issuer_drift"]) < belief_schism_thr:
+                            continue
+                        from_variant = h["variant"]
+                        issuer_sys = h["issuer"]
+                        n = c["norm_forks"].get(pkg, 0) + 1
+                        c["norm_forks"][pkg] = n
+                        to_variant = pkg + "@" + c["sys"] if n == 1 else \
+                            pkg + "@" + c["sys"] + "#" + str(n)
+                        c["norm"][pkg] = {"variant": to_variant, "issuer": c["sys"],
+                                          "issuer_drift": c["civ_D"],
+                                          "adherence": h["adherence"]}
+                        fev = {"type": "BELIEF_FORK", "colony": c["sys"],
+                               "package": pkg, "from_variant": from_variant,
+                               "to_variant": to_variant, "at": t}
+                        if norm_by_id[pkg]["codification"] > 0:
+                            fev["text_version"] = from_variant
+                        emit_civ(fev)
+                        if not c["schismed"]:
+                            iss = alive.get(issuer_sys)
+                            if iss is not None and \
+                                    iss["norm"].get(pkg, {}).get("variant") == from_variant:
+                                c["schismed"] = True
+                                c["schism_cause"] = "belief"
+                                c["schism_at"] = t
+                                c["drift_ref"] = c["sys"]
+                                emit_civ({"type": "SCHISM", "colony": c["sys"], "at": t,
+                                          "cause": "belief", "drift": c["civ_D"]})
                 if not c["schismed"] and c["civ_D"] >= float(civ_thresholds["schism"]):
                     c["schismed"] = True
                     c["schism_cause"] = "drift"
@@ -1393,6 +1688,15 @@ def compute(inp, profs, civ=None):
                             add(cl + 0.0)
                         elif a > 0 and c["civ_D"] < h["issuer_drift"] + belief_schism_thr:
                             add(cl + (h["issuer_drift"] + belief_schism_thr - c["civ_D"]) / a)
+                # W7 for normative holdings (R26 section 6.3): same
+                # crossing, same wake.
+                if norm_on:
+                    for pkg in sorted(c["norm"]):
+                        h = c["norm"][pkg]
+                        if abs(c["civ_D"] - h["issuer_drift"]) >= belief_schism_thr:
+                            add(cl + 0.0)
+                        elif a > 0 and c["civ_D"] < h["issuer_drift"] + belief_schism_thr:
+                            add(cl + (h["issuer_drift"] + belief_schism_thr - c["civ_D"]) / a)
                 # W6 relations secession
                 if not c["seceded"] and c["sys"] != origin and alive.get(origin) is not None:
                     pair = relations.get(pair_key(c["sys"], origin))
@@ -1446,6 +1750,12 @@ def compute(inp, profs, civ=None):
                 bt0 = best_belief_transmit()
                 if bt0 is not None:
                     consider(bt0[0])
+            if norm_on:
+                for sg in norm_signals:
+                    consider(sg["arrive"])
+                nt0 = best_norm_transmit()
+                if nt0 is not None:
+                    consider(nt0[0])
         else:
             best0 = best_launch()
             if best0 is not None:
@@ -1470,6 +1780,9 @@ def compute(inp, profs, civ=None):
         for sg in belief_signals:
             if sg["arrive"] <= t:
                 arrs.append((sg["from"], sg["to"], "", "signal", sg))
+        for sg in norm_signals:
+            if sg["arrive"] <= t:
+                arrs.append((sg["from"], sg["to"], "", "normsignal", sg))
         for tr in transfers:
             if tr["arrive"] <= t:
                 arrs.append((tr["from"], tr["to"], tr["node"], "transfer", tr))
@@ -1483,12 +1796,26 @@ def compute(inp, profs, civ=None):
             elif kind == "signal":
                 belief_signals.remove(obj)
                 process_belief_receive(obj, t)
+            elif kind == "normsignal":
+                norm_signals.remove(obj)
+                process_norm_receive(obj, t)
             else:
                 transfers.remove(obj)
                 tgt = alive.get(to)
                 if tgt is None:
                     continue
                 if civ_full:
+                    # R26 section 6.4: a held normative package whose
+                    # content forbids this node refuses its transfer
+                    # on stated ethical grounds — a content refusal,
+                    # evaluated ahead of the relations band, with the
+                    # same once-per-(node, sender) standing.
+                    if norm_forbids(tgt, node):
+                        if (node, frm) not in tgt["refused_transfers"]:
+                            emit_civ({"type": "REFUSE", "colony": to, "refused": "transfer",
+                                      "from": frm, "at": t, "reason": "normative"})
+                            tgt["refused_transfers"].add((node, frm))
+                        continue
                     # Transfer refusal (PINS section 6 (1)).
                     pair = relations.get(pair_key(to, frm))
                     if pair is not None and pair["value"] <= float(civ_thresholds["refuse_transfer_relations"]):
@@ -1584,6 +1911,29 @@ def compute(inp, profs, civ=None):
                                       "from": origin, "at": t, "reason": "relations"})
                             lcol["refused_launches"].add(dst_c)
                         continue
+                # R26 section 6.4 planetary-protection gate: a colony
+                # holding a protection package at or above the gate
+                # threshold will not launch a seed delivery (this
+                # engine's panspermia delivery class) to a biosphere
+                # the package protects. The REFUSE is the colony's own
+                # act (from = the colony itself), recorded once per
+                # destination while the gate binds; the marker clears
+                # when the gate no longer applies to that destination.
+                if civ_full and norm_on and pay["id"] == "seed" and lcol["norm"]:
+                    gated = False
+                    for qpkg, qh in lcol["norm"].items():
+                        if qh["adherence"] >= norm_gate_thr and \
+                                dst_c in norm_by_id[qpkg]["protects"]:
+                            gated = True
+                            break
+                    if gated:
+                        if dst_c not in lcol["norm_refused_launches"]:
+                            emit_civ({"type": "REFUSE", "colony": lcol["sys"],
+                                      "refused": "launch", "from": lcol["sys"],
+                                      "at": t, "reason": "normative"})
+                            lcol["norm_refused_launches"].add(dst_c)
+                        continue
+                    lcol["norm_refused_launches"].discard(dst_c)
                 pop = lcol["civ_pop"]
                 if pop is not None and pop < launch_fraction * lcol["civ_K"]:
                     continue
@@ -1606,6 +1956,10 @@ def compute(inp, profs, civ=None):
                 bt = best_belief_transmit()
                 if bt is not None and bt[0] <= t:
                     execute_belief_transmit(bt)
+            if norm_on:
+                nt = best_norm_transmit()
+                if nt is not None and nt[0] <= t:
+                    execute_norm_transmit(nt)
         else:
             best = best_launch()
             if best is not None and best[0] <= t:
@@ -1639,6 +1993,11 @@ def compute(inp, profs, civ=None):
                 oc["belief"] = {pkg: {"variant": h["variant"], "issuer": h["issuer"],
                                       "issuer_drift": h["issuer_drift"]}
                                 for pkg, h in sorted(c["belief"].items())}
+            if norm_on:
+                oc["normative"] = {pkg: {"variant": h["variant"], "issuer": h["issuer"],
+                                         "issuer_drift": h["issuer_drift"],
+                                         "adherence": h["adherence"]}
+                                   for pkg, h in sorted(c["norm"].items())}
             out_col.append(oc)
         settled = len({s for s in ever_settled if s != origin})
         matured = len({c["sys"] for c in colonies if c["sys"] != origin and c["mature"] <= end})
