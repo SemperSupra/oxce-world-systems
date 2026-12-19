@@ -1,3 +1,183 @@
+# R27 slice 2 — results: overlapping memberships + weight dynamics (Sol engine)
+
+Status: **R27_SLICE2_DOE_PASS** — Arm B (overlap composition) runs
+7 cells / 14 parity executions (Go engine `r24/cmd/sol` + independent
+Python oracle `r24/oracle.py`), every cell Go == Python on the full
+parsed ledger. `results-memberships.json` is byte-reproducible
+(regenerated and compared twice locally; CI replays and compares
+against the committed file). Harness: `doe_memberships.py` in this
+directory. Owner-authorized 2026-12-19 ("Implement R27 slice 2:
+overlapping memberships and weight dynamics"); claim and authority:
+mods-private #39 (comment 7856911909).
+
+## What was implemented (design §§3.1–3.4, 6, 9, 10)
+
+In the R24 Sol engine, additive behind `polity_mode`:
+
+- **Memberships.** Every colony record in polity mode carries
+  `memberships[]` — {polity, weight} on the 6dp grid. Seats hold
+  their own polity at 1.0 constitutively. A colony's `polity`
+  attribution is its current primary (max weight, ties by polity
+  id); trait-tier and accrual reads compose over the live vector.
+- **Founding declarations** (`foundings[]`): {to, founded_by[]} —
+  the declaration surface §1 names. Validation fails closed
+  (unknown/origin body, duplicate destination, undeclared or
+  duplicated polity, non-positive share, and the binding
+  `membership_regime` cap of §4: a declaration larger than the
+  minimum founder cap is rejected). A declaration binds at the
+  destination's **first successful settle**, whoever launches it.
+- **Composition (§3.2).** Carried set at a declared founding = the
+  launching record's carriage ∪ each contributor seat's tech,
+  snapshotted at departure; memberships = the declared shares;
+  initial drift = Σ w_p × D_p(departure) + the R25 §3.1 transit
+  increment. Undeclared foundings inherit the launcher's membership
+  mix whole (departure snapshot). Accrual = Σ w_p × multiplier_p
+  over current weights; tier access = the union over current
+  memberships (§6's bound, re-checked as memberships move).
+- **Drift (§3.1 of R25, §3.2 here).** Per-colony D on the root
+  scale (seat D = `drift_offset`), accruing at
+  drift_rate × I with the founding leg's
+  I = min(1, (light-lag + transfer)/10); contact pull −0.01 at
+  transfer activation from a lower-drift sender.
+- **Relations (§3.3).** Colony-pair state at first contact (route
+  settle or transmission counterpart), initialised +0.8 shared
+  parentage / +0.4 otherwise (R25 §3.2, body-keyed parentage as
+  R25 keys it), relaxing toward R25's target with the two R27
+  changes: kinship = max(shared-parentage, shared-membership)
+  under the Ω ≥ 0.5 + multi-membership + drift-decay conditions,
+  and the +0.3 × R̄_pol affinity term. `R_pol` then relaxes toward
+  the membership-weighted mean of the freshly relaxed colony-pair
+  relations. Export control (REFUSE case 5) now reads **live**
+  R_pol.
+- **Turnover (§3.4).** At each scheduler step (the polity sub-step
+  sits inside step 3, after expiries, before accrual — §10's
+  order), each non-seat colony's weights relax toward its
+  contact-neighbourhood mix (route-adjacent live records + itself,
+  each weighted 1) by at most 0.01 × dt, floor 0.05 with
+  MEMBERSHIP_LOST / MEMBERSHIP_GAINED (cause `turnover`); a joint
+  founding emits MEMBERSHIP_GAINED (cause `founding`) for each
+  member beyond the first-listed. No new draws.
+
+## Hard gates — all PASS
+
+- **(a) Slice-1 regeneration:** `doe_polities.py` output is
+  byte-identical to the committed `results-polities.json`
+  (reduction gates + Arm A). The slice-2 output surface
+  (memberships/drift/relations) is emitted only when the membership
+  layer is active in a run, so slice-1 cells keep their schema.
+- **(b) R24 regeneration:** the 36-cell `r24/doe.py` output is
+  byte-identical to the committed `r24/results.json`.
+- **(c) Isolation invariant:** the turnover law is unit-tested
+  directly in both engines (empty neighbourhood and same-mix
+  neighbourhood are the identity for any dt, exactly), and the DOE
+  carries the end-to-end case (finding 3).
+
+## Arm B findings (in-system realisation; horizons 2100/2200)
+
+1. **Union by carriage is worth exactly the partners' unique
+   nodes.** The joint Mars founding arrives with 7 nodes against
+   5 for each solo sibling; the advantage sets are precisely the
+   other contributor's uniques — over meridian: {aerocapture-
+   routine, spin-gravity}; over saffron: {isru-propellant,
+   orbital-refuelling} — at both horizons.
+2. **The joint founding is earlier, not just richer.** Mars
+   arrives 2038.52 joint, against 2047.06 (meridian solo) and
+   2042.79 (saffron solo), and matures 2053.52 against
+   2062.06 / 2057.79: two seats' launch streams plus the union's
+   feasibility. Settled/matured totals are otherwise the solo
+   runs' (9 settled; 7 matured at 2100, 9 at 2200 in the joint
+   run — matching meridian's 2200 line).
+3. **Isolation preserves the founding mix, end-to-end.** The
+   joint Mars colony's memberships at 2100 and 2200 are exactly
+   {meridian 0.5, saffron 0.5} and zero turnover events touch it:
+   its route contact is Earth, whose live records are exactly its
+   two contributor seats, and their pure vectors average back to
+   the founding shares. The symmetric-neighbourhood case of the
+   §3.4 invariant, in a live run.
+4. **Contact assimilates.** With all four seats on Earth
+   (contact-2200), the same Mars founding converges to
+   {meridian 0.250017, saffron 0.250017, helios 0.249983,
+   kestrel 0.249983} — the metropolitan four-way mix, with the
+   founding shares' fingerprint surviving as a 3.4e-5 asymmetry.
+   Mars gains helios and kestrel memberships by turnover.
+5. **Turnover is system-wide, not a joint-colony curiosity.**
+   The joint cells record 6–7 turnover GAINED events run-wide
+   (26 in the contact cell): single-membership colonies blend
+   toward their contact mix too. Only the symmetric colony is
+   protected (finding 3).
+6. **Measured zero: no MEMBERSHIP_LOST anywhere.** All 7 cells:
+   lost-by-turnover count 0. Weights in these fixtures converge
+   toward neighbourhood averages and never collapse through the
+   floor; the drop path is exercised by the unit tests in both
+   engines instead.
+7. **Embargoes now thaw (integration finding).** Slice 1's
+   guarded-refusal test scenario, re-run under slice 2: the
+   export-control REFUSE still fires at the seat receipt while
+   R_pol ≤ −0.25, but frontier colonies' warm relations pull
+   R_pol above the threshold within years and later colony
+   receipts pass. R_pol is endogenous state now; the slice-1
+   test was re-pinned to a sustained-hostility regime (drift
+   offset 1.0) where the embargo holds, and its seat-receipt
+   assertion is unchanged.
+8. **Drift composes as designed.** Joint Mars D at 2200 is
+   0.11662: founding blend 0.1 (offsets 0.0/0.2 at equal shares)
+   + transit increment + accrual, net of contact pulls.
+
+## Interpretations recorded (resolved against the design text)
+
+1. **`foundings[]` is the declaration surface; slice 1's
+   `founded_by` rejection stands** (it named a different, top-level
+   shape). A declaration binds at the first successful settle;
+   launch feasibility remains the launching record's own gates —
+   §3.2 defines the founding's carried set, not a launch
+   authorisation. A declaration for a body never settled is inert.
+2. **Slice-1 interpretation 3 is superseded.** The engine now
+   carries colony-relations state, so §3.3's relaxation law and
+   affinity term are live and R_pol is no longer static.
+3. **Seats are exempt from turnover** (their membership is
+   constitutive — §1 makes the seat the polity's record) but
+   count as neighbours in every other colony's mix.
+4. **Tier access composes as the union over current memberships**
+   (§3.2's union rule applied to §6's bound); research priority
+   remains the founding read, as in slice 1 — §3.2 composes tech,
+   accrual and drift, and names no priority rule.
+5. **The floor is a turnover rule, not a founding rule:** declared
+   shares are not floor-checked (a sub-floor share is a founding
+   fact until the first contact step), the floor is applied to
+   moved weights before renormalisation, and the maximum-weight
+   entry is never dropped.
+6. **Drift isolation is single-hop:** the founding leg's
+   (light-lag + transfer)/10. The dependency halving of R25 §3.1
+   has no referent here (no dependency edges in this engine).
+7. **Competition is the launch clause only**, read off each
+   record's LAST launch (R25's read) against the scenario launch
+   interval; the shared-supplier clause has no referent here.
+8. **Contact pull applies at transfer activation**, with the
+   activating transfer's sender (the latent-sender read, as R25).
+9. **Relations pairs freeze when a record expires** (relaxation
+   skips them; R_pol's target reads live pairs only), and print
+   at horizon regardless.
+
+## NOT_RUN / not implemented in this slice
+
+- Emergent polities and POLITY_FOUNDED (§7) — slice 3; SECEDE
+  remains an R25 concept, and the §3.4 secession membership
+  transfer is therefore also NOT_RUN.
+- Economic postures (§5) and their §2.5/§3.2 parameter reads.
+- REFUSE case 4 (authorization, reason `political`): no
+  central/branching topology knob in this engine, as in slice 1.
+- Reverse export control on home-flow (unchanged from slice 1).
+- Belief / establishment parameters (§8); normative packages
+  (R26); the §7 between-memberships schism reading (a query, not
+  a mechanism — no state added for it).
+- Arm B on the R18 interstellar fixture; Arms C (embargo,
+  interstellar), D (emergent polity), E (economic traits) —
+  designed, not run.
+- Polities on the interstellar (R23) engine; warfare (§14 seam
+  only); viewer / chronicle integration.
+
+---
+
 # R27 slice 1 — results: founding polities + per-polity tech (Sol engine)
 
 Status: **R27_SLICE1_DOE_PASS** — the §11 reduction gates pass as cells

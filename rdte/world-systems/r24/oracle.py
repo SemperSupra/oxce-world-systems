@@ -39,6 +39,75 @@ def failure_u(seed, frm, to, depart):
 # ASSUMED constants in model.json.
 EXPORT_CONTROL_THRESHOLD = -0.25
 
+# R27 slice 2 (memberships, drift, relations in the Sol engine): constants
+# from r25/civ.json (drift_model, relations_model) and r27/polities.json
+# (constants, overlap_model.membership_dynamics), pinned the same way.
+DRIFT_RATE = 0.002            # civ.json drift_rate_per_year
+ISO_REF_YEARS = 10.0          # civ.json isolation_reference_years
+CONTACT_PULL = 0.01           # civ.json contact_pull_value
+RELATIONS_RATE = 0.05         # civ.json relations_rate_per_year
+TURNOVER_RATE = 0.01          # polities.json turnover_rate_per_year
+MEMBERSHIP_FLOOR = 0.05       # polities.json membership_floor
+KINSHIP_OVERLAP = 0.5         # polities.json shared_membership_kinship_overlap
+AFFINITY_COEF = 0.3           # polities.json polity_affinity_coefficient
+MEMBERSHIP_CAPS = {"exclusive": 1, "dual": 2, "open": None}
+
+
+def _finalise_weights(raw):
+    """Renormalise a weight vector to sum 1 on the 6dp grid (R25 section
+    1 rounding): round each weight, then give the residual to the
+    maximum-weight entry (ties by polity id). Deterministic; mirrored
+    exactly by cmd/sol."""
+    if not raw:
+        return {}
+    ssum = 0.0
+    for p in sorted(raw):
+        ssum += raw[p]
+    out = {}
+    for p in sorted(raw):
+        out[p] = rnd(raw[p] / ssum)
+    residual = rnd(1.0 - sum(out[p] for p in sorted(out)))
+    if residual != 0.0:
+        top = sorted(out, key=lambda p: (-out[p], p))[0]
+        out[top] = rnd(out[top] + residual)
+    return out
+
+
+def turnover_weights(own, neighbour_vectors, dt):
+    """R27 section 3.4 turnover law, pure form (unit-tested directly in
+    both engines). own: {polity: weight}; neighbour_vectors: the contact
+    records' weight vectors (the colony itself is added here with
+    weight 1, as is each neighbour). Returns (new_weights, gained,
+    lost), gained/lost sorted. An empty neighbour list - or a zero dt -
+    returns (own, [], []) untouched: isolation preserves the founding
+    mix exactly, by construction."""
+    if not neighbour_vectors or dt <= 0:
+        return dict(own), [], []
+    tot = {}
+    for vec in [own] + list(neighbour_vectors):
+        for p in sorted(vec):
+            tot[p] = tot.get(p, 0.0) + vec[p]
+    count = 1 + len(neighbour_vectors)
+    step = TURNOVER_RATE * dt
+    moved = {}
+    for p in sorted(set(own) | set(tot)):
+        w0 = own.get(p, 0.0)
+        d = tot.get(p, 0.0) / count - w0
+        if d > step:
+            d = step
+        elif d < -step:
+            d = -step
+        moved[p] = w0 + d
+    kept = {p: w for p, w in moved.items() if w >= MEMBERSHIP_FLOOR}
+    if moved:
+        # The maximum-weight entry is never dropped by the floor.
+        top = sorted(moved, key=lambda p: (-moved[p], p))[0]
+        if top not in kept:
+            kept[top] = moved[top]
+    lost = sorted(set(own) - set(kept))
+    gained = sorted(set(kept) - set(own))
+    return _finalise_weights(kept), gained, lost
+
 class Fixture:
     """sol.json + model.json, resolved into leg/tech tables."""
     def __init__(self, sol, model):
@@ -228,29 +297,35 @@ def compute(inp, fx, polities_data=None):
     if not (math.isfinite(end) and end >= start):
         raise ValueError("invalid horizon")
 
-    # --- R27 slice 1: founding polities (design: r27 README sections 2, 3.2,
-    # 6; polities.json). Polity layer is OFF unless polity_mode == "on".
+    # --- R27 slices 1-2: founding polities (design: r27 README sections 2,
+    # 3, 6; polities.json). Polity layer is OFF unless polity_mode == "on".
     # Slice 1 scope: founding polities seated on the fixture origin, per-
     # polity tech state (asymmetric unlocked set, accrual multiplier, tier
     # access, research priority, seat launch interval), carriage inheritance
     # at founding, inter-polity diffusion gate (diffusion_policy: closed
     # suppresses sends; guarded refuses at receipt under REFUSE case 5).
-    # Single-membership colonies only; membership dynamics, emergent
-    # polities, drift/relations laws, resources and belief are NOT_RUN in
-    # this engine (see r27 RESULTS.md). R_pol is the fixture/scenario
-    # initial matrix, static here: its relaxation law reads colony-pair
-    # relations, which this engine does not carry.
+    # Slice 2 scope: weighted multi-polity memberships (section 3.1) via
+    # foundings[] declarations, union-by-carriage composition (3.2),
+    # membership-weighted accrual and drift blends (3.2), colony relations
+    # with the shared-membership kinship / polity-affinity terms (3.3),
+    # R_pol relaxation (3.3), and contact-neighbourhood turnover (3.4).
+    # Emergent polities, resources and belief remain NOT_RUN in this
+    # engine (see r27 RESULTS.md).
     polity_mode = inp.get("polity_mode", "off")
     if polity_mode not in ("off", "on"):
         raise ValueError("unknown polity_mode: " + str(polity_mode))
+    if polity_mode != "on" and inp.get("foundings"):
+        raise ValueError("foundings requires polity_mode on")
     poldefs = []          # validated polity dicts, declaration order
     pol_by_id = {}
-    rpol = {}             # (polity_a, polity_b) sorted tuple -> R_pol initial
+    rpol = {}             # (polity_a, polity_b) sorted tuple -> R_pol
+    decls = {}            # dest -> {"shares": [(polity, weight)], "weights": {}}
+    decl_used = set()     # destinations whose declaration has founded
     if polity_mode == "on":
         if "founded_by" in inp:
             raise ValueError("founded_by has no founding-declaration surface "
-                             "in the Sol engine; multi-membership founding is "
-                             "NOT_RUN in R27 slice 1")
+                             "in the Sol engine; use foundings[] declarations "
+                             "(R27 slice 2)")
         raw = inp.get("polities")
         if raw is None:
             raise ValueError("polity_mode on requires polities")
@@ -292,6 +367,10 @@ def compute(inp, fx, polities_data=None):
             if policy not in ("open", "guarded", "closed"):
                 raise ValueError("polity " + pid +
                                  " bad diffusion_policy: " + str(policy))
+            regime = (p.get("traits") or {}).get("membership_regime", "open")
+            if regime not in MEMBERSHIP_CAPS:
+                raise ValueError("polity " + pid +
+                                 " bad membership_regime: " + str(regime))
             lp = p.get("launch_policy") or {}
             li = lp.get("launch_interval_years")
             if li is not None and not float(li) > 0:
@@ -301,6 +380,7 @@ def compute(inp, fx, polities_data=None):
                    "tier_access": set(tech["tier_access"]), "acc_mult": mult,
                    "priority": list(tech.get("research_priority", [])),
                    "diffusion_policy": policy,
+                   "member_cap": MEMBERSHIP_CAPS[regime],
                    "launch_interval": (float(li) if li is not None else None),
                    "drift_offset": float(p.get("drift_offset", 0.0))}
             poldefs.append(pol)
@@ -315,6 +395,63 @@ def compute(inp, fx, polities_data=None):
             if not -1.0 <= r <= 1.0:
                 raise ValueError("polity relation out of range: " + str(r))
             rpol[tuple(sorted((a, b)))] = r
+        # R_pol is state over every distinct declared pair (section 3.3):
+        # unlisted pairs initialise at 0.0 and can still relax.
+        _ids = sorted(pol_by_id)
+        for _i, _p in enumerate(_ids):
+            for _q in _ids[_i + 1:]:
+                rpol.setdefault((_p, _q), 0.0)
+        # --- R27 slice 2: founding declarations (section 3.1). A
+        # declaration binds at the destination's first successful settle;
+        # its carried set is the union over contributor seats at departure
+        # (section 3.2). The binding membership cap is the minimum over
+        # the founders' membership_regime caps (section 4); exceeding it
+        # fails validation, closed.
+        for fd in inp.get("foundings", []):
+            to = fd["to"]
+            if to not in fx.bodies or to == fx.origin:
+                raise ValueError("founding declaration names unknown or "
+                                 "origin body: " + str(to))
+            if to in decls:
+                raise ValueError("duplicate founding declaration: " + to)
+            shares_in = fd["founded_by"]
+            if not shares_in:
+                raise ValueError("founding declaration with no founders: "
+                                 + to)
+            caps = []
+            total = 0.0
+            seen = set()
+            for sh in shares_in:
+                pid = sh["polity"]
+                if pid not in pol_by_id:
+                    raise ValueError("founding declaration names undeclared "
+                                     "polity: " + str(pid))
+                if pid in seen:
+                    raise ValueError("founding declaration lists a polity "
+                                     "twice: " + pid)
+                seen.add(pid)
+                w = float(sh["weight"])
+                if not w > 0:
+                    raise ValueError("founding share must be > 0: " + pid)
+                cap = pol_by_id[pid]["member_cap"]
+                if cap is not None:
+                    caps.append(cap)
+                total += w
+            if caps and len(shares_in) > min(caps):
+                raise ValueError("joint founding exceeds the binding "
+                                 "membership cap: " + to)
+            raw = {}
+            for sh in shares_in:
+                raw[sh["polity"]] = float(sh["weight"]) / total
+            weights = {p: w for p, w in _finalise_weights(raw).items()
+                       if w > 0}
+            if not weights:
+                raise ValueError("founding shares normalise to nothing: "
+                                 + to)
+            decls[to] = {"weights": weights,
+                         "shares": [(sh["polity"], weights[sh["polity"]])
+                                    for sh in shares_in
+                                    if sh["polity"] in weights]}
     multi = len(poldefs) >= 2
 
     warnings = []
@@ -341,7 +478,15 @@ def compute(inp, fx, polities_data=None):
              "priority": (list(priority) if priority is not None
                           else list(inp.get("research_priority", []))),
              "interval": (launch_interval if launch_interval is not None
-                          else interval)}
+                          else interval),
+             # R27 slice 2 polity state (polity mode only; defaults keep
+             # legacy records inert): memberships {polity: weight}, drift
+             # D on the root scale, per-record civ clock, founding-leg
+             # isolation factor, last launch (relations competition),
+             # latent senders (contact pull), record index (pair keys).
+             "memberships": {}, "drift": 0.0, "civ_last": arrived,
+             "iso": 0.0, "last_launch": None, "latent_sender": {},
+             "idx": len(colony_list)}
         if not is_seat:
             colonies[body] = c
         colony_list.append(c)
@@ -371,6 +516,14 @@ def compute(inp, fx, polities_data=None):
             sc["mature"] = start
             sc["mature_emitted"] = True
             sc["t_last"] = start
+            # Slice 2: a seat's membership is constitutive - it holds its
+            # own polity at weight 1 for the whole run (turnover exempts
+            # seats; see polity_step) - and its drift is the polity's
+            # drift_offset on the root scale (Earth-internal isolation
+            # is 0, so it does not accrue).
+            sc["memberships"] = {pol["id"]: 1.0}
+            sc["drift"] = pol["drift_offset"]
+            sc["civ_last"] = start
             seats.append(sc)
             seat_by_polity[pol["id"]] = sc
         origin_col = seats[0]
@@ -390,6 +543,53 @@ def compute(inp, fx, polities_data=None):
         recs = list(colonies.values()) + seats
         recs.sort(key=lambda c: (c["body"], c["polity"]))
         return recs
+
+    # --- R27 slice 2: relations state and membership composition ---
+    relations = {}  # (idx_a, idx_b) -> {"a", "b", "value", "last"}
+
+    def shared_parentage(a, b):
+        """R25 section 3.2 kinship read, body-based as R25 keys it by
+        system: one is the other's parent body, or both share a
+        non-empty parent body."""
+        return a["parent"] == b["body"] or b["parent"] == a["body"] or \
+            (a["parent"] != "" and a["parent"] == b["parent"])
+
+    def register_contact(a, b, t):
+        """First contact initialises a relations pair (R25 section 3.2:
+        +0.8 shared parentage, +0.4 otherwise). Polity mode only."""
+        if a is b:
+            return
+        key = (a["idx"], b["idx"]) if a["idx"] < b["idx"] \
+            else (b["idx"], a["idx"])
+        if key in relations:
+            return
+        init = 0.8 if shared_parentage(a, b) else 0.4
+        relations[key] = {"a": a, "b": b, "value": init, "last": t}
+
+    def primary_of(memberships):
+        """Section 1: the maximum-weight entry, ties by polity id."""
+        return sorted(memberships, key=lambda p: (-memberships[p], p))[0]
+
+    def mem_mult(col):
+        """Section 3.2 accrual composition: the membership-weighted
+        blend of polity multipliers over the colony's CURRENT weights.
+        Outside polity mode the slice-1 stored factor stands."""
+        if polity_mode != "on":
+            return col["acc_mult"]
+        acc = 0.0
+        for p in sorted(col["memberships"]):
+            acc += col["memberships"][p] * pol_by_id[p]["acc_mult"]
+        return acc
+
+    def tier_ok(col, tier):
+        """Section 6 tier access: outside polity mode the slice-1 stored
+        set stands; in polity mode the union over CURRENT memberships -
+        an out-of-access node is held latent with cause tier, re-checked
+        as memberships move."""
+        if polity_mode != "on":
+            return col["tier_access"] is None or tier in col["tier_access"]
+        return any(tier in pol_by_id[p]["tier_access"]
+                   for p in col["memberships"])
 
     refused_transfers = set()  # (node, from body, from polity, to body, to polity)
 
@@ -412,7 +612,7 @@ def compute(inp, fx, polities_data=None):
                 continue
             # R27 section 6: the holder polity's tier_access bounds emergent
             # unlocks (and transfer activation, in the latent re-check).
-            if col["tier_access"] is not None and n["tier"] not in col["tier_access"]:
+            if not tier_ok(col, n["tier"]):
                 continue
             if all(p in col["tech"] for p in n["prereqs"]):
                 avail.append(nid)
@@ -430,11 +630,12 @@ def compute(inp, fx, polities_data=None):
             return 0.0
         site = fx.model["accrual"]["homeworld_site_factor"] if col["body"] == fx.origin \
             else fx.model["accrual"]["other_site_factor"]
-        # R27 section 3.2: accrual is membership-weighted; slice 1 colonies
-        # are single-membership, so the factor is the founding polity's
-        # accrual_rate_multiplier (1.0 outside polity mode, and for the
-        # neutral template - the reduction stays exact).
-        return research_rate * pay["accrual_multiplier"] * site * col["acc_mult"]
+        # R27 section 3.2: accrual is membership-weighted (mem_mult);
+        # slice 1 colonies are single-membership, so the blend is the
+        # founding polity's accrual_rate_multiplier (1.0 outside polity
+        # mode, and for the neutral template - the reduction stays exact).
+        return research_rate * pay["accrual_multiplier"] * site \
+            * mem_mult(col)
 
     def send_diffusion(col, node, t):
         if not diffusion or tech_mode == "off":
@@ -447,7 +648,10 @@ def compute(inp, fx, polities_data=None):
             transfers.append({"arrive": t + lag_y, "frm": col["body"],
                               "to": tgt["body"], "node": node,
                               "from_polity": sp, "to_polity": tgt["polity"],
-                              "to_seat": to_seat})
+                              "to_seat": to_seat, "sender_rec": col})
+            if polity_mode == "on":
+                # Transmission counterparts are in contact (R25 3.2).
+                register_contact(col, tgt, t)
             ev = {"type": "TECH_SEND", "from": col["body"], "to": tgt["body"],
                   "node": node, "at": rnd(t), "arrive": rnd(t + lag_y)}
             if multi:
@@ -490,8 +694,13 @@ def compute(inp, fx, polities_data=None):
                 continue  # closed: inter-polity sends never occur (section 4)
             emit_send(oc, None)
 
-    def gain(col, node, cause, t):
+    def gain(col, node, cause, t, sender=None):
         """Colony gains a node: ledger, diffusion, gate/breakaway re-checks."""
+        if polity_mode == "on" and cause == "transfer" and sender is not None:
+            # R25 section 3.1 contact pull: an activating transmission
+            # from a lower-drift colony pulls the receiver toward home.
+            if sender["drift"] < col["drift"]:
+                col["drift"] = rnd(max(0.0, col["drift"] - CONTACT_PULL))
         col["tech"].add(node)
         col["latent"].discard(node)
         ev = {"type": "TECH_UNLOCK", "colony": col["body"], "node": node,
@@ -528,6 +737,140 @@ def compute(inp, fx, polities_data=None):
             col["origin_since"] = t
             col["next"] = max(col["next"], t)
             events.append({"type": "ORIGIN", "colony": col["body"], "at": rnd(t)})
+
+    # --- R27 slice 2: the polity sub-step (design section 10: inside
+    # R25 section 6's step 3, in the order drift accrual, colony
+    # relations relaxation, polity-relations relaxation, membership
+    # turnover; the Sol engine evaluates it at each scheduler step,
+    # after expiries and before accrual, with per-entity clocks) ---
+    last_polity_t = [start]
+
+    def relations_target(a, b):
+        """R25 section 3.2 target with R27 section 3.3's two changes:
+        kinship is the MAX of the shared-parentage value and the
+        shared-membership value (+0.2 each, same drift-difference
+        decay), and the target gains the polity-affinity term
+        +0.3 * Rbar_pol(a,b) over the previous step's R_pol. The
+        belief term is 0 here (belief is NOT_RUN in this engine);
+        competition is the launch clause only (no dependency edges
+        exist in this engine)."""
+        comp = 0.0
+        la, lb = a["last_launch"], b["last_launch"]
+        if la is not None and lb is not None and la["to"] == lb["to"] \
+                and abs(la["depart"] - lb["depart"]) <= interval:
+            comp = 0.3
+        dd = abs(a["drift"] - b["drift"])
+        kin = 0.0
+        if dd <= 0.5 and shared_parentage(a, b):
+            kin = 0.2
+        if dd <= 0.5 and (len(a["memberships"]) >= 2
+                          or len(b["memberships"]) >= 2):
+            om = 0.0
+            for p in sorted(set(a["memberships"]) | set(b["memberships"])):
+                om += min(a["memberships"].get(p, 0.0),
+                          b["memberships"].get(p, 0.0))
+            if om >= KINSHIP_OVERLAP:
+                kin = max(kin, 0.2)
+        aff = 0.0
+        for p in sorted(a["memberships"]):
+            for q in sorted(b["memberships"]):
+                if p == q:
+                    continue
+                aff += a["memberships"][p] * b["memberships"][q] \
+                    * rpol[tuple(sorted((p, q)))]
+        return max(-1.0, min(1.0, 0.8 - 1.6 * dd - comp + kin
+                             + AFFINITY_COEF * aff))
+
+    def polity_step(t):
+        dt_step = t - last_polity_t[0]
+        last_polity_t[0] = t
+        recs = holder_records()
+        # (i) drift accrual (R25 3.1): dD/dt = drift_rate * I, per-record
+        # clock; seats have I = 0 (same body as the reference seat).
+        dts = {}
+        for c in recs:
+            if c["expired"]:
+                continue
+            dt = t - c["civ_last"]
+            dts[c["idx"]] = dt
+            if dt > 0:
+                if c["iso"] > 0:
+                    c["drift"] = max(0.0, min(1.0, rnd(
+                        c["drift"] + DRIFT_RATE * c["iso"] * dt)))
+                c["civ_last"] = t
+        # (ii) colony relations relaxation (R25 3.2 linear approach,
+        # per-pair clock), reading R_pol from the previous step.
+        for key in sorted(relations):
+            pair = relations[key]
+            a, b = pair["a"], pair["b"]
+            if a["expired"] or b["expired"]:
+                continue
+            dt = t - pair["last"]
+            rstar = relations_target(a, b)
+            r = pair["value"]
+            pair["value"] = max(-1.0, min(1.0, rnd(
+                r + max(-RELATIONS_RATE * dt,
+                        min(RELATIONS_RATE * dt, rstar - r)))))
+            pair["last"] = t
+        # (iii) polity-relations relaxation (section 3.3): toward the
+        # membership-weighted mean of the freshly relaxed colony-pair
+        # relations of colonies holding p and q.
+        if dt_step > 0:
+            for (p, q) in sorted(rpol):
+                num = 0.0
+                den = 0.0
+                for key in sorted(relations):
+                    pair = relations[key]
+                    a, b = pair["a"], pair["b"]
+                    if a["expired"] or b["expired"]:
+                        continue
+                    w = a["memberships"].get(p, 0.0) \
+                        * b["memberships"].get(q, 0.0) \
+                        + a["memberships"].get(q, 0.0) \
+                        * b["memberships"].get(p, 0.0)
+                    if w > 0:
+                        num += w * pair["value"]
+                        den += w
+                if den > 0:
+                    target = num / den
+                    cur = rpol[(p, q)]
+                    rpol[(p, q)] = max(-1.0, min(1.0, rnd(
+                        cur + max(-RELATIONS_RATE * dt_step,
+                                  min(RELATIONS_RATE * dt_step,
+                                      target - cur)))))
+        # (iv) membership turnover (section 3.4). Seats are exempt: a
+        # seat's membership is constitutive (it IS the polity's seat),
+        # though seats count as neighbours in other colonies' mixes.
+        adj = {}
+        for e in routes:
+            x, y = sorted(e)
+            adj.setdefault(x, set()).add(y)
+            adj.setdefault(y, set()).add(x)
+        for c in recs:
+            if c["expired"] or c["is_seat"]:
+                continue
+            dt = dts.get(c["idx"], 0.0)
+            if dt <= 0:
+                continue
+            nbrs = [r for r in recs
+                    if r is not c and not r["expired"]
+                    and r["body"] in adj.get(c["body"], ())]
+            if not nbrs:
+                continue  # isolated: the founding mix is preserved exactly
+            new, gained, lost = turnover_weights(
+                c["memberships"], [r["memberships"] for r in nbrs], dt)
+            if gained or lost or new != c["memberships"]:
+                for p in lost:
+                    events.append({"type": "MEMBERSHIP_LOST",
+                                   "colony": c["body"], "polity": p,
+                                   "at": rnd(t), "cause": "turnover"})
+                c["memberships"] = new
+                for p in gained:
+                    events.append({"type": "MEMBERSHIP_GAINED",
+                                   "colony": c["body"], "polity": p,
+                                   "weight": rnd(new[p]), "at": rnd(t),
+                                   "cause": "turnover"})
+                c["polity"] = primary_of(new)
 
     if polity_mode == "on":
         for sc in seats:
@@ -651,6 +994,21 @@ def compute(inp, fx, polities_data=None):
                             tier_access=(spol["tier_access"] if spol else None),
                             acc_mult=(spol["acc_mult"] if spol else 1.0),
                             priority=s.get("priority"))
+            if polity_mode == "on":
+                # Slice 2 founding state, snapshotted at departure on the
+                # ship: memberships (declared shares, or the launcher's
+                # mix inherited whole), initial drift (section 3.2 blend
+                # plus the R25 3.1 transit increment), founding-leg
+                # isolation factor. Contact with the launcher is route
+                # contact (R25 3.2).
+                nc["memberships"] = dict(s["memberships"])
+                nc["polity"] = primary_of(nc["memberships"])
+                nc["drift"] = max(0.0, min(1.0, rnd(
+                    s["d0_base"] + DRIFT_RATE * s["i_route"]
+                    * s["travel_years"])))
+                nc["iso"] = s["i_route"]
+                nc["civ_last"] = s["arrive"]
+                register_contact(s["launcher_rec"], nc, t)
             ever_settled.add(s["to"])
             routes.add(frozenset((s["frm"], s["to"])))
             ev = {"type": "SETTLE", "from": s["frm"], "to": s["to"],
@@ -662,6 +1020,15 @@ def compute(inp, fx, polities_data=None):
             if all(g in nc["tech"] for g in gate):
                 ev["mature"] = rnd(s["arrive"] + lag)
             events.append(ev)
+            if polity_mode == "on" and s["declared"]:
+                # Section 3.4: a joint founding emits MEMBERSHIP_GAINED
+                # for each member beyond the first-listed.
+                decl_used.add(s["to"])
+                for (p, w) in s["decl_shares"][1:]:
+                    events.append({"type": "MEMBERSHIP_GAINED",
+                                   "colony": s["to"], "polity": p,
+                                   "weight": rnd(w), "at": rnd(s["arrive"]),
+                                   "cause": "founding"})
             for node in sorted(nc["tech"]):
                 if tech_mode != "off":
                     uev = {"type": "TECH_UNLOCK", "colony": s["to"], "node": node,
@@ -712,6 +1079,9 @@ def compute(inp, fx, polities_data=None):
                 rev["to_polity"] = tp
             events.append(rev)
             rc["latent"].add(tr["node"])
+            if polity_mode == "on":
+                # The activating sender, for the contact pull at gain.
+                rc["latent_sender"][tr["node"]] = tr["sender_rec"]
         # latent activations (step 1 re-check, colony-id order, cascading
         # within step 1 only). R24 pin: a node in the colony's maturation
         # gate activates on receipt even while immature - it is the
@@ -727,11 +1097,11 @@ def compute(inp, fx, polities_data=None):
                 for node in sorted(c["latent"]):
                     if not all(p in c["tech"] for p in fx.nodes[node]["prereqs"]):
                         continue
-                    if c["tier_access"] is not None \
-                            and fx.nodes[node]["tier"] not in c["tier_access"]:
+                    if not tier_ok(c, fx.nodes[node]["tier"]):
                         continue
                     if c["mature"] is not None or node in fx.mat_gate(c["body"]):
-                        gain(c, node, "transfer", t)
+                        gain(c, node, "transfer", t,
+                             sender=c["latent_sender"].pop(node, None))
                         changed = True
         # maturations due at t (gates already held)
         for c in holder_records():
@@ -757,6 +1127,9 @@ def compute(inp, fx, polities_data=None):
                     if colonies.get(body) is c:
                         del colonies[body]
                     events.append({"type": "EXPIRE", "colony": body, "at": rnd(t)})
+        # --- step (3a) polity sub-step (slice 2; design section 10) ---
+        if polity_mode == "on":
+            polity_step(t)
         # --- step (3) accrual + emergent unlocks ---
         advance_accrual(t)
         if tech_mode in ("emergent", "both"):
@@ -833,10 +1206,46 @@ def compute(inp, fx, polities_data=None):
             # record's tech state at departure, and the founding polity is
             # the launcher's - a seat's polity, or a breakaway origin's
             # founding polity.
-            ships.append({"arrive": arr, "frm": c["body"], "to": dest,
-                          "origin": c["body"], "tech": frozenset(c["tech"]),
-                          "depart": dep, "settle": outcome == "SETTLE",
-                          "polity": c["polity"], "priority": list(c["priority"])})
+            ship = {"arrive": arr, "frm": c["body"], "to": dest,
+                    "origin": c["body"], "tech": frozenset(c["tech"]),
+                    "depart": dep, "settle": outcome == "SETTLE",
+                    "polity": c["polity"], "priority": list(c["priority"])}
+            if polity_mode == "on":
+                # Slice 2 departure snapshots: memberships, drift base and
+                # the founding leg's isolation factor, stamped at
+                # departure and fixed at arrival (section 3.2). A declared
+                # founding carries the union over contributor seats and
+                # blends their seats' drift by the declared shares; the
+                # union does not alter launch feasibility, which remains
+                # the launching record's own gates.
+                c["last_launch"] = {"to": dest, "depart": dep}
+                lag_y = abs(fx.lag_min(c["body"]) - fx.lag_min(dest)) \
+                    / (60 * 24 * fx.dpy)
+                ship["launcher_rec"] = c
+                ship["travel_years"] = tt
+                ship["i_route"] = min(1.0, (lag_y + tt) / ISO_REF_YEARS)
+                if dest in decls and dest not in decl_used:
+                    d = decls[dest]
+                    union = set(c["tech"])
+                    d0 = 0.0
+                    for p in sorted(d["weights"]):
+                        seat = seat_by_polity[p]
+                        union |= seat["tech"]
+                        d0 += d["weights"][p] * seat["drift"]
+                    prim = primary_of(d["weights"])
+                    ship["tech"] = frozenset(union)
+                    ship["memberships"] = dict(d["weights"])
+                    ship["d0_base"] = d0
+                    ship["declared"] = True
+                    ship["decl_shares"] = list(d["shares"])
+                    ship["polity"] = prim
+                    ship["priority"] = list(seat_by_polity[prim]["priority"])
+                else:
+                    ship["memberships"] = dict(c["memberships"])
+                    ship["d0_base"] = c["drift"]
+                    ship["declared"] = False
+                    ship["decl_shares"] = []
+            ships.append(ship)
             reserved.add(dest)
 
     for s in sched_pending:
@@ -847,6 +1256,18 @@ def compute(inp, fx, polities_data=None):
                               key=lambda c: (c["body"], c["arrived"], c["polity"]))
     else:
         colony_order = sorted(colony_list, key=lambda c: (c["body"], c["arrived"]))
+    # Slice 2 output surface: memberships/drift on colony records and the
+    # relations summaries are emitted only when the membership layer is
+    # active in the run (a founding declaration exists, a colony holds
+    # two or more memberships, or a membership event fired). Inactive
+    # runs - including every slice-1 DOE cell - keep the slice-1 output
+    # schema exactly, which is what makes the slice-1 regeneration gate
+    # a byte-for-byte test of this slice.
+    memberships_active = polity_mode == "on" and (
+        len(decls) > 0
+        or any(len(c["memberships"]) >= 2 for c in colony_list)
+        or any(e["type"] in ("MEMBERSHIP_GAINED", "MEMBERSHIP_LOST")
+               for e in events))
     out_colonies = []
     for c in colony_order:
         entry = {
@@ -858,6 +1279,11 @@ def compute(inp, fx, polities_data=None):
             "tech_unlocked": sorted(c["tech"])}
         if multi:
             entry["polity"] = c["polity"]
+        if memberships_active:
+            entry["memberships"] = [
+                {"polity": p, "weight": c["memberships"][p]}
+                for p in sorted(c["memberships"])]
+            entry["drift"] = rnd(c["drift"])
         out_colonies.append(entry)
     settled = len({b for b in ever_settled if b != fx.origin})
     matured = len({c["body"] for c in colony_list
@@ -884,6 +1310,17 @@ def compute(inp, fx, polities_data=None):
         out["polities"] = [{"polity": s["polity"], "seat": fx.origin,
                             "tech_unlocked": sorted(s["tech"])}
                            for s in sorted(seats, key=lambda s: s["polity"])]
+    if memberships_active:
+        out["relations"] = [
+            {"a": relations[k]["a"]["body"],
+             "a_polity": relations[k]["a"]["polity"],
+             "b": relations[k]["b"]["body"],
+             "b_polity": relations[k]["b"]["polity"],
+             "r": rnd(relations[k]["value"])}
+            for k in sorted(relations)]
+        out["polity_relations"] = [
+            {"a": p, "b": q, "r": rnd(rpol[(p, q)])}
+            for (p, q) in sorted(rpol)]
     return out
 
 

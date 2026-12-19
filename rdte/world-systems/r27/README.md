@@ -13,14 +13,17 @@ multiple political, economic, and belief systems starting from earth
 where there's different progress on the techies in each one too —
 cultures and nations can overlap."*
 
-> **Implementation status: SLICE 1 LANDED (2026-12-19).** Founding
-> polities + per-polity tech are implemented in the R24 Sol engine
-> (`../r24/`, Go + Python oracle) behind `polity_mode`: polity seats
-> on Earth with asymmetric tech states, carriage inheritance, the
-> inter-polity diffusion gate (REFUSE case 5 included), and the §11
-> single-polity reduction verified byte-for-byte as a gate. The §12
-> DOE's Arm A has run (6 cells); Arms B–E and everything beyond
-> founding polities — overlapping memberships (§3), emergent
+> **Implementation status: SLICES 1–2 LANDED (2026-12-19).**
+> Founding polities + per-polity tech (slice 1) and overlapping
+> memberships with the §3.4 turnover law (slice 2) are implemented
+> in the R24 Sol engine (`../r24/`, Go + Python oracle) behind
+> `polity_mode`: polity seats on Earth with asymmetric tech states,
+> carriage inheritance, the inter-polity diffusion gate (REFUSE
+> case 5 included, now reading live R_pol), `foundings[]`
+> declarations with membership-weighted accrual/drift, the §3.3
+> relations composition, and the §11 single-polity reduction
+> verified byte-for-byte as a gate. The §12 DOE's Arms A–B have
+> run (6 + 7 cells); Arms C–E and everything beyond — emergent
 > polities (§7), economic postures (§5), belief parameters (§8) —
 > remain designed, not implemented. See `RESULTS.md` in this
 > directory for findings, interpretations, and the full NOT_RUN
