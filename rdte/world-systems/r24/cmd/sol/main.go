@@ -385,6 +385,31 @@ const (
 	affinityCoef    = 0.3   // polities.json polity_affinity_coefficient
 )
 
+// R27 slice 3 constants, pinned from r25/civ.json (thresholds) and
+// r27/polities.json (political_traits[secession_posture].values).
+const (
+	schismBase      = 0.6   // civ.json thresholds.schism
+	secedeBase      = 0.75  // civ.json thresholds.secede
+	secedeRelations = -0.25 // civ.json thresholds.secede_relations
+)
+
+// postureMods is one secession_posture value's modifiers
+// (polities.json political_traits[secession_posture].values): the
+// schism/secede threshold modifiers and the post-secession
+// R_pol(parent, new) floor of design section 7.
+type postureMods struct{ schism, secede, floor float64 }
+
+var postureTable = map[string]postureMods{
+	"tolerant":    {-0.05, -0.1, -0.25},
+	"neutral":     {0.0, 0.0, -0.25},
+	"suppressive": {0.05, 0.1, -0.25},
+	"confederal":  {-0.1, -0.2, 0.0},
+}
+
+// clampThresh: design section 4 - posture-modified thresholds are
+// clamped to (0, 1]. The design values never reach the clamp.
+func clampThresh(x float64) float64 { return clampF(x, 1e-6, 1.0) }
+
 var membershipCaps = map[string]int{"exclusive": 1, "dual": 2, "open": 1 << 30}
 
 func clampF(x, lo, hi float64) float64 {
@@ -557,7 +582,15 @@ type PolityDef struct {
 	Traits struct {
 		DiffusionPolicy  string `json:"diffusion_policy"`
 		MembershipRegime string `json:"membership_regime"`
+		// R27 slice 3 additions (sections 4, 7, 8)
+		LaunchAuthority  string `json:"launch_authority"`
+		SecessionPosture string `json:"secession_posture"`
+		Establishment    string `json:"establishment"`
+		EconomicPosture  string `json:"economic_posture"`
 	} `json:"traits"`
+	Belief *struct {
+		OfficialPackage *string `json:"official_package"`
+	} `json:"belief"`
 }
 
 // R27 slice 2 founding declarations (scenario input additions).
@@ -617,6 +650,12 @@ type Input struct {
 	PolitiesData    json.RawMessage `json:"-"`
 	// R27 slice 2 additions
 	Foundings []FoundingDecl `json:"foundings"`
+	// R27 slice 3 addition: scenario drift-rate multiplier (the R25
+	// Arm B / R27 Arm D cell parameter). Default 1.0; the effective
+	// rate is driftRate * multiplier, applied to drift accrual and
+	// the founding transit increment. Inert when omitted (x1.0 is
+	// exact in IEEE-754).
+	DriftRateMult *float64 `json:"drift_rate_multiplier"`
 }
 
 type colony struct {
@@ -648,6 +687,12 @@ type colony struct {
 	hasLastLaunch bool
 	latentSender  map[string]*colony
 	idx           int
+	// R27 slice 3 polity state (polity mode only): threshold
+	// crossings (R25 section 3.3, once per colony record), the
+	// drift-reference re-basing SCHISM performs, and emergent-seat
+	// attribution for a record that founded a polity by secession.
+	schismed, seceded, driftRefSelf bool
+	seatPolity, emergentParent      string
 }
 type shipT struct {
 	arrive, depart   float64
@@ -687,6 +732,17 @@ type polityDef struct {
 	launchInterval  *float64
 	driftOffset     float64
 	memberCap       int
+	// R27 slice 3 additions (sections 4, 7, 8): the trait values the
+	// threshold evaluation and the section 7 derivation read.
+	memberRegime     string
+	launchAuthority  string
+	secessionPosture string
+	schismMod        float64
+	secedeMod        float64
+	postFloor        float64
+	establishment    string
+	officialPackage  string
+	economicPosture  string
 }
 
 // declT is a validated founding declaration: normalised weights plus
@@ -740,6 +796,13 @@ type sim struct {
 	declUsed    map[string]bool
 	relations   map[[2]int]*relPair
 	lastPolityT float64
+	// R27 slice 3 state: the effective drift rate (driftRate x the
+	// scenario multiplier), emergent polities' seat records in
+	// founding order, and the per-body POLITY_FOUNDED count that
+	// drives the section 7 generation suffix.
+	driftRateEff  float64
+	emergentSeats []*colony
+	foundedCount  map[string]int
 }
 
 func fptr(x float64) *float64 { return &x }
@@ -1193,11 +1256,12 @@ func (s *sim) relationsTarget(a, b *colony) float64 {
 	return clampF(0.8-1.6*dd-comp+kin+affinityCoef*aff, -1, 1)
 }
 
-// polityStep is the R27 slice 2 polity sub-step (design section 10:
-// inside R25 section 6's step 3, in the order drift accrual, colony
+// polityStep is the R27 polity sub-step (design section 10: inside
+// R25 section 6's step 3, in the order drift accrual, colony
 // relations relaxation, polity-relations relaxation, membership
-// turnover; evaluated at each scheduler step, after expiries and
-// before accrual, with per-entity clocks).
+// turnover, threshold evaluation (slice 3, section 10: POLITY_FOUNDED
+// immediately after its SECEDE); evaluated at each scheduler step,
+// after expiries and before accrual, with per-entity clocks).
 func (s *sim) polityStep(t float64) {
 	dtStep := t - s.lastPolityT
 	s.lastPolityT = t
@@ -1213,7 +1277,7 @@ func (s *sim) polityStep(t float64) {
 		dts[c.idx] = dt
 		if dt > 0 {
 			if c.iso > 0 {
-				c.drift = clampF(rnd(c.drift+driftRate*c.iso*dt), 0, 1)
+				c.drift = clampF(rnd(c.drift+s.driftRateEff*c.iso*dt), 0, 1)
 			}
 			c.civLast = t
 		}
@@ -1327,6 +1391,193 @@ func (s *sim) polityStep(t float64) {
 			}
 			c.polity = primaryOf(newW)
 		}
+	}
+	// (v) threshold evaluation (R25 section 3.3; R27 sections 7, 10):
+	// SCHISM then SECEDE per colony, in holder order, after turnover.
+	// R25's thresholds read the colony's drift on the root scale
+	// against an origin at 0; here the parent polity's seat carries
+	// the polity's drift_offset, so the tests read the drift
+	// DIFFERENCE from the parent seat - the quantity R25's own
+	// drift-difference drivers read. Thresholds carry the parent
+	// posture's section 4 modifiers. Belief causes are NOT_RUN in
+	// this engine (no belief layer), so the cause set is
+	// {drift, relations} and drift takes precedence, as in R25.
+	for _, c := range recs {
+		if c.expired || c.isSeat || c.seceded {
+			continue
+		}
+		parent := c.polity
+		pdef := s.polByID[parent]
+		if pdef == nil {
+			continue
+		}
+		seat := s.seatByPolity[parent]
+		if seat == c {
+			continue
+		}
+		dd := math.Abs(c.drift - pdef.driftOffset)
+		if !c.schismed && dd >= clampThresh(schismBase+pdef.schismMod) {
+			c.schismed = true
+			c.driftRefSelf = true
+			s.emit(map[string]interface{}{"type": "SCHISM",
+				"colony": c.body, "at": rnd(t), "cause": "drift",
+				"drift": rnd(c.drift)})
+		}
+		driftOK := dd >= clampThresh(secedeBase+pdef.secedeMod)
+		relOK := false
+		if seat != nil {
+			if pr, ok := s.relations[relPairKey(c, seat)]; ok &&
+				pr.value <= secedeRelations {
+				relOK = true
+			}
+		}
+		cause := ""
+		if driftOK {
+			cause = "drift"
+		} else if relOK {
+			cause = "relations"
+		}
+		if cause != "" {
+			s.foundPolity(c, parent, pdef, cause, t)
+		}
+	}
+}
+
+// relPairKey is the relations-map key for two records (record-index
+// order), as registerContact builds it.
+func relPairKey(a, b *colony) [2]int {
+	key := [2]int{a.idx, b.idx}
+	if key[0] > key[1] {
+		key[0], key[1] = key[1], key[0]
+	}
+	return key
+}
+
+// foundPolity is design section 7: a SECEDE founds a polity in the
+// same step. The seceding colony becomes the new polity's seat and a
+// breakaway origin; its tech state is the polity's founding set
+// (carriage in R26's sense - the colony is the carrier); traits are
+// derived by the section 7 table; initial R_pol follows section 7;
+// the section 3.4 secession membership transfer moves the parent
+// weight in full to the new polity.
+func (s *sim) foundPolity(c *colony, parent string, pdef *polityDef, cause string, t float64) {
+	c.seceded = true
+	c.driftRefSelf = true
+	s.emit(map[string]interface{}{"type": "SECEDE", "colony": c.body,
+		"new_origin": c.body, "at": rnd(t), "cause": cause})
+	if !c.isOrigin {
+		c.isOrigin = true
+		c.originSince = fptr(t)
+	}
+	c.originID = c.body
+	// Identity (section 7): pol:<colony-id>; a re-settled generation
+	// seceding again appends its generation, as R25 section 4's fork
+	// naming does.
+	s.foundedCount[c.body]++
+	newID := "pol:" + c.body
+	if s.foundedCount[c.body] > 1 {
+		newID = fmt.Sprintf("%s#%d", newID, s.foundedCount[c.body])
+	}
+	// Trait derivation (section 7 table).
+	np := &polityDef{id: newID, accMult: pdef.accMult,
+		priority:        append([]string{}, pdef.priority...),
+		diffusionPolicy: pdef.diffusionPolicy,
+		launchInterval:  pdef.launchInterval,
+		driftOffset:     c.drift, memberCap: 2, memberRegime: "dual",
+		launchAuthority:  "distributed",
+		secessionPosture: "tolerant",
+		economicPosture:  pdef.economicPosture}
+	mods := postureTable["tolerant"]
+	np.schismMod, np.secedeMod, np.postFloor = mods.schism, mods.secede, mods.floor
+	if np.diffusionPolicy == "closed" {
+		np.diffusionPolicy = "guarded" // a polity born of departure
+		// does not start by forbidding signals (section 7)
+	}
+	np.tierAccess = map[string]bool{}
+	for tier, ok := range pdef.tierAccess {
+		np.tierAccess[tier] = ok
+	}
+	// Establishment: established on the package of the colony's
+	// dominant held belief variant if it holds one, else plural.
+	// This engine carries no belief holdings (R25 section 4 is
+	// NOT_RUN here), so the plural branch is the live one.
+	np.establishment = "plural"
+	for n := range c.tech {
+		np.unlocked = append(np.unlocked, n)
+	}
+	sort.Strings(np.unlocked)
+	s.polByID[newID] = np
+	s.seatByPolity[newID] = c
+	c.seatPolity = newID
+	c.emergentParent = parent
+	s.emergentSeats = append(s.emergentSeats, c)
+	s.emit(map[string]interface{}{"type": "POLITY_FOUNDED",
+		"polity": newID, "parent_polity": parent, "colony": c.body,
+		"at": rnd(t), "cause": "secession"})
+	// Initial polity relations (section 7): the parent pair reads
+	// the colony's relations to its origin at secession, floored by
+	// the parent posture's post-secession floor; every other pair
+	// reads the membership-weighted mean of the colony's relations
+	// to that polity's member colonies, or 0.0 (ASSUMED).
+	ids := make([]string, 0, len(s.polByID))
+	for id := range s.polByID {
+		if id != newID {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	for _, q := range ids {
+		var v float64
+		if q == parent {
+			v = 0.0
+			if seat := s.seatByPolity[parent]; seat != nil && seat != c {
+				if pr, ok := s.relations[relPairKey(c, seat)]; ok {
+					v = pr.value
+				}
+			}
+			if v < pdef.postFloor {
+				v = pdef.postFloor
+			}
+		} else {
+			num, den := 0.0, 0.0
+			for _, r := range s.holderRecords() {
+				if r == c || r.expired {
+					continue
+				}
+				w := r.memberships[q]
+				if w <= 0 {
+					continue
+				}
+				pr, ok := s.relations[relPairKey(c, r)]
+				if !ok {
+					continue
+				}
+				num += w * pr.value
+				den += w
+			}
+			if den > 0 {
+				v = num / den
+			}
+		}
+		key := [2]string{newID, q}
+		if key[0] > key[1] {
+			key[0], key[1] = key[1], key[0]
+		}
+		s.rpol[key] = v
+	}
+	// Secession membership transfer (section 3.4): the parent
+	// weight moves in full to the new polity; other memberships
+	// are retained - overlap survives secession.
+	if w, ok := c.memberships[parent]; ok && w > 0 {
+		delete(c.memberships, parent)
+		c.memberships[newID] = w
+		s.emit(map[string]interface{}{"type": "MEMBERSHIP_LOST",
+			"colony": c.body, "polity": parent, "at": rnd(t),
+			"cause": "secession"})
+		s.emit(map[string]interface{}{"type": "MEMBERSHIP_GAINED",
+			"colony": c.body, "polity": newID, "weight": rnd(w),
+			"at": rnd(t), "cause": "secession"})
+		c.polity = primaryOf(c.memberships)
 	}
 }
 
@@ -1446,8 +1697,12 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 	// (3.2), membership-weighted accrual and drift blends (3.2),
 	// colony relations with the shared-membership kinship /
 	// polity-affinity terms (3.3), R_pol relaxation (3.3), and
-	// contact-neighbourhood turnover (3.4). Emergent polities,
-	// resources and belief remain NOT_RUN in this engine.
+	// contact-neighbourhood turnover (3.4). Slice 3: threshold
+	// evaluation (SCHISM / SECEDE, R25 3.3 with the section 4
+	// posture modifiers) and emergent polities (section 7:
+	// POLITY_FOUNDED, the trait-derivation table, initial R_pol,
+	// the secession membership transfer). Resources and belief
+	// remain NOT_RUN in this engine.
 	s.polByID = map[string]*polityDef{}
 	s.seatByPolity = map[string]*colony{}
 	s.rpol = map[[2]string]float64{}
@@ -1456,6 +1711,15 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 	s.declUsed = map[string]bool{}
 	s.relations = map[[2]int]*relPair{}
 	s.lastPolityT = s.start
+	// R27 slice 3: effective drift rate and emergent-polity state.
+	s.driftRateEff = driftRate
+	if in.DriftRateMult != nil {
+		if !(*in.DriftRateMult > 0) {
+			return nil, fmt.Errorf("drift_rate_multiplier must be > 0")
+		}
+		s.driftRateEff = driftRate * *in.DriftRateMult
+	}
+	s.foundedCount = map[string]int{}
 	if in.PolityMode != "" && in.PolityMode != "off" && in.PolityMode != "on" {
 		return nil, fmt.Errorf("unknown polity_mode: %s", in.PolityMode)
 	}
@@ -1519,6 +1783,38 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				return nil, fmt.Errorf("polity %s bad membership_regime: %s", d.ID, regime)
 			}
 			pol.memberCap = cap
+			pol.memberRegime = regime
+			// R27 slice 3: the section 4 / section 8 trait values.
+			// secession_posture carries the threshold modifiers and
+			// the post-secession floor the threshold evaluation
+			// reads; the rest are derivation/readout state.
+			posture := d.Traits.SecessionPosture
+			if posture == "" {
+				posture = "neutral"
+			}
+			mods, ok := postureTable[posture]
+			if !ok {
+				return nil, fmt.Errorf("polity %s bad secession_posture: %s", d.ID, posture)
+			}
+			pol.secessionPosture = posture
+			pol.schismMod = mods.schism
+			pol.secedeMod = mods.secede
+			pol.postFloor = mods.floor
+			pol.launchAuthority = d.Traits.LaunchAuthority
+			est := d.Traits.Establishment
+			if est == "" {
+				est = "none"
+			}
+			switch est {
+			case "established", "plural", "secular", "none":
+			default:
+				return nil, fmt.Errorf("polity %s bad establishment: %s", d.ID, est)
+			}
+			pol.establishment = est
+			pol.economicPosture = d.Traits.EconomicPosture
+			if d.Belief != nil && d.Belief.OfficialPackage != nil {
+				pol.officialPackage = *d.Belief.OfficialPackage
+			}
 			for _, n := range d.Tech.Unlocked {
 				if fx.Nodes[n] == nil {
 					return nil, fmt.Errorf("polity %s unlocks unknown node: %s", d.ID, n)
@@ -1851,7 +2147,7 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 				}
 				nc.polity = primaryOf(nc.memberships)
 				nc.drift = clampF(rnd(sh.d0Base+
-					driftRate*sh.iRoute*sh.travelYears), 0, 1)
+					s.driftRateEff*sh.iRoute*sh.travelYears), 0, 1)
 				nc.iso = sh.iRoute
 				nc.civLast = sh.arrive
 				s.registerContact(sh.launcher, nc, t)
@@ -2305,7 +2601,8 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			}
 		}
 		for _, e := range s.events {
-			if e["type"] == "MEMBERSHIP_GAINED" || e["type"] == "MEMBERSHIP_LOST" {
+			if e["type"] == "MEMBERSHIP_GAINED" || e["type"] == "MEMBERSHIP_LOST" ||
+				e["type"] == "POLITY_FOUNDED" {
 				membershipsActive = true
 			}
 		}
@@ -2344,6 +2641,13 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			}
 			entry["memberships"] = mems
 			entry["drift"] = rnd(c.drift)
+		}
+		if c.driftRefSelf {
+			// Slice 3: the drift reference was re-based to the
+			// colony itself (SCHISM / SECEDE, R25 section 3.3).
+			// Emitted only for records that crossed, so runs
+			// without a crossing keep the prior schema exactly.
+			entry["drift_reference"] = c.body
 		}
 		outCols = append(outCols, entry)
 		if c.body != fx.Origin && c.mature != nil && *c.mature <= s.end {
@@ -2397,10 +2701,12 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 		"colonies": outCols, "origins": outOrigins,
 		"events": evOut, "warnings": s.warnings,
 	}
-	if s.multi {
-		// Polity summary: emitted only when the run declares two or more
-		// founding polities. Single-polity runs (including the section 11
-		// reduction) keep the legacy output schema exactly.
+	if s.multi || len(s.emergentSeats) > 0 {
+		// Polity summary: emitted when the run declares two or more
+		// founding polities, or when a secession founded an emergent
+		// polity (slice 3). Single-polity runs without a secession
+		// (including the section 11 reduction) keep the legacy output
+		// schema exactly.
 		outPols := []interface{}{}
 		for _, sc := range s.seatsByPolity {
 			var techList []string
@@ -2413,6 +2719,32 @@ func compute(in Input, fx *Fixture) (map[string]interface{}, error) {
 			}
 			outPols = append(outPols, map[string]interface{}{
 				"polity": sc.polity, "seat": fx.Origin, "tech_unlocked": techList})
+		}
+		// Emergent polities (section 7), in founding order, with the
+		// derived-trait readout of the derivation table.
+		for _, sc := range s.emergentSeats {
+			np := s.polByID[sc.seatPolity]
+			var techList []string
+			for n := range sc.tech {
+				techList = append(techList, n)
+			}
+			sort.Strings(techList)
+			if techList == nil {
+				techList = []string{}
+			}
+			outPols = append(outPols, map[string]interface{}{
+				"polity": sc.seatPolity, "seat": sc.body,
+				"tech_unlocked": techList,
+				"emergent":      true, "parent_polity": sc.emergentParent,
+				"traits": map[string]interface{}{
+					"launch_authority":        np.launchAuthority,
+					"secession_posture":       np.secessionPosture,
+					"diffusion_policy":        np.diffusionPolicy,
+					"establishment":           np.establishment,
+					"membership_regime":       np.memberRegime,
+					"economic_posture":        np.economicPosture,
+					"accrual_rate_multiplier": np.accMult,
+					"drift_offset":            rnd(np.driftOffset)}})
 		}
 		out["polities"] = outPols
 	}

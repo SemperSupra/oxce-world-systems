@@ -296,6 +296,110 @@ def test_foundings_validation_fails_closed():
     else:
         raise AssertionError("foundings accepted without polity_mode")
 
+def _pol3(pid, unlocked, policy="open", posture="neutral", mult=1.0,
+          drift=0.0):
+    """Slice-3 polity with the full trait surface."""
+    return {"id": pid, "seat": "earth", "drift_offset": drift,
+            "tech": {"unlocked": list(unlocked),
+                     "tier_access": ["T1", "T2", "T3"],
+                     "accrual_rate_multiplier": mult,
+                     "research_priority": ["spin-gravity",
+                                           "fusion-propulsion"]},
+            "traits": {"diffusion_policy": policy,
+                       "membership_regime": "dual",
+                       "secession_posture": posture,
+                       "launch_authority": "federal",
+                       "establishment": "plural",
+                       "economic_posture": "market"}}
+
+
+_MERIDIAN_SET = ["reusable-heavy-lift", "orbital-refuelling",
+                 "isru-propellant", "closed-loop-eclss",
+                 "in-space-construction"]
+
+
+def test_secession_founds_polity():
+    # Forced drift regime (drift_rate_multiplier 50, the R27 Arm D
+    # forcing provision): a colony crosses the tolerant thresholds
+    # and its SECEDE founds a polity with the section 7 derivation
+    # and the secession membership transfer.
+    pol = _pol3("pol-p", _MERIDIAN_SET, posture="tolerant")
+    r = compute({"end_year": 2150, "polity_mode": "on",
+                 "drift_rate_multiplier": 50, "polities": [pol]}, fx)
+    founded = [e for e in r["events"] if e["type"] == "POLITY_FOUNDED"]
+    assert founded, "forced drift regime produced no POLITY_FOUNDED"
+    ev = founded[0]
+    body = ev["colony"]
+    assert ev["parent_polity"] == "pol-p" and ev["cause"] == "secession"
+    assert ev["polity"] == "pol:" + body
+    sec = [e for e in r["events"] if e["type"] == "SECEDE"]
+    assert sec and sec[0]["colony"] == body and sec[0]["cause"] == "drift"
+    assert sec[0]["new_origin"] == body and sec[0]["at"] == ev["at"]
+    lost = [e for e in r["events"] if e["type"] == "MEMBERSHIP_LOST"
+            and e["colony"] == body and e["cause"] == "secession"]
+    gained = [e for e in r["events"] if e["type"] == "MEMBERSHIP_GAINED"
+              and e["colony"] == body and e["cause"] == "secession"]
+    assert lost == [{"type": "MEMBERSHIP_LOST", "colony": body,
+                     "polity": "pol-p", "at": ev["at"],
+                     "cause": "secession"}], lost
+    assert gained == [{"type": "MEMBERSHIP_GAINED", "colony": body,
+                       "polity": "pol:" + body, "weight": 1.0,
+                       "at": ev["at"], "cause": "secession"}], gained
+    entry = next(p for p in r["polities"] if p["polity"] == "pol:" + body)
+    assert entry["emergent"] is True and entry["seat"] == body
+    assert entry["parent_polity"] == "pol-p"
+    tr = entry["traits"]
+    assert tr == {"launch_authority": "distributed",
+                  "secession_posture": "tolerant",
+                  "diffusion_policy": "open",
+                  "establishment": "plural",
+                  "membership_regime": "dual",
+                  "economic_posture": "market",
+                  "accrual_rate_multiplier": 1.0,
+                  "drift_offset": tr["drift_offset"]}, tr
+    col = next(c for c in r["colonies"] if c["id"] == body)
+    assert col["drift_reference"] == body and col["is_origin"]
+    # Control: unforced, nothing founds by 2150.
+    r0 = compute({"end_year": 2150, "polity_mode": "on",
+                  "polities": [pol]}, fx)
+    assert not [e for e in r0["events"]
+                if e["type"] in ("SCHISM", "SECEDE", "POLITY_FOUNDED")]
+
+
+def test_secession_closed_derives_guarded():
+    pol = _pol3("pol-k", _MERIDIAN_SET, policy="closed",
+                posture="suppressive", mult=0.7, drift=0.0)
+    r = compute({"end_year": 2200, "polity_mode": "on",
+                 "drift_rate_multiplier": 50, "polities": [pol]}, fx)
+    founded = [e for e in r["events"] if e["type"] == "POLITY_FOUNDED"]
+    assert founded, "closed parent produced no POLITY_FOUNDED"
+    entry = next(p for p in r["polities"]
+                 if p["polity"] == founded[0]["polity"])
+    assert entry["traits"]["diffusion_policy"] == "guarded"
+    assert entry["traits"]["secession_posture"] == "tolerant"
+    assert entry["traits"]["accrual_rate_multiplier"] == 0.7
+
+
+def test_secession_confederal_floor():
+    # Section 7 + section 4: R_pol(new, parent) initialises at the
+    # colony's relations to its origin, floored by the parent
+    # posture's floor - 0.0 for confederal. Read at a horizon just
+    # past the founding step, before relaxation can move it far
+    # (rate 0.05/yr), the pair must sit at or above the floor.
+    pol = _pol3("pol-s", _MERIDIAN_SET, posture="confederal", mult=0.8,
+                drift=0.2)
+    r = compute({"end_year": 2200, "polity_mode": "on",
+                 "drift_rate_multiplier": 50, "polities": [pol]}, fx)
+    founded = [e for e in r["events"] if e["type"] == "POLITY_FOUNDED"]
+    assert founded, "confederal parent produced no POLITY_FOUNDED"
+    y = founded[0]["at"]
+    r2 = compute({"end_year": y + 0.01, "polity_mode": "on",
+                  "drift_rate_multiplier": 50, "polities": [pol]}, fx)
+    pair = next(p for p in r2["polity_relations"]
+                if {p["a"], p["b"]} == {founded[0]["polity"], "pol-s"})
+    assert pair["r"] >= -0.001, pair
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for f in fns:
