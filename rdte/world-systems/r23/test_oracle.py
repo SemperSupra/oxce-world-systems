@@ -229,3 +229,23 @@ class TestR23Meme(unittest.TestCase):
         self.assertEqual((adopt["from"], adopt["to"], adopt["at"]), ("SOL", "X", 2425))
         x = next(c for c in out["colonies"] if c["id"] == "X")
         self.assertEqual(x["memes"][0]["variant"], "meme@SOL")
+
+    def test_two_carrier_field_only_delta_and_validation(self):
+        base = ref_input(payload_profile="generation",
+                         propulsion_profile="fusion-torch", tech_mode="emergent",
+                         tech_tiers_enabled=["T1", "T2"], end_year=3400)
+        leg = compute(base, PROFS)
+        two = compute({**base, "spread_mode": "two-carrier"}, PROFS)
+        self.assertEqual((leg["settled"], leg["matured"]), (two["settled"], two["matured"]))
+        self.assertTrue(any(e["type"] == "TECH_SEND" and e.get("carrier") == "transmission" for e in two["events"]))
+        self.assertTrue(any(e["type"] == "TECH_RECEIVE" and e.get("carrier") == "transmission" for e in two["events"]))
+        dep = compute({**base, "spread_mode": "two-carrier", "dependency_carriage": True}, PROFS)
+        self.assertTrue(any(e["type"] == "TECH_RECEIVE" and e.get("carrier") == "carriage" for e in dep["events"]))
+        for bad in (
+            {"spread_mode": "bogus"},
+            {"carrier_mode": "carriage-only"},
+            {"dependency_carriage": True},
+            {"spread_mode": "two-carrier", "carrier_mode": "bogus"},
+        ):
+            with self.assertRaises(ValueError):
+                compute({**base, **bad}, PROFS)

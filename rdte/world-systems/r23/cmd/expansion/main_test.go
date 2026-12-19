@@ -563,3 +563,82 @@ func TestTransmissionConversion(t *testing.T) {
 		t.Fatalf("ADOPT = %+v", adopt)
 	}
 }
+
+func TestTwoCarrierFieldOnlyDeltaAndDependencyCarriage(t *testing.T) {
+	g := loadGeom(t)
+	profs := loadProfiles(t)
+	base := techInput(g)
+	base.Propulsion = "fusion-torch"
+	base.TechMode = "emergent"
+	base.TechTiers = &[]string{"T1", "T2"}
+	base.End = 3400
+
+	rLeg, err := simulate(base, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tc := base
+	tc.SpreadMode = "two-carrier"
+	rTwo, err := simulate(tc, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legRes := rLeg.(Result)
+	twoRes := rTwo.(Result)
+	if legRes.Settled != twoRes.Settled || legRes.Matured != twoRes.Matured {
+		t.Fatalf("field-only delta changed settled/matured: %d/%d vs %d/%d",
+			legRes.Settled, legRes.Matured, twoRes.Settled, twoRes.Matured)
+	}
+	var sawSendCarrier, sawRecvCarrier bool
+	for _, ev := range twoRes.Events {
+		if ev.Type == "TECH_SEND" {
+			if ev.Carrier != "transmission" {
+				t.Fatalf("TECH_SEND missing carrier=transmission: %+v", ev)
+			}
+			sawSendCarrier = true
+		}
+		if ev.Type == "TECH_RECEIVE" {
+			if ev.Carrier != "transmission" {
+				t.Fatalf("TECH_RECEIVE missing carrier=transmission: %+v", ev)
+			}
+			sawRecvCarrier = true
+		}
+	}
+	if !sawSendCarrier || !sawRecvCarrier {
+		t.Fatalf("expected TECH_SEND/TECH_RECEIVE carrier fields: send=%v recv=%v", sawSendCarrier, sawRecvCarrier)
+	}
+
+	// Dependency carriage emits carrier=carriage TECH_RECEIVE and carriage-caused TECH_UNLOCK.
+	dc := tc
+	dc.DependencyCarriage = true
+	rDep, err := simulate(dc, profs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawCarriageRecv bool
+	for _, ev := range rDep.(Result).Events {
+		if ev.Type == "TECH_RECEIVE" && ev.Carrier == "carriage" {
+			sawCarriageRecv = true
+		}
+	}
+	if !sawCarriageRecv {
+		t.Fatal("dependency_carriage produced no carrier=carriage TECH_RECEIVE")
+	}
+}
+
+func TestTwoCarrierValidationFailsClosed(t *testing.T) {
+	g := loadGeom(t)
+	profs := loadProfiles(t)
+	for _, mut := range []func(*Input){
+		func(in *Input) { in.SpreadMode = "bogus" },
+		func(in *Input) { in.CarrierMode = "carriage-only" },
+		func(in *Input) { in.DependencyCarriage = true },
+		func(in *Input) { in.SpreadMode = "two-carrier"; in.CarrierMode = "bogus" },
+	} {
+		in := techInput(g)
+		mut(&in)
+		if _, err := simulate(in, profs); err == nil {
+			t.Fatalf("invalid spread/carrier config accepted")
+		}
+	}
+}
