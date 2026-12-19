@@ -27,7 +27,7 @@ jobs:
           go test -count=1 ./...
           go vet ./...
           python3 -m unittest -v test_oracle
-          python3 -m py_compile oracle.py doe.py doe2.py doe3.py test_oracle.py validate_profiles.py ../r26/doe_carriers.py ../r26/doe_genes.py ../r26/doe_designs.py
+          python3 -m py_compile oracle.py doe.py doe2.py doe3.py test_oracle.py validate_profiles.py ../r26/doe_carriers.py ../r26/doe_genes.py ../r26/doe_designs.py ../r26/doe_normative.py
           echo R26_CONTRACT_NEGATIVE_CONTROLS_PASS
   factorial:
     runs-on: ubuntu-24.04
@@ -61,6 +61,10 @@ jobs:
           python3 doe_designs.py --go "$RUNNER_TEMP/r26-go" --out "$RUNNER_TEMP/r26-designs-replay.json"
           cmp "$RUNNER_TEMP/r26-designs.json" "$RUNNER_TEMP/r26-designs-replay.json"
           cmp "$RUNNER_TEMP/r26-designs.json" results-designs.json
+          python3 doe_normative.py --go "$RUNNER_TEMP/r26-go" --out "$RUNNER_TEMP/r26-normative.json"
+          python3 doe_normative.py --go "$RUNNER_TEMP/r26-go" --out "$RUNNER_TEMP/r26-normative-replay.json"
+          cmp "$RUNNER_TEMP/r26-normative.json" "$RUNNER_TEMP/r26-normative-replay.json"
+          cmp "$RUNNER_TEMP/r26-normative.json" results-normative.json
           echo R26_DOE_PARITY_REPLAY_PASS
       - name: Short-lived public synthetic receipt
         if: always()

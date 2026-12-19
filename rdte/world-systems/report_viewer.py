@@ -18,6 +18,7 @@ ARTIFACTS = [
     ("r26-s1", "R26 Slice 1: Knowledge Carriers", WS_DIR / "r26" / "results-carriers.json"),
     ("r26-s2", "R26 Slice 2: Genetic Packages", WS_DIR / "r26" / "results-genes.json"),
     ("r26-s3", "R26 Slice 3: Machine Design Packages", WS_DIR / "r26" / "results-designs.json"),
+    ("r26-s4", "R26 Slice 4: Normative Packages", WS_DIR / "r26" / "results-normative.json"),
     ("r27-s1", "R27 Slice 1: Polities & R_pol", WS_DIR / "r27" / "results-polities.json"),
     ("r27-s2", "R27 Slice 2: Overlapping Memberships", WS_DIR / "r27" / "results-memberships.json"),
     ("r27-s3", "R27 Slice 3: Emergent Polities", WS_DIR / "r27" / "results-emergent.json"),
@@ -93,6 +94,8 @@ def _row_timeline_note(row):
         return f"unlock_causes: {len(row['unlock_causes'])}"
     if "transmission_rescues" in row:
         return f"rescues: {row['transmission_rescues']}, corrupt: {row.get('held_corrupt', 0)}"
+    if "normative_refusals" in row:
+        return f"refusals: {row['normative_refusals']}, prot_settled: {row.get('protected_settled', 0)}"
     return "-"
 
 
@@ -252,8 +255,8 @@ def render_html(loaded):
 def run_self_test():
     """Verify deterministic artifact loading, JSON summary, and HTML rendering."""
     loaded = load_artifacts()
-    if len(loaded) < 8:
-        raise AssertionError(f"Expected >=8 committed result artifacts, got {len(loaded)}")
+    if len(loaded) < 9:
+        raise AssertionError(f"Expected >=9 committed result artifacts, got {len(loaded)}")
     summary = build_summary(loaded)
     if summary["total_cells"] <= 0 or summary["total_parity_executions"] <= 0:
         raise AssertionError(f"Unexpected empty summary: {summary}")
