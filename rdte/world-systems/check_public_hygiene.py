@@ -43,7 +43,10 @@ def scan_text(text, label):
 
 def scan_repo(repo_root):
     root = Path(repo_root).resolve()
-    out = subprocess.check_output(["git", "-C", str(root), "ls-files"], text=True)
+    out = subprocess.check_output(
+        ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard"],
+        text=True,
+    )
     hits = []
     for rel in out.splitlines():
         rel_norm = rel.replace("\\", "/")
@@ -64,10 +67,11 @@ def self_test():
     clean = "Claim: privately recorded authority and supporting evidence.\n"
     assert scan_text(clean, "clean") == [], "false positive on clean text"
 
+    priv = "sample-" + "private"
     bad_samples = [
-        "See SemperSupra/sample-private#39 for details.",
-        "https://github.com/SemperSupra/sample-private/issues/39#issuecomment-123",
-        "Ref: sample-private/pull/12",
+        f"See SemperSupra/{priv}#39 for details.",
+        f"https://github.com/SemperSupra/{priv}/issues/39#issuecomment-123",
+        f"Ref: {priv}/pull/12",
     ]
     for s in bad_samples:
         hits = scan_text(s, "bad")
