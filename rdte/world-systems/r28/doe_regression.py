@@ -161,14 +161,14 @@ def run(go_binary, out_path):
             }
             cells.append(("C", cid, sc))
 
-    # Arm D: reconnection (4 cells)
+    # Arm D: recovery contrast (remnants x research_rate; 4 cells)
     for rem in (True, False):
-        for diff in (True, False):
-            cid = f"armD-rem{str(rem).lower()}-diff{str(diff).lower()}"
+        for rr in (5.0, 2.5):
+            cid = f"armD-rem{str(rem).lower()}-rr{rr}"
             sc = {
                 **base,
                 "remnants_enabled": rem,
-                "research_rate": 5.0 if diff else 2.5,
+                "research_rate": rr,
                 "upkeep_scale": 50.0,
                 "civ": {
                     "drift_rate": 0.0005,

@@ -198,7 +198,7 @@
     },
     {
       "arm": "D",
-      "cell": "armD-remtrue-difftrue",
+      "cell": "armD-remtrue-rr5.0",
       "expire_causes": {},
       "ledger_sha256": "baf7c0db85a8586ac8c9a33032eafaae80b04e98f907465672ec7dd157daa6a5",
       "matured": 5,
@@ -214,7 +214,7 @@
     },
     {
       "arm": "D",
-      "cell": "armD-remtrue-difffalse",
+      "cell": "armD-remtrue-rr2.5",
       "expire_causes": {},
       "ledger_sha256": "a599ed15d2db4ca774b4df65a4f6de8d878c0151d8dc0a36cfb349a8850c6a22",
       "matured": 5,
@@ -227,7 +227,7 @@
     },
     {
       "arm": "D",
-      "cell": "armD-remfalse-difftrue",
+      "cell": "armD-remfalse-rr5.0",
       "expire_causes": {},
       "ledger_sha256": "715bd4eed6e9d5d9d72ea9ebc74b68c41fb1ab1723a116471e2e6edf34dcfbef",
       "matured": 5,
@@ -240,7 +240,7 @@
     },
     {
       "arm": "D",
-      "cell": "armD-remfalse-difffalse",
+      "cell": "armD-remfalse-rr2.5",
       "expire_causes": {},
       "ledger_sha256": "a599ed15d2db4ca774b4df65a4f6de8d878c0151d8dc0a36cfb349a8850c6a22",
       "matured": 5,
