@@ -95,6 +95,20 @@ def build_suites():
                 "kind": "python",
             },
         ],
+        "r29": [
+            {
+                "name": "r29_validate_feasibility",
+                "cwd": WS_DIR / "r29",
+                "cmd": [py, "validate_feasibility.py"],
+                "kind": "python",
+            },
+            {
+                "name": "r29_test_feasibility",
+                "cwd": WS_DIR / "r29",
+                "cmd": [py, "-m", "unittest", "-v", "test_feasibility.py"],
+                "kind": "python",
+            },
+        ],
         "viewer": [
             {
                 "name": "report_viewer_self_test",

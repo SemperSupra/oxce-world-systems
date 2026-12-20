@@ -1,0 +1,55 @@
+name: World Systems R29 scenario feasibility DOE
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r29/**'
+      - '.github/workflows/world-systems-r29.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: R29 validation and unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r29
+          python3 validate_feasibility.py
+          python3 -m unittest -v test_feasibility.py
+          python3 -m py_compile feasibility.py test_feasibility.py doe_feasibility.py validate_feasibility.py
+          echo R29_CONTRACT_CONTROLS_PASS
+  factorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Execute R29 acceptance DOE (K1-K4) with Go/Python parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r23
+          go build -o "$RUNNER_TEMP/r23-go" ./cmd/expansion
+          cd ../r25
+          go build -o "$RUNNER_TEMP/r25-go" ./cmd/expansion
+          cd ../r29
+          python3 doe_feasibility.py --go-r23 "$RUNNER_TEMP/r23-go" --go-r25 "$RUNNER_TEMP/r25-go" --out "$RUNNER_TEMP/r29-feasibility.json"
+          python3 doe_feasibility.py --go-r23 "$RUNNER_TEMP/r23-go" --go-r25 "$RUNNER_TEMP/r25-go" --out "$RUNNER_TEMP/r29-feasibility-replay.json"
+          cmp "$RUNNER_TEMP/r29-feasibility.json" "$RUNNER_TEMP/r29-feasibility-replay.json"
+          cmp "$RUNNER_TEMP/r29-feasibility.json" results-feasibility.json
+          echo R29_DOE_PARITY_AND_REPLAY_PASS
+      - name: Short-lived public synthetic receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r29-synthetic-feasibility
+          retention-days: 3
+          path: |
+            rdte/world-systems/r29/results-feasibility.json
