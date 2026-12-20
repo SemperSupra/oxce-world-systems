@@ -1,0 +1,190 @@
+{
+  "binding_constraints": [],
+  "breakthroughs": [],
+  "feasible_region": {
+    "axis_ranges": {},
+    "cells": []
+  },
+  "gaps": [
+    {
+      "blocking_fact": {
+        "derived": true,
+        "enabling_rule": "precondition for TECH_LOST with bind {} never held",
+        "event": "TECH_LOST",
+        "kind": "ABSENCE"
+      },
+      "class": "technology",
+      "clause_id": "c1",
+      "nearest_miss_cell": "s1-000",
+      "signature": "technology|TECH_LOST|none|TECH_LOST:c1"
+    },
+    {
+      "blocking_fact": {
+        "derived": true,
+        "enabling_rule": "capability, admission, or prerequisite gate never cleared",
+        "event": "TECH_UNLOCK",
+        "kind": "ABSENCE"
+      },
+      "class": "technology",
+      "clause_id": "c2",
+      "nearest_miss_cell": "s1-000",
+      "signature": "technology|TECH_UNLOCK|none|TECH_UNLOCK:c2"
+    }
+  ],
+  "nearest_misses": [
+    {
+      "cell_id": "s1-000",
+      "clause_vector": [
+        {
+          "count": 0,
+          "event": "TECH_LOST",
+          "id": "c1",
+          "matched": false,
+          "slack": 1000.0
+        },
+        {
+          "count": 0,
+          "event": "TECH_UNLOCK",
+          "id": "c2",
+          "matched": false,
+          "slack": 1000.0
+        }
+      ],
+      "distance": [
+        2,
+        0,
+        2000.0,
+        0.0
+      ],
+      "forbidden_hits": [],
+      "ledger_sha256": "3eaf40bf6e26fb6fe1d4fb45cd1eb83e5ff6003e8a3c7c2875f0f2287da03ec9",
+      "params": {
+        "end_year": 3400,
+        "hub.settlement_lifetime_years": 300,
+        "spoke.local_industry_fraction": "low",
+        "spoke.stock_cap_years": 2
+      }
+    },
+    {
+      "cell_id": "s1-001",
+      "clause_vector": [
+        {
+          "count": 0,
+          "event": "TECH_LOST",
+          "id": "c1",
+          "matched": false,
+          "slack": 1000.0
+        },
+        {
+          "count": 0,
+          "event": "TECH_UNLOCK",
+          "id": "c2",
+          "matched": false,
+          "slack": 1000.0
+        }
+      ],
+      "distance": [
+        2,
+        0,
+        2000.0,
+        0.0
+      ],
+      "forbidden_hits": [],
+      "ledger_sha256": "1033bbfa3056e845d7b59f57cdc0d9ba90e12878691e3ac4742b235d12e04ce9",
+      "params": {
+        "end_year": 3400,
+        "hub.settlement_lifetime_years": 300,
+        "spoke.local_industry_fraction": "high",
+        "spoke.stock_cap_years": 2
+      }
+    },
+    {
+      "cell_id": "s1-002",
+      "clause_vector": [
+        {
+          "count": 0,
+          "event": "TECH_LOST",
+          "id": "c1",
+          "matched": false,
+          "slack": 1000.0
+        },
+        {
+          "count": 0,
+          "event": "TECH_UNLOCK",
+          "id": "c2",
+          "matched": false,
+          "slack": 1000.0
+        }
+      ],
+      "distance": [
+        2,
+        0,
+        2000.0,
+        0.0
+      ],
+      "forbidden_hits": [],
+      "ledger_sha256": "667ca9b646f22cc94b6c1ceadf63220386e8e56dd3d50d2bbd1709e74431fb75",
+      "params": {
+        "end_year": 3400,
+        "hub.settlement_lifetime_years": 300,
+        "spoke.local_industry_fraction": "low",
+        "spoke.stock_cap_years": 5
+      }
+    },
+    {
+      "cell_id": "s1-003",
+      "clause_vector": [
+        {
+          "count": 0,
+          "event": "TECH_LOST",
+          "id": "c1",
+          "matched": false,
+          "slack": 1000.0
+        },
+        {
+          "count": 0,
+          "event": "TECH_UNLOCK",
+          "id": "c2",
+          "matched": false,
+          "slack": 1000.0
+        }
+      ],
+      "distance": [
+        2,
+        0,
+        2000.0,
+        0.0
+      ],
+      "forbidden_hits": [],
+      "ledger_sha256": "28ed6b6a9eb14ae4749af455818e4a10925dbba0ad8b70ba53c1fa2295d67323",
+      "params": {
+        "end_year": 3400,
+        "hub.settlement_lifetime_years": 300,
+        "spoke.local_industry_fraction": "high",
+        "spoke.stock_cap_years": 5
+      }
+    }
+  ],
+  "not_run": [
+    "axes outside declared search_space held fixed"
+  ],
+  "provenance": {
+    "baseline_catalog_digests": {
+      "civ": "2cebf58400d11298f6466918b28c06919e37a89908c932e04db4d23e458aded0",
+      "profiles": "6c174c938f79597bc0bf84059f28ce60a4978ade11177bdee3885bcd8789d419"
+    },
+    "cells_executed": 4,
+    "engine": "r25-civ",
+    "executions": 8,
+    "fixture": "r25-arm-a-dark-age",
+    "repo_head": "dcb0d872b61da58dbb8dc39e945ed7538d097040",
+    "sandbox_catalog_digests": {}
+  },
+  "reason": null,
+  "registry_updates": [],
+  "scenario_id": "dark-age-regime-follow-on",
+  "spec_digest": "b00feb00c30d92972e8b23c1d9787c38665653bb8f8045fc38a7dcf43ba40890",
+  "spec_notes": [],
+  "study_id": "dark-age-regime-follow-on-b00feb00c30d",
+  "verdict": "INFEASIBLE-IN-SPACE"
+}
