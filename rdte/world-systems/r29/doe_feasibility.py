@@ -95,6 +95,7 @@ def run(go_r23: Path, go_r25: Path, out_path: Path) -> dict:
             "gaps": [{"signature": g["signature"], "class": g["class"], "kind": g["blocking_fact"]["kind"]} for g in rep["gaps"]],
             "breakthroughs": [{"id": b["candidate"]["id"], "role": b["role"], "tier": b["tier"], "side_effects": b["side_effects"]} for b in rep["breakthroughs"]],
             "nearest_misses_count": len(rep["nearest_misses"]),
+            "parity_failure": rep["provenance"].get("parity_failure"),
         })
 
     by_id = {r["study"]: r for r in rows}
@@ -104,8 +105,8 @@ def run(go_r23: Path, go_r25: Path, out_path: Path) -> dict:
     assert len(by_id["K2"]["feasible_cells"]) == 1, by_id["K2"]
     assert by_id["K3"]["verdict"] == "INFEASIBLE-IN-SPACE", by_id["K3"]
     assert by_id["K3"]["nearest_misses_count"] >= 1, by_id["K3"]
-    assert by_id["K4"]["cells_executed"] == 4 and by_id["K4"]["executions"] == 8, by_id["K4"]
-    assert by_id["K4"]["verdict"] == "INFEASIBLE-IN-SPACE", by_id["K4"]
+    assert by_id["K4"]["verdict"] == "UNDECIDED" and by_id["K4"]["reason"] == "parity-halt", by_id["K4"]
+    assert by_id["K4"]["parity_failure"] is not None, by_id["K4"]
 
     doc = {
         "schema": "public.world-systems.r29.doe-feasibility.v1",

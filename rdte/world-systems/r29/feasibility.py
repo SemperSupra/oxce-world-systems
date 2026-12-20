@@ -640,6 +640,7 @@ class EngineRunner:
                 bts.append("ai-childrearing")
             sc["breakthroughs"] = bts
         elif self.engine == "r25-civ":
+            geom = _load_json(R16_GEOM)
             ind_val = params.get("spoke.local_industry_fraction", params.get("local_industry_fraction", 0.05))
             if ind_val == "low":
                 ind_num = 0.05
@@ -649,15 +650,37 @@ class EngineRunner:
                 ind_num = float(ind_val)
             cap_val = float(params.get("spoke.stock_cap_years", params.get("stock_cap_years", 5.0)))
             hub_ts = float(params.get("hub.settlement_lifetime_years", params.get("settlement_lifetime_years", 300.0)))
+            fixture = spec.get("fixture", "")
+            if fixture == "r25-arm-c-hub-spoke":
+                site_ids = [o["id"] for o in geom["objects"] if o["id"] != geom["origin"]]
+                sites = {
+                    sid: {
+                        "capacity_class": "substantial",
+                        "local_fractions": {"life-support": 0.6, "industry": ind_num},
+                    }
+                    for sid in site_ids
+                }
+                sites[geom["origin"]] = {"lifetime_years": hub_ts}
+                branching = False
+                max_leg = float(params.get("max_leg_ly", 25.0))
+                end_yr = float(params.get("end_year", 3400.0))
+            else:
+                sites = {
+                    geom["origin"]: {"lifetime_years": hub_ts},
+                    "A": {"local_fractions": {"industry": ind_num}},
+                }
+                branching = bool(params.get("branching", True))
+                max_leg = float(params.get("max_leg_ly", 11.0))
+                end_yr = float(params.get("end_year", 2800.0))
             sc = {
-                "geometry": _load_json(R16_GEOM),
-                "branching": True,
-                "max_leg_ly": float(params.get("max_leg_ly", 11.0)),
+                "geometry": geom,
+                "branching": branching,
+                "max_leg_ly": max_leg,
                 "speed_c": float(params.get("speed_c", 2.0)),
                 "maturation_years": float(params.get("maturation_years", 15.0)),
                 "launch_interval_years": float(params.get("launch_interval_years", 5.0)),
                 "start_year": float(params.get("start_year", 2400.0)),
-                "end_year": float(params.get("end_year", 2800.0)),
+                "end_year": end_yr,
                 "propulsion_profile": params.get("propulsion_profile", "legacy-ftl"),
                 "payload_profile": params.get("payload_profile", "generation"),
                 "breakthroughs": list(params.get("breakthroughs", [])),
@@ -671,10 +694,7 @@ class EngineRunner:
                 "civ": {
                     "drift_rate": 0.0005,
                     "stock_cap_years": cap_val,
-                    "sites": {
-                        "SOL": {"lifetime_years": hub_ts},
-                        "A": {"local_fractions": {"industry": ind_num}},
-                    },
+                    "sites": sites,
                 },
                 "regression_mode": "on",
             }

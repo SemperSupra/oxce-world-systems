@@ -1,5 +1,5 @@
 {
-  "digest": "d325f4d51374ad6d90848a20e1f241990df69fa15e9a7cc293bb172b5898b568",
+  "digest": "5b3d3b238e2011d91b9de903bb55860f4fa2ffa5a1fbb7db7c9386e783d45be4",
   "schema": "public.world-systems.r29.doe-feasibility.v1",
   "studies": [
     {
@@ -32,6 +32,7 @@
         }
       ],
       "nearest_misses_count": 1,
+      "parity_failure": null,
       "reason": null,
       "scenario_id": "seed-ship-that-cannot-land",
       "spec_digest": "9f81e2990b60d6c19af24a8c572cf10adfc772a049208a2c456bf7ddc3e15083",
@@ -47,6 +48,7 @@
       ],
       "gaps": [],
       "nearest_misses_count": 0,
+      "parity_failure": null,
       "reason": null,
       "scenario_id": "r18-reference-feasible",
       "spec_digest": "c569ad4d74d7733e2570bdc3ba46c0ffca68e847e5866a13e02ba9a4134b6cc9",
@@ -66,6 +68,7 @@
         }
       ],
       "nearest_misses_count": 1,
+      "parity_failure": null,
       "reason": null,
       "scenario_id": "chem-ion-2401-impossible",
       "spec_digest": "49cb722e0cffd590f090d68b92cf894b7fc77c026b1abeff7e5ecf4c9086839b",
@@ -74,32 +77,21 @@
     },
     {
       "breakthroughs": [],
-      "cells_executed": 4,
-      "executions": 8,
+      "cells_executed": 1,
+      "executions": 2,
       "feasible_cells": [],
-      "gaps": [
-        {
-          "class": "physics-geometry",
-          "kind": "EVENT",
-          "signature": "physics-geometry|EXPIRE|lifetime|DEPEND_LOST:c1"
-        },
-        {
-          "class": "physics-geometry",
-          "kind": "EVENT",
-          "signature": "physics-geometry|EXPIRE|lifetime|TECH_LOST:c2"
-        },
-        {
-          "class": "physics-geometry",
-          "kind": "EVENT",
-          "signature": "physics-geometry|EXPIRE|lifetime|TECH_UNLOCK:c3"
-        }
-      ],
-      "nearest_misses_count": 4,
-      "reason": null,
+      "gaps": [],
+      "nearest_misses_count": 0,
+      "parity_failure": {
+        "cell_id": "s1-001",
+        "go_digest": "ae749b335d70d6cf6038c1b92ab3aed6654fa90fc3243a76ade39f1be066dda2",
+        "py_digest": "d6ed745056f92c17d5531444ac6fdf6214ec09a4b37271a730971fb42c93483d"
+      },
+      "reason": "parity-halt",
       "scenario_id": "the-long-silence",
       "spec_digest": "7a974084c16c02f6e841c17287160a41bbbfe187c43d2765cc7d484bb9e70129",
       "study": "K4",
-      "verdict": "INFEASIBLE-IN-SPACE"
+      "verdict": "UNDECIDED"
     }
   ]
 }
