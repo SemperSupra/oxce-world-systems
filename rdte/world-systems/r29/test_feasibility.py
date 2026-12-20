@@ -75,13 +75,30 @@ class TestStage0Validation(unittest.TestCase):
         with self.assertRaises(f.SpecError):
             f.validate_spec(sp)
 
-    def test_vocabulary_pending_detected_for_r28_design_only(self):
+    def test_vocabulary_pending_detected_from_engine_capabilities(self):
         long_silence = next(e for e in f.FEASIBILITY_DOC["examples"] if e["id"] == "the-long-silence")
-        res = f.validate_spec(long_silence, include_r28_vocab=False)
-        self.assertIn("TECH_LOST", res["pending_events"])
-        self.assertIn("TECH_UNLOCK{cause=recovery}", res["pending_events"])
-        res_landed = f.validate_spec(long_silence, include_r28_vocab=True)
+        # Landed r25-civ includes R28 TECH_LOST & TECH_UNLOCK{cause=recovery}
+        res_landed = f.validate_spec(long_silence)
         self.assertEqual(res_landed["pending_events"], [])
+        # Simulated pre-R28 engine without TECH_LOST/recovery returns vocabulary-pending
+        res_pre = f.validate_spec(long_silence, engine_vocab_override={"SETTLE", "DEPEND_LOST", "EXPIRE", "TECH_UNLOCK"})
+        self.assertIn("TECH_LOST", res_pre["pending_events"])
+        self.assertIn("TECH_UNLOCK{cause=recovery}", res_pre["pending_events"])
+
+    def test_sandbox_copy_applies_novel_candidate_delta(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = f._baseline_catalog_paths("r23-expansion")
+            novel = {
+                "axis_param": None,
+                "catalog_target": "profiles.breakthroughs",
+                "candidate": {"id": "novel-test-bt", "name": "Novel", "class": "SPECULATIVE", "changes": "test", "anchor": "test"},
+                "tier": "SPECULATIVE",
+                "class": "technology",
+            }
+            sbox_paths, sbox_dig = f._sandbox_copy(base, Path(tmp), [novel])
+            self.assertNotEqual(sbox_dig["profiles"], f.sha256_file(base["profiles"]))
+            sbox_doc = json.loads(sbox_paths["profiles"].read_text(encoding="utf-8"))
+            self.assertTrue(any(b["id"] == "novel-test-bt" for b in sbox_doc["breakthroughs"]))
 
 
 class TestPatternMatcher(unittest.TestCase):

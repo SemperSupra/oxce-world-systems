@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import copy
 import hashlib
+import importlib.util
 import itertools
 import json
 import shutil
@@ -61,6 +62,24 @@ def sha256_file(path: Path) -> str:
 
 def _load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+_ORACLE_CACHE: dict[str, Any] = {}
+
+
+def _load_oracle_module(name: str, path: Path) -> Any:
+    if name in _ORACLE_CACHE:
+        return _ORACLE_CACHE[name]
+    parent = str(path.parent)
+    if parent not in sys.path:
+        sys.path.insert(0, parent)
+    spec = importlib.util.spec_from_file_location(name, str(path))
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load oracle {path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    _ORACLE_CACHE[name] = mod
+    return mod
 
 
 # ---------------------------------------------------------------------------
@@ -167,7 +186,43 @@ def _known_engine_knobs(engine: str) -> set[str]:
     return common
 
 
-def validate_spec(spec: dict[str, Any], *, include_r28_vocab: bool = False) -> dict[str, Any]:
+def _engine_emitted_events(engine: str) -> set[str]:
+    """Inspect landed host engine sources to determine which events it actually emits."""
+    base = {
+        "SETTLE", "SHIP_LOST", "FLYBY", "EXPIRE", "TECH_UNLOCK", "TECH_SEND",
+        "TECH_RECEIVE", "TRANSMIT", "RECEIVE", "ADOPT", "REJECTED",
+        "GENE_CARRY", "GENE_SEND", "GENE_RECEIVE", "GENE_INTEGRATE",
+        "DESIGN_CARRY", "DESIGN_SEND", "DESIGN_RECEIVE", "DESIGN_INTEGRATE",
+        "DESIGN_FORK", "DESIGN_MERGE", "BELIEF_FORK", "REFUSE",
+    }
+    if engine == "r23-expansion":
+        src = (R23_DIR / "oracle.py").read_text(encoding="utf-8")
+        ev = set(base)
+        if '"TECH_LOST"' in src:
+            ev.add("TECH_LOST")
+        if '"REMNANT_LOST"' in src:
+            ev.add("REMNANT_LOST")
+        return ev
+    if engine == "r25-civ":
+        src = (R25_DIR / "oracle.py").read_text(encoding="utf-8")
+        ev = set(base) | {"DECLINE", "RECOVER", "DEPEND", "DEPEND_LOST", "SCHISM", "SECEDE"}
+        if '"TECH_LOST"' in src:
+            ev.add("TECH_LOST")
+        if '"REMNANT_LOST"' in src:
+            ev.add("REMNANT_LOST")
+        if '"recovery"' in src:
+            ev.add("TECH_UNLOCK{cause=recovery}")
+        return ev
+    if engine == "r24-sol":
+        src = (R24_DIR / "oracle.py").read_text(encoding="utf-8")
+        ev = {"SETTLE", "EXPIRE", "TECH_UNLOCK", "POLITY_FOUNDED", "MEMBERSHIP_GAINED", "MEMBERSHIP_LOST", "SCHISM", "SECEDE", "REFUSE"}
+        if '"TECH_LOST"' in src:
+            ev.add("TECH_LOST")
+        return ev
+    return set()
+
+
+def validate_spec(spec: dict[str, Any], *, engine_vocab_override: set[str] | None = None) -> dict[str, Any]:
     """Stage 0 validation. Raises SpecError on invalid spec; returns stage-0 summary."""
     schema = FEASIBILITY_DOC["spec_schema"]
     for req in schema["required_fields"]:
@@ -284,14 +339,14 @@ def validate_spec(spec: dict[str, Any], *, include_r28_vocab: bool = False) -> d
     if budget.get("max_cells", 0) <= 0 or budget.get("max_executions", 0) <= 0:
         raise SpecError("budget.max_cells and budget.max_executions must be positive")
 
-    # Vocabulary pending detection
+    # Engine-based vocabulary pending detection (§2.3 / §5.4)
+    emitted = engine_vocab_override if engine_vocab_override is not None else _engine_emitted_events(engine)
     pending_events: list[str] = []
     for cl in all_clauses:
         ev = cl["event"]
-        entry = vocab_map[ev]
-        if entry["status"] == "design-only" and not include_r28_vocab:
+        if ev not in emitted:
             pending_events.append(ev)
-        if ev == "TECH_UNLOCK" and cl.get("bind", {}).get("cause") == "recovery" and not include_r28_vocab:
+        if ev == "TECH_UNLOCK" and cl.get("bind", {}).get("cause") == "recovery" and "TECH_UNLOCK{cause=recovery}" not in emitted:
             pending_events.append("TECH_UNLOCK{cause=recovery}")
 
     return {
@@ -585,23 +640,44 @@ class EngineRunner:
                 bts.append("ai-childrearing")
             sc["breakthroughs"] = bts
         elif self.engine == "r25-civ":
+            ind_val = params.get("spoke.local_industry_fraction", params.get("local_industry_fraction", 0.05))
+            if ind_val == "low":
+                ind_num = 0.05
+            elif ind_val == "high":
+                ind_num = 0.8
+            else:
+                ind_num = float(ind_val)
+            cap_val = float(params.get("spoke.stock_cap_years", params.get("stock_cap_years", 5.0)))
+            hub_ts = float(params.get("hub.settlement_lifetime_years", params.get("settlement_lifetime_years", 300.0)))
             sc = {
                 "geometry": _load_json(R16_GEOM),
                 "branching": True,
-                "max_leg_ly": params.get("max_leg_ly", 11),
-                "launch_interval_years": params.get("launch_interval_years", 5),
-                "start_year": params.get("start_year", 2400),
-                "end_year": params.get("end_year", 3000),
+                "max_leg_ly": float(params.get("max_leg_ly", 11.0)),
+                "speed_c": float(params.get("speed_c", 2.0)),
+                "maturation_years": float(params.get("maturation_years", 15.0)),
+                "launch_interval_years": float(params.get("launch_interval_years", 5.0)),
+                "start_year": float(params.get("start_year", 2400.0)),
+                "end_year": float(params.get("end_year", 2800.0)),
                 "propulsion_profile": params.get("propulsion_profile", "legacy-ftl"),
-                "payload_profile": params.get("payload_profile", "legacy-unspecified"),
+                "payload_profile": params.get("payload_profile", "generation"),
+                "breakthroughs": list(params.get("breakthroughs", [])),
+                "settlement_lifetime_years": None,
+                "failure_rate_per_year": float(params.get("failure_rate_per_year", 0.0)),
+                "scenario_seed": 0,
+                "tech_mode": "emergent",
+                "tech_tiers_enabled": ["T1", "T2"],
+                "research_rate": 5.0,
+                "civ_mode": "full",
+                "civ": {
+                    "drift_rate": 0.0005,
+                    "stock_cap_years": cap_val,
+                    "sites": {
+                        "SOL": {"lifetime_years": hub_ts},
+                        "A": {"local_fractions": {"industry": ind_num}},
+                    },
+                },
+                "regression_mode": "on",
             }
-            for k, v in params.items():
-                if k in ("spoke.stock_cap_years", "stock_cap_years"):
-                    sc["stock_cap_years"] = v
-                elif k in ("spoke.local_industry_fraction", "local_industry_fraction"):
-                    sc["local_industry_fraction"] = v
-                elif k in ("hub.settlement_lifetime_years", "settlement_lifetime_years"):
-                    sc["settlement_lifetime_years"] = v
         elif self.engine == "r24-sol":
             sc = dict(params)
             sc.setdefault("start_year", 2025)
@@ -617,25 +693,22 @@ class EngineRunner:
             if self.engine == "r23-expansion":
                 prof_path = self.catalog_overrides.get("profiles", R23_DIR / "profiles.json")
                 go_out = json.loads(subprocess.check_output([str(self.go_binary), str(p), str(prof_path)], text=True, timeout=60))
-                sys.path.insert(0, str(R23_DIR))
-                from oracle import compute as r23_compute
-                py_out = r23_compute(sc, _load_json(prof_path))
+                mod = _load_oracle_module("r23_oracle", R23_DIR / "oracle.py")
+                py_out = mod.compute(sc, _load_json(prof_path))
             elif self.engine == "r25-civ":
                 prof_path = self.catalog_overrides.get("profiles", R23_DIR / "profiles.json")
                 civ_path = self.catalog_overrides.get("civ", R25_DIR / "civ.json")
                 go_out = json.loads(subprocess.check_output([str(self.go_binary), str(p), str(prof_path), str(civ_path)], text=True, timeout=120))
-                sys.path.insert(0, str(R25_DIR))
-                from oracle import compute as r25_compute
-                py_out = r25_compute(sc, _load_json(prof_path), _load_json(civ_path))
+                mod = _load_oracle_module("r25_oracle", R25_DIR / "oracle.py")
+                py_out = mod.compute(sc, _load_json(prof_path), _load_json(civ_path))
             elif self.engine == "r24-sol":
                 sol_path = self.catalog_overrides.get("sol", R24_DIR / "sol.json")
                 model_path = self.catalog_overrides.get("model", R24_DIR / "model.json")
                 pol_path = self.catalog_overrides.get("polities", R27_DIR / "polities.json")
                 go_out = json.loads(subprocess.check_output([str(self.go_binary), str(p), str(sol_path), str(model_path), str(pol_path)], text=True, timeout=120))
-                sys.path.insert(0, str(R24_DIR))
-                from oracle import compute as r24_compute, load_fixture
-                fx = load_fixture(str(sol_path), str(model_path), str(pol_path))
-                py_out = r24_compute(sc, fx)
+                mod = _load_oracle_module("r24_oracle", R24_DIR / "oracle.py")
+                fx = mod.load_fixture(str(sol_path), str(model_path), str(pol_path))
+                py_out = mod.compute(sc, fx)
             else:
                 raise SpecError(f"unsupported engine {self.engine!r}")
 
@@ -710,8 +783,12 @@ def classify_gap(clause: dict[str, Any], forbidden_hits: list[dict[str, Any]], l
                 cls = "physics-geometry"
             return cls, {"kind": "EVENT", "event": "EXPIRE", "cause": cause, "index": hit["index"]}
 
+    target_col = bind.get("colony") or bind.get("to")
     for ev in events:
         if ev["type"] == "REFUSE":
+            ev_col = ev.get("colony") or ev.get("to")
+            if target_col and not str(target_col).startswith("?") and ev_col and ev_col != target_col:
+                continue
             reason = ev.get("reason", "")
             if reason in ("political", "export-control"):
                 return "politics", {"kind": "EVENT", "event": "REFUSE", "reason": reason, "index": ev["_idx"]}
@@ -849,7 +926,12 @@ def _baseline_catalog_paths(engine: str) -> dict[str, Path]:
     return {}
 
 
-def _sandbox_copy(base_paths: dict[str, Path], sandbox_dir: Path) -> tuple[dict[str, Path], dict[str, str]]:
+def _sandbox_copy(
+    base_paths: dict[str, Path],
+    sandbox_dir: Path,
+    candidates: list[dict[str, Any]] | None = None,
+) -> tuple[dict[str, Path], dict[str, str]]:
+    """Copy baseline catalogs to sandbox_dir and apply any candidate catalog deltas (§8.2)."""
     sandbox_dir.mkdir(parents=True, exist_ok=True)
     out: dict[str, Path] = {}
     digests: dict[str, str] = {}
@@ -857,13 +939,48 @@ def _sandbox_copy(base_paths: dict[str, Path], sandbox_dir: Path) -> tuple[dict[
         dst = sandbox_dir / src.name
         shutil.copyfile(src, dst)
         out[k] = dst
+
+    # Apply catalog deltas for novel or sandbox-inserted candidates
+    for cand in (candidates or []):
+        entry = cand.get("candidate", {})
+        target = cand.get("catalog_target")
+        if target == "profiles.breakthroughs" and "profiles" in out:
+            doc = _load_json(out["profiles"])
+            bts = [b for b in doc.get("breakthroughs", []) if b.get("id") != entry.get("id")]
+            bts.append(entry)
+            doc["breakthroughs"] = bts
+            out["profiles"].write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        elif target == "profiles.tech_tree" and "profiles" in out:
+            doc = _load_json(out["profiles"])
+            tree = [n for n in doc.get("tech_tree", []) if n.get("id") != entry.get("id")]
+            tree.append(entry)
+            doc["tech_tree"] = tree
+            out["profiles"].write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        elif target == "civ.memes" and "civ" in out:
+            doc = _load_json(out["civ"])
+            memes = [m for m in doc.get("memes", []) if m.get("id") != entry.get("id")]
+            memes.append(entry)
+            doc["memes"] = memes
+            out["civ"].write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+    for k, dst in out.items():
         digests[k] = sha256_file(dst)
     return out, digests
 
 
 def _discover_breakthrough_candidates(spec: dict[str, Any]) -> list[dict[str, Any]]:
-    """Collect candidate entries from search_space breakthrough axes or landed catalog toggles."""
+    """Collect candidate entries from breakthrough_policy.candidates and search_space toggles."""
     cands: list[dict[str, Any]] = []
+    # Explicit novel/catalog candidates declared in breakthrough_policy
+    for item in spec.get("breakthrough_policy", {}).get("candidates", []):
+        entry = copy.deepcopy(item["entry"])
+        cands.append({
+            "axis_param": item.get("axis_param"),
+            "catalog_target": item.get("catalog_target", "profiles.breakthroughs"),
+            "candidate": entry,
+            "tier": entry.get("class", item.get("tier", "SPECULATIVE")),
+            "class": item.get("class", "technology"),
+        })
     if spec["engine"] in ("r23-expansion", "r25-civ"):
         profs = _load_json(R23_DIR / "profiles.json")
         bt_by_id = {b["id"]: b for b in profs.get("breakthroughs", [])}
@@ -875,8 +992,49 @@ def _discover_breakthrough_candidates(spec: dict[str, Any]) -> list[dict[str, An
                     bid = "directed-panspermia"
                 if bid in bt_by_id:
                     entry = copy.deepcopy(bt_by_id[bid])
-                    cands.append({"axis_param": p, "candidate": entry, "tier": entry.get("class", "SPECULATIVE"), "class": "technology"})
+                    cands.append({
+                        "axis_param": p,
+                        "catalog_target": "profiles.breakthroughs",
+                        "candidate": entry,
+                        "tier": entry.get("class", "SPECULATIVE"),
+                        "class": "technology",
+                    })
     return cands
+
+
+def _run_reference_panel(
+    engine: str,
+    spec: dict[str, Any],
+    base_runner: EngineRunner,
+    sbox_runner: EngineRunner,
+    bt_params: dict[str, Any],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Run §8.4 reference DOE panel against baseline vs sandbox catalog."""
+    if engine == "r23-expansion":
+        panel = [
+            ("control-reference", {"propulsion_profile": "legacy-ftl", "payload_profile": "legacy-unspecified", "speed_c": 2, "max_leg_ly": 11, "launch_interval_years": 5, "failure_rate_per_year": 0}),
+            ("bt-seed-beam-sail-r11-base", {"propulsion_profile": "beam-sail", "payload_profile": "seed", "max_leg_ly": 11, "launch_interval_years": 5}),
+        ]
+        # If sandbox toggles a scenario-level breakthrough, include the toggled cell in the sandbox panel check
+        side_effects: list[dict[str, Any]] = []
+        for cid, p_args in panel:
+            b_led, _ = base_runner.execute_cell(f"ref-base-{cid}", spec, p_args)
+            s_args = dict(p_args)
+            if cid == "bt-seed-beam-sail-r11-base":
+                for k, v in bt_params.items():
+                    if k.startswith("breakthroughs.") and v:
+                        s_args[k] = v
+            s_led, _ = sbox_runner.execute_cell(f"ref-sbox-{cid}", spec, s_args)
+            if b_led.get("settled") != s_led.get("settled") or b_led.get("matured") != s_led.get("matured"):
+                side_effects.append({
+                    "panel_cell": cid,
+                    "baseline_settled": b_led.get("settled", 0),
+                    "sandbox_settled": s_led.get("settled", 0),
+                    "baseline_matured": b_led.get("matured", 0),
+                    "sandbox_matured": s_led.get("matured", 0),
+                })
+        return side_effects, []
+    return [], [f"reference DOE panel §8.4 not configured for engine {engine!r}"]
 
 
 # ---------------------------------------------------------------------------
@@ -911,13 +1069,13 @@ def run_study(
     *,
     study_dir: Path | None = None,
     registry_path: Path | None = None,
-    include_r28_vocab: bool = False,
+    engine_vocab_override: set[str] | None = None,
     repo_head: str = "HEAD",
 ) -> dict[str, Any]:
     """Execute full R29 feasibility study and return the §9 study report."""
     spec_dig = sha256_obj(spec)
     study_id = f"{spec['id']}-{spec_dig[:12]}"
-    stage0 = validate_spec(spec, include_r28_vocab=include_r28_vocab)
+    stage0 = validate_spec(spec, engine_vocab_override=engine_vocab_override)
 
     base_paths = _baseline_catalog_paths(spec["engine"])
     base_digests = {k: sha256_file(v) for k, v in base_paths.items()}
@@ -991,7 +1149,8 @@ def run_study(
         # Stage 2: Adaptive refinement on numeric boundary-adjacent cells
         numeric_axes = [ax for ax in axes if "range" in ax]
         refinement_log: list[str] = []
-        if numeric_axes and len(executed) < max_cells and executions + 2 <= max_execs:
+        remaining_boundary_unresolved = 0
+        if numeric_axes:
             boundary_cands: list[dict[str, Any]] = []
             for i, a in enumerate(executed):
                 for j, b in enumerate(executed):
@@ -1007,6 +1166,7 @@ def run_study(
                                 if canon(cand) not in seen_param_keys:
                                     boundary_cands.append(cand)
             ranked = surrogate_rank_candidates(executed, boundary_cands, axes)
+            executed_in_s2 = 0
             for ridx, (cand, reason) in enumerate(ranked):
                 if len(executed) >= max_cells or executions + 2 > max_execs:
                     break
@@ -1018,8 +1178,10 @@ def run_study(
                 cid = f"s2-{ridx:03d}"
                 ledger, led_dig = runner.execute_cell(cid, spec, cand)
                 executions += 2
+                executed_in_s2 += 1
                 m = match_ledger(spec, ledger)
                 executed.append({"cell_id": cid, "params": cand, "ledger": ledger, "ledger_sha256": led_dig, "match": m})
+            remaining_boundary_unresolved = sum(1 for cand, _ in ranked if canon(cand) not in seen_param_keys)
 
         # Stage 3: Exact verification of baseline matches
         verified_baseline: list[dict[str, Any]] = []
@@ -1076,18 +1238,20 @@ def run_study(
         breakthrough_results: list[dict[str, Any]] = []
         verified_bt: list[dict[str, Any]] = []
         sandbox_digests: dict[str, str] = {}
+        panel_not_run: list[str] = []
         if not verified_baseline and spec.get("breakthrough_policy", {}).get("allowed") and bt_cands:
             allowed_classes = set(spec["breakthrough_policy"].get("classes_allowed", []))
             eligible = [c for c in bt_cands if c["class"] in allowed_classes]
             if eligible and executions + 2 <= max_execs:
                 with tempfile.TemporaryDirectory() as sbox_tmp:
-                    sbox_paths, sandbox_digests = _sandbox_copy(base_paths, Path(sbox_tmp))
+                    sbox_paths, sandbox_digests = _sandbox_copy(base_paths, Path(sbox_tmp), eligible)
                     sbox_runner = EngineRunner(spec["engine"], go_binary, sbox_paths)
                     # Test enabling eligible candidates on nearest-miss base params
                     base_params = dict(misses[0]["params"]) if misses else dict(grid_cells[0])
                     bt_params = dict(base_params)
                     for c in eligible:
-                        bt_params[c["axis_param"]] = True
+                        if c.get("axis_param"):
+                            bt_params[c["axis_param"]] = True
                     bt_led, bt_dig = sbox_runner.execute_cell("bt-all", spec, bt_params)
                     executions += 2
                     bt_m = match_ledger(spec, bt_led)
@@ -1097,12 +1261,20 @@ def run_study(
                         executions += 2
                         if v_dig == bt_dig:
                             verified_bt.append({"cell_id": "bt-all", "params": bt_params, "ledger_sha256": bt_dig, "match": bt_m})
+                            side_effects, panel_not_run = _run_reference_panel(spec["engine"], spec, runner, sbox_runner, bt_params)
                             # Single-candidate ablation (§8.3)
                             for c in eligible:
                                 abl_params = dict(bt_params)
-                                abl_params[c["axis_param"]] = False
+                                if c.get("axis_param"):
+                                    abl_params[c["axis_param"]] = False
+                                    abl_runner = sbox_runner
+                                else:
+                                    # Ablate catalog-only novel candidate by omitting it from sandbox copy
+                                    abl_dir = Path(sbox_tmp) / f"abl_{c['candidate']['id']}"
+                                    abl_paths, _ = _sandbox_copy(base_paths, abl_dir, [x for x in eligible if x is not c])
+                                    abl_runner = EngineRunner(spec["engine"], go_binary, abl_paths)
                                 if executions + 2 <= max_execs:
-                                    a_led, _ = sbox_runner.execute_cell(f"abl-{c['candidate']['id']}", spec, abl_params)
+                                    a_led, _ = abl_runner.execute_cell(f"abl-{c['candidate']['id']}", spec, abl_params)
                                     executions += 2
                                     a_m = match_ledger(spec, a_led)
                                     role = "load-bearing" if not a_m["matched"] else "passenger"
@@ -1113,17 +1285,23 @@ def run_study(
                                     "class": c["class"],
                                     "tier": c["tier"],
                                     "role": role,
-                                    "side_effects": [],
+                                    "side_effects": side_effects,
                                 })
 
-        # Binding constraints (§9)
+        # Per-axis Binding constraints (§9)
         binding: list[dict[str, Any]] = []
         for p in axis_names:
-            distinct_vecs = len({canon(r["match"]["clause_vector"]) for r in executed})
-            vals_seen = {canon(r["params"][p]) for r in executed}
-            if len(vals_seen) > 1 and distinct_vecs > 1:
-                binding.append({"parameter": p, "clause_vectors_changed": distinct_vecs - 1})
-        binding.sort(key=lambda b: -b["clause_vectors_changed"])
+            changed = 0
+            for i, a in enumerate(executed):
+                for j, b in enumerate(executed):
+                    if i >= j:
+                        continue
+                    if a["params"][p] != b["params"][p] and all(a["params"][q] == b["params"][q] for q in axis_names if q != p):
+                        if a["match"]["clause_vector"] != b["match"]["clause_vector"]:
+                            changed += 1
+            if changed > 0:
+                binding.append({"parameter": p, "clause_vectors_changed": changed})
+        binding.sort(key=lambda b: (-b["clause_vectors_changed"], b["parameter"]))
 
         # Verdict (§5)
         reason = None
@@ -1133,13 +1311,13 @@ def run_study(
         elif verified_bt:
             verdict = "FEASIBLE-WITH-BREAKTHROUGHS"
             feas_cells = verified_bt
-        elif len(executed) >= len(grid_cells):
+        elif len(executed) >= len(grid_cells) and remaining_boundary_unresolved == 0:
             verdict = "INFEASIBLE-IN-SPACE"
             feas_cells = []
         else:
             verdict = "UNDECIDED"
             has_partial = any(any(c["matched"] for c in r["match"]["clause_vector"]) for r in executed)
-            reason = "budget-boundary" if has_partial else "no-gradient"
+            reason = "budget-boundary" if (has_partial or remaining_boundary_unresolved > 0) else "no-gradient"
             feas_cells = []
 
         axis_ranges = {}
@@ -1177,7 +1355,10 @@ def run_study(
             "nearest_misses": nearest_misses,
             "registry_updates": reg_updates,
             "spec_notes": stage3_defects + refinement_log,
-            "not_run": [] if verdict != "INFEASIBLE-IN-SPACE" else ["axes outside declared search_space held fixed"],
+            "not_run": (
+                (["axes outside declared search_space held fixed"] if verdict == "INFEASIBLE-IN-SPACE" else [])
+                + panel_not_run
+            ),
         }
     except ParityError as pe:
         report = {
@@ -1218,7 +1399,6 @@ def main() -> int:
     ap.add_argument("--go", required=True, help="Path to compiled host Go engine binary")
     ap.add_argument("--study-dir", help="Optional output directory for study report")
     ap.add_argument("--registry", help="Optional gap_registry.json path")
-    ap.add_argument("--include-r28-vocab", action="store_true", help="Treat R28 vocabulary as landed")
     args = ap.parse_args()
 
     spec = _load_json(Path(args.spec))
@@ -1227,7 +1407,6 @@ def main() -> int:
         Path(args.go),
         study_dir=Path(args.study_dir) if args.study_dir else None,
         registry_path=Path(args.registry) if args.registry else None,
-        include_r28_vocab=args.include_r28_vocab,
     )
     print(json.dumps(rep, indent=2, sort_keys=True))
     return 0

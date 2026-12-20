@@ -71,18 +71,18 @@ def build_studies() -> list[tuple[str, dict, bool]]:
         "breakthrough_policy": {"allowed": False, "classes_allowed": [], "max_candidates": 0},
     }
 
-    # K4: section 10.2 Long Silence spec -> UNDECIDED vocabulary-pending (strict R29 design vocabulary)
+    # K4: section 10.2 Long Silence spec -> now runnable against landed R28 in r25-civ
     k4 = examples["the-long-silence"]
 
-    return [("K1", k1, False), ("K2", k2, False), ("K3", k3, False), ("K4", k4, False)]
+    return [("K1", k1), ("K2", k2), ("K3", k3), ("K4", k4)]
 
 
 def run(go_r23: Path, go_r25: Path, out_path: Path) -> dict:
     studies = build_studies()
     rows = []
-    for kid, spec, inc_r28 in studies:
+    for kid, spec in studies:
         go_bin = go_r23 if spec["engine"] == "r23-expansion" else go_r25
-        rep = f.run_study(spec, go_bin, include_r28_vocab=inc_r28, repo_head="r29-doe")
+        rep = f.run_study(spec, go_bin, repo_head="r29-doe")
         rows.append({
             "study": kid,
             "scenario_id": rep["scenario_id"],
@@ -93,7 +93,7 @@ def run(go_r23: Path, go_r25: Path, out_path: Path) -> dict:
             "executions": rep["provenance"]["executions"],
             "feasible_cells": [c["cell_id"] for c in rep["feasible_region"]["cells"]],
             "gaps": [{"signature": g["signature"], "class": g["class"], "kind": g["blocking_fact"]["kind"]} for g in rep["gaps"]],
-            "breakthroughs": [{"id": b["candidate"]["id"], "role": b["role"], "tier": b["tier"]} for b in rep["breakthroughs"]],
+            "breakthroughs": [{"id": b["candidate"]["id"], "role": b["role"], "tier": b["tier"], "side_effects": b["side_effects"]} for b in rep["breakthroughs"]],
             "nearest_misses_count": len(rep["nearest_misses"]),
         })
 
@@ -104,7 +104,8 @@ def run(go_r23: Path, go_r25: Path, out_path: Path) -> dict:
     assert len(by_id["K2"]["feasible_cells"]) == 1, by_id["K2"]
     assert by_id["K3"]["verdict"] == "INFEASIBLE-IN-SPACE", by_id["K3"]
     assert by_id["K3"]["nearest_misses_count"] >= 1, by_id["K3"]
-    assert by_id["K4"]["verdict"] == "UNDECIDED" and by_id["K4"]["reason"] == "vocabulary-pending", by_id["K4"]
+    assert by_id["K4"]["cells_executed"] == 4 and by_id["K4"]["executions"] == 8, by_id["K4"]
+    assert by_id["K4"]["verdict"] == "INFEASIBLE-IN-SPACE", by_id["K4"]
 
     doc = {
         "schema": "public.world-systems.r29.doe-feasibility.v1",

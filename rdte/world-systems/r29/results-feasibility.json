@@ -1,5 +1,5 @@
 {
-  "digest": "40347328a57312e0100cb23d7efbb234917656f6b7812c6a417c06a91fa6e562",
+  "digest": "d325f4d51374ad6d90848a20e1f241990df69fa15e9a7cc293bb172b5898b568",
   "schema": "public.world-systems.r29.doe-feasibility.v1",
   "studies": [
     {
@@ -7,6 +7,15 @@
         {
           "id": "directed-panspermia",
           "role": "load-bearing",
+          "side_effects": [
+            {
+              "baseline_matured": 0,
+              "baseline_settled": 0,
+              "panel_cell": "bt-seed-beam-sail-r11-base",
+              "sandbox_matured": 0,
+              "sandbox_settled": 2
+            }
+          ],
           "tier": "SPECULATIVE"
         }
       ],
@@ -65,16 +74,32 @@
     },
     {
       "breakthroughs": [],
-      "cells_executed": 0,
-      "executions": 0,
+      "cells_executed": 4,
+      "executions": 8,
       "feasible_cells": [],
-      "gaps": [],
-      "nearest_misses_count": 0,
-      "reason": "vocabulary-pending",
+      "gaps": [
+        {
+          "class": "physics-geometry",
+          "kind": "EVENT",
+          "signature": "physics-geometry|EXPIRE|lifetime|DEPEND_LOST:c1"
+        },
+        {
+          "class": "physics-geometry",
+          "kind": "EVENT",
+          "signature": "physics-geometry|EXPIRE|lifetime|TECH_LOST:c2"
+        },
+        {
+          "class": "physics-geometry",
+          "kind": "EVENT",
+          "signature": "physics-geometry|EXPIRE|lifetime|TECH_UNLOCK:c3"
+        }
+      ],
+      "nearest_misses_count": 4,
+      "reason": null,
       "scenario_id": "the-long-silence",
       "spec_digest": "7a974084c16c02f6e841c17287160a41bbbfe187c43d2765cc7d484bb9e70129",
       "study": "K4",
-      "verdict": "UNDECIDED"
+      "verdict": "INFEASIBLE-IN-SPACE"
     }
   ]
 }
