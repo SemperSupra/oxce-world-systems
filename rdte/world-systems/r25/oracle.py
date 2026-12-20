@@ -762,6 +762,7 @@ def compute(inp, profs, civ=None):
     def gain_node(col, node, cause, t, sender_col=None):
         if node in col["tech"]:
             return False
+        orig_cause = cause
         if regression_on and node in col.setdefault("lapsed", set()):
             cause = "recovery"
             col["lapsed"].discard(node)
@@ -776,7 +777,7 @@ def compute(inp, profs, civ=None):
             if all(p in col["tech"] for p in col.get("reg_preset", ())):
                 col["reg_active"] = False
                 col["reg_recov_yr"] = t
-        if civ_full and cause == "transfer" and sender_col is not None:
+        if civ_full and orig_cause == "transfer" and sender_col is not None:
             # Contact pull (PINS section 6 (1b)).
             if sender_col.get("civ_D") is not None and col.get("civ_D") is not None \
                     and sender_col["civ_D"] < col["civ_D"]:

@@ -552,3 +552,28 @@ class TestR26Normative(unittest.TestCase):
         bad = dict(sc, civ_mode="off")
         with self.assertRaisesRegex(ValueError, "civ_mode full"):
             compute(bad, PROFS, CIV)
+
+    def test_r28_recovery_transfer_contact_pull_parity(self):
+        # Transfer-induced recovery from a lower-drift sender still applies
+        # contact pull (matching Go main.go gainNode caller behavior).
+        geom = json.loads((HERE.parent / "r16" / "fixtures" / "geometry.json").read_text())
+        site_ids = [o["id"] for o in geom["objects"] if o["id"] != geom["origin"]]
+        sites = {sid: {"capacity_class": "substantial",
+                       "local_fractions": {"life-support": 0.6, "industry": 0.8}}
+                 for sid in site_ids}
+        sites[geom["origin"]] = {"lifetime_years": 300.0}
+        sc = {
+            "geometry": geom, "branching": False, "max_leg_ly": 25.0,
+            "speed_c": 2.0, "maturation_years": 15.0, "launch_interval_years": 5.0,
+            "start_year": 2400.0, "end_year": 3400.0,
+            "propulsion_profile": "legacy-ftl", "payload_profile": "generation",
+            "breakthroughs": [], "settlement_lifetime_years": None,
+            "failure_rate_per_year": 0.0, "scenario_seed": 0,
+            "tech_mode": "emergent", "tech_tiers_enabled": ["T1", "T2"],
+            "research_rate": 5.0, "civ_mode": "full",
+            "civ": {"drift_rate": 0.0005, "stock_cap_years": 2.0, "sites": sites},
+            "regression_mode": "on",
+        }
+        out = compute(sc, PROFS, CIV)
+        a_col = next(c for c in out["colonies"] if c["id"] == "A")
+        self.assertEqual(a_col["drift"], 0.171263)
