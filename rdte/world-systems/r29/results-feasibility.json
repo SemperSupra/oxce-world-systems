@@ -1,0 +1,80 @@
+{
+  "digest": "40347328a57312e0100cb23d7efbb234917656f6b7812c6a417c06a91fa6e562",
+  "schema": "public.world-systems.r29.doe-feasibility.v1",
+  "studies": [
+    {
+      "breakthroughs": [
+        {
+          "id": "directed-panspermia",
+          "role": "load-bearing",
+          "tier": "SPECULATIVE"
+        }
+      ],
+      "cells_executed": 1,
+      "executions": 8,
+      "feasible_cells": [
+        "bt-all"
+      ],
+      "gaps": [
+        {
+          "class": "technology",
+          "kind": "ABSENCE",
+          "signature": "technology|SETTLE|none|SETTLE:c1"
+        }
+      ],
+      "nearest_misses_count": 1,
+      "reason": null,
+      "scenario_id": "seed-ship-that-cannot-land",
+      "spec_digest": "9f81e2990b60d6c19af24a8c572cf10adfc772a049208a2c456bf7ddc3e15083",
+      "study": "K1",
+      "verdict": "FEASIBLE-WITH-BREAKTHROUGHS"
+    },
+    {
+      "breakthroughs": [],
+      "cells_executed": 1,
+      "executions": 4,
+      "feasible_cells": [
+        "s1-000"
+      ],
+      "gaps": [],
+      "nearest_misses_count": 0,
+      "reason": null,
+      "scenario_id": "r18-reference-feasible",
+      "spec_digest": "c569ad4d74d7733e2570bdc3ba46c0ffca68e847e5866a13e02ba9a4134b6cc9",
+      "study": "K2",
+      "verdict": "FEASIBLE"
+    },
+    {
+      "breakthroughs": [],
+      "cells_executed": 1,
+      "executions": 2,
+      "feasible_cells": [],
+      "gaps": [
+        {
+          "class": "physics-geometry",
+          "kind": "ABSENCE",
+          "signature": "physics-geometry|SETTLE|none|SETTLE:c1"
+        }
+      ],
+      "nearest_misses_count": 1,
+      "reason": null,
+      "scenario_id": "chem-ion-2401-impossible",
+      "spec_digest": "49cb722e0cffd590f090d68b92cf894b7fc77c026b1abeff7e5ecf4c9086839b",
+      "study": "K3",
+      "verdict": "INFEASIBLE-IN-SPACE"
+    },
+    {
+      "breakthroughs": [],
+      "cells_executed": 0,
+      "executions": 0,
+      "feasible_cells": [],
+      "gaps": [],
+      "nearest_misses_count": 0,
+      "reason": "vocabulary-pending",
+      "scenario_id": "the-long-silence",
+      "spec_digest": "7a974084c16c02f6e841c17287160a41bbbfe187c43d2765cc7d484bb9e70129",
+      "study": "K4",
+      "verdict": "UNDECIDED"
+    }
+  ]
+}
