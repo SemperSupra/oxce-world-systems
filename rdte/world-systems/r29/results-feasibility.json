@@ -1,5 +1,5 @@
 {
-  "digest": "5b3d3b238e2011d91b9de903bb55860f4fa2ffa5a1fbb7db7c9386e783d45be4",
+  "digest": "79174abc880c4cd0c101c405699c88521268d815896699841a4eab2b9c7e9346",
   "schema": "public.world-systems.r29.doe-feasibility.v1",
   "studies": [
     {
@@ -77,21 +77,17 @@
     },
     {
       "breakthroughs": [],
-      "cells_executed": 1,
-      "executions": 2,
+      "cells_executed": 4,
+      "executions": 8,
       "feasible_cells": [],
       "gaps": [],
-      "nearest_misses_count": 0,
-      "parity_failure": {
-        "cell_id": "s1-001",
-        "go_digest": "ae749b335d70d6cf6038c1b92ab3aed6654fa90fc3243a76ade39f1be066dda2",
-        "py_digest": "d6ed745056f92c17d5531444ac6fdf6214ec09a4b37271a730971fb42c93483d"
-      },
-      "reason": "parity-halt",
+      "nearest_misses_count": 4,
+      "parity_failure": null,
+      "reason": null,
       "scenario_id": "the-long-silence",
       "spec_digest": "7a974084c16c02f6e841c17287160a41bbbfe187c43d2765cc7d484bb9e70129",
       "study": "K4",
-      "verdict": "UNDECIDED"
+      "verdict": "INFEASIBLE-IN-SPACE"
     }
   ]
 }

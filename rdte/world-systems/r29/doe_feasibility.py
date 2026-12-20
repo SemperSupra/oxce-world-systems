@@ -105,8 +105,9 @@ def run(go_r23: Path, go_r25: Path, out_path: Path) -> dict:
     assert len(by_id["K2"]["feasible_cells"]) == 1, by_id["K2"]
     assert by_id["K3"]["verdict"] == "INFEASIBLE-IN-SPACE", by_id["K3"]
     assert by_id["K3"]["nearest_misses_count"] >= 1, by_id["K3"]
-    assert by_id["K4"]["verdict"] == "UNDECIDED" and by_id["K4"]["reason"] == "parity-halt", by_id["K4"]
-    assert by_id["K4"]["parity_failure"] is not None, by_id["K4"]
+    assert by_id["K4"]["cells_executed"] == 4 and by_id["K4"]["executions"] == 8, by_id["K4"]
+    assert by_id["K4"]["verdict"] == "INFEASIBLE-IN-SPACE", by_id["K4"]
+    assert by_id["K4"]["parity_failure"] is None, by_id["K4"]
 
     doc = {
         "schema": "public.world-systems.r29.doe-feasibility.v1",

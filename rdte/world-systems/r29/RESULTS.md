@@ -13,16 +13,15 @@
 - [doe_feasibility.py](doe_feasibility.py): Acceptance DOE executing known-answer studies K1–K4 against compiled Go + Python engines.
 
 ## 2. Acceptance DOE Findings (`results-feasibility.json`)
-Digest: `5b3d3b238e2011d95da51f38477b16a3f0351672b693572348231173b3a80137`
+Digest: `79174abc880c4cd0c101c405699c88521268d815896699841a4eab2b9c7e9346`
 
 | Study | Scenario | Verdict | Reason | Cells / Execs | Key Finding |
 |---|---|---|---|---|---|
 | **K1** | `seed-ship-that-cannot-land` | `FEASIBLE-WITH-BREAKTHROUGHS` | — | 1 / 8 | `directed-panspermia` (`SPECULATIVE`) verified as `load-bearing` via sandbox ablation; §8.4 panel shows `bt-seed-beam-sail-r11-base` `0 -> 2` settled with `control-reference` untouched; baseline gap `technology\|SETTLE\|none\|SETTLE:c1` (`ABSENCE`). |
 | **K2** | `r18-reference-feasible` | `FEASIBLE` | — | 1 / 4 | R18 branching reference cell (`s1-000`) verified against `settled_count >= 6` by 2470. |
 | **K3** | `chem-ion-2401-impossible` | `INFEASIBLE-IN-SPACE` | — | 1 / 2 | Full grid exhausted; nearest miss attributed as `physics-geometry\|SETTLE\|none\|SETTLE:c1` (`ABSENCE`). |
-| **K4** | `the-long-silence` | `UNDECIDED` | `parity-halt` | 1 / 2 | Under faithful `r25-arm-c-hub-spoke`, `s1-000` (`stock_cap=2`, `industry=0.05`) passes parity (`716` events), and `s1-001` (`stock_cap=2`, `industry=0.8`) halts on a genuine upstream `r25` Go/Python `drift` divergence (`go=ae749b335d70d6cf...`, `py=d6ed745056f92c17...`, colony `A` drift `0.171263` vs `0.181263`), exercising §5.5 `ABORTED-PARITY` without modifying the host engine (§14). |
+| **K4** | `the-long-silence` | `INFEASIBLE-IN-SPACE` | — | 4 / 8 | All 4 Arm A/C hub-spoke cells execute in Go+Python parity (`parity_failure: null`) following PR #40's `r25` parity fix; all 4 cells exhaust the declared space without a feasible witness (`nearest_misses_count: 4`). |
 
 ## 3. Follow-On Studies & NOT_RUN
-- **Upstream `r25` parity finding (`s1-001`):** Resolve the `r25` Go vs Python `drift` divergence on `r25-arm-c-hub-spoke` (`industry=0.8`, `life-support=0.6`, `civ_mode=full`, `regression_mode=on`) in `r25/` (out of scope for R29 §14), then re-run K4 to completion.
 - **Dark-age regime variant (named follow-on study, not in PR #39 scope):** Spokes self-sufficient in `life-support: 1.0` and dependent in `industry`/`propellant`, expected to exercise regression-and-recovery (`TECH_LOST` + `TECH_UNLOCK{cause=recovery}`) end-to-end without premature `supplier-loss`/`starvation` expiry.
 - Reference DOE panel §8.4 sweeps for `r25-civ` and `r24-sol` are deferred (disclosed in `report["not_run"]` when those engines run breakthroughs).
