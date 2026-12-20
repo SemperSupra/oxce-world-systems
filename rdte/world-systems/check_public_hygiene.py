@@ -36,8 +36,8 @@ def scan_text(text, label):
     hits = []
     for lineno, line in enumerate(text.splitlines(), 1):
         for name, pat in FORBIDDEN_PATTERNS:
-            for m in pat.finditer(line):
-                hits.append(f"{label}:{lineno}: [{name}] matched {m.group(0)!r}")
+            for _ in pat.finditer(line):
+                hits.append(f"{label}:{lineno}: [{name}] forbidden pattern matched (redacted)")
     return hits
 
 
@@ -65,7 +65,8 @@ def scan_repo(repo_root):
 
 def self_test():
     clean = "Claim: privately recorded authority and supporting evidence.\n"
-    assert scan_text(clean, "clean") == [], "false positive on clean text"
+    if scan_text(clean, "clean") != []:
+        raise AssertionError("false positive on clean text")
 
     priv = "sample-" + "private"
     bad_samples = [
@@ -75,8 +76,12 @@ def self_test():
     ]
     for s in bad_samples:
         hits = scan_text(s, "bad")
-        assert hits, f"missed forbidden pattern in: {s!r}"
-    print("PASS: check_public_hygiene self-test (1 clean, 3 positive controls)")
+        if not hits:
+            raise AssertionError(f"missed forbidden pattern in: {s!r}")
+        for h in hits:
+            if priv in h or "#39" in h or "pull/12" in h or "/issues/39" in h:
+                raise AssertionError(f"diagnostic leaked matched text: {h!r}")
+    print("PASS: check_public_hygiene self-test (1 clean, 3 positive controls, non-echo verified)")
 
 
 def main():
