@@ -1,0 +1,35 @@
+{
+  "authority": "SemperSupra/oxce-mods-private issue #39",
+  "causal_invariants": [
+    "observation_time >= event_time",
+    "record_time >= observation_time",
+    "transmission_receipt_time >= record_time + leg_ly / speed_c",
+    "retrieval_time >= max(record_time, transmission_receipt_time)"
+  ],
+  "doe": {
+    "known_answer_studies": [
+      {"id": "KH1", "study": "no-witness-vs-witness", "expected": "Unobserved event yields 0 assertions; observed event yields direct-witness."},
+      {"id": "KH2", "study": "conflicting-honest-accounts", "expected": "Two observers record contested assertions; ground-truth ledger immutable."},
+      {"id": "KH3", "study": "isolation-vs-contact", "expected": "Isolation preserves drifted view; RECEIVE updates archive at receipt time."},
+      {"id": "KH4", "study": "surviving-vs-lost-archive", "expected": "Vault/population loss removes archive A while archive B survives."},
+      {"id": "KH5", "study": "copies-vs-independent-provenance", "expected": "Correlated copies sharing root_assertion_id count as 1 independent witness."},
+      {"id": "KH6", "study": "restricted-access", "expected": "restricted archive denies non-member retrieval (ACCESS_DENIED)."},
+      {"id": "KH7", "study": "discovery-correcting-prior-view", "expected": "Rediscovery retracts prior erroneous assertion."},
+      {"id": "KH8", "study": "impossible-knowledge-before-receipt", "expected": "Negative control: retrieval_time < transmission_receipt_time raises CausalOrderError."}
+    ],
+    "status": "specified, NOT run — design only",
+    "total_studies": 8
+  },
+  "epistemic_statuses": ["direct-witness", "transmitted", "inferred", "contested", "retracted"],
+  "access_policies": ["public", "institutional", "restricted"],
+  "grounding": [
+    {"anchor": "Special relativity; R23/R26 TRANSMIT/RECEIVE timing", "mechanism": "Causal light-cone / transmission delay (<= c)", "tier": "PUBLISHED"},
+    {"anchor": "Textual criticism / Lachmannian stemmatology; Bayesian source correlation", "mechanism": "Correlated-copy non-independence (stemmatic lineage)", "tier": "PUBLISHED"},
+    {"anchor": "R28 TECH_LOST (vault/population) and REMNANT_LOST", "mechanism": "Archive loss & remnant recovery", "tier": "DERIVED"},
+    {"anchor": "Dual-layer ledger vs observation/assertion/archive model", "mechanism": "Epistemic separation over R29 pattern matcher", "tier": "NOVEL"}
+  ],
+  "layers": ["ground_truth", "OBSERVATION", "ASSERTION", "ARCHIVE"],
+  "schema": "public.world-systems.r31.knowledge.v1",
+  "status": "DESIGN ONLY — not implemented. Generic historical knowledge and archive-vs-ledger layer.",
+  "title": "R31 — Regionally Divergent Historical Knowledge & Archive-vs-Ledger Layer"
+}
