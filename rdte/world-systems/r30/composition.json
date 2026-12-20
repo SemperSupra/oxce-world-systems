@@ -1,0 +1,97 @@
+{
+  "authority": "SemperSupra/oxce-mods-private issue #39",
+  "backward_compatibility": {
+    "acceptance": "With composition_mode omitted or off, R24 (36 cells), R25 (18 cells), R27, and R28 (20 cells) DOEs regenerate byte-for-byte.",
+    "default_mode": "off"
+  },
+  "body_capacity_mapping": {
+    "source_catalogs": ["../r24/sol.json", "../r25/civ.json"],
+    "classes": ["origin-scale", "substantial", "modest", "marginal", "none"]
+  },
+  "doe": {
+    "known_answer_studies": [
+      {
+        "id": "C1",
+        "study": "sol-dependency-cascade",
+        "expected": "Marginal outer-system Sol colony loses hub supply -> DEPEND_LOST -> EXPIRE(supplier-loss); europa K=0."
+      },
+      {
+        "id": "C2",
+        "study": "posture-export-control-sever",
+        "expected": "autarky / export-control posture emits REFUSE(reason=export-control) and severs DEPEND."
+      },
+      {
+        "id": "C3",
+        "study": "handoff-conservation-roundtrip",
+        "expected": "Versioned handoff at 2400.0 passes <= 1e-9 conservation checks and continues in r25-civ with Go==Python parity."
+      },
+      {
+        "id": "C4",
+        "study": "compat-composition-off",
+        "expected": "composition_mode=off regenerates R24, R25, R27, R28 DOEs byte-for-byte."
+      }
+    ],
+    "status": "specified, NOT run — design only",
+    "total_studies": 4
+  },
+  "grounding": [
+    {
+      "anchor": "R24 sol.json feedstocks/hazards + R25 civ.json sol_bodies",
+      "mechanism": "Body resource/hazard capacity mapping",
+      "tier": "DERIVED"
+    },
+    {
+      "anchor": "R25 section 2 DEPEND + R28 section 3 TECH_LOST applied to Sol topology",
+      "mechanism": "Coupled stock/dependency/regression laws in Sol",
+      "tier": "DERIVED"
+    },
+    {
+      "anchor": "R27 economic_posture + export-control coupled to R25 surplus routing",
+      "mechanism": "Polity posture to surplus-edge gating",
+      "tier": "NOVEL"
+    },
+    {
+      "anchor": "Standard multi-scale simulation checkpointing and conservation verification",
+      "mechanism": "Versioned state/ledger handoff with conservation invariants",
+      "tier": "PUBLISHED"
+    }
+  ],
+  "handoff_schema": {
+    "colony_fields": [
+      "id",
+      "system",
+      "population",
+      "stocks",
+      "tech",
+      "latent",
+      "remnants",
+      "drift",
+      "drift_ref",
+      "belief_variants",
+      "normative_variants",
+      "polity_memberships"
+    ],
+    "conservation_tolerance": 1e-09,
+    "required_fields": [
+      "schema",
+      "source_engine",
+      "source_head",
+      "handoff_year",
+      "event_ledger_digest",
+      "conservation_totals",
+      "origins",
+      "colonies",
+      "relations",
+      "polities"
+    ],
+    "resources": ["life-support", "propellant", "industry"],
+    "schema": "public.world-systems.r30.handoff.v1"
+  },
+  "posture_bridge": {
+    "postures": ["autarky", "mercantile", "extractive", "federated"],
+    "refuse_reasons": ["export-control", "political"]
+  },
+  "schema": "public.world-systems.r30.composition.v1",
+  "status": "DESIGN ONLY — not implemented. Specifies R24/R27 Sol + R25/R28 Civ composition and versioned Sol-to-expansion handoff.",
+  "title": "R30 — Sol-Civ Composition & Versioned Interstellar Handoff"
+}

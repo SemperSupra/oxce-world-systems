@@ -109,6 +109,14 @@ def build_suites():
                 "kind": "python",
             },
         ],
+        "r30": [
+            {
+                "name": "r30_validate_composition",
+                "cwd": WS_DIR / "r30",
+                "cmd": [py, "validate_composition.py"],
+                "kind": "python",
+            },
+        ],
         "viewer": [
             {
                 "name": "report_viewer_self_test",
