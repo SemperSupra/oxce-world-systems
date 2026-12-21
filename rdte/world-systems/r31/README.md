@@ -1,6 +1,6 @@
 # R31 — Regionally Divergent Historical Knowledge & Archive-vs-Ledger Layer
 
-**Status: DESIGN ONLY — not implemented.** Specifies a generic, reusable epistemic and archival layer over the landed world-systems engines, separating the **immutable ground-truth event ledger** from **time-indexed observations, assertions, carriers, archives, and remembered narratives**.
+**Status: IMPLEMENTED.** The layer specified below has landed; its qualification DOE results are committed in `results-knowledge.json` (8 cases, KH1–KH8, all passing) and registered in the report explorer. This document is retained as the design record. It specifies a generic, reusable epistemic and archival layer over the landed world-systems engines, separating the **immutable ground-truth event ledger** from **time-indexed observations, assertions, carriers, archives, and remembered narratives**.
 
 Host substrates: R26 two-carrier diffusion (`carriers.json`, `TRANSMIT`/`RECEIVE`/`ADOPT`), R28 regression and recovery (`regression.json`, `TECH_LOST`/`REMNANT_LOST`/`TECH_UNLOCK{cause=recovery}`), and R29 scenario feasibility matcher (`feasibility.json`). This design changes no engine and no baseline catalog.
 

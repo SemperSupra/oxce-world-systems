@@ -1,7 +1,15 @@
 # R26 — Two-Carrier Diffusion: How Knowledge, Memes, Genes, Designs, and Norms Actually Travel
 
-> **Status: DESIGN ONLY.** No implementation exists. Nothing in this
-> document has been run. Where a number is ASSUMED it is labelled
+> **Status: DESIGN RECORD — slices 1–3 IMPLEMENTED.** This document is
+> the design record for the two-carrier layer, but implementations have
+> landed: slice 1 (knowledge carriers), slice 2 (genes), and slice 3
+> (design packages) are implemented, with DOE results committed in
+> `results-carriers.json`, `results-genes.json`, and
+> `results-designs.json` in this directory and registered in the report
+> explorer (`R26_SLICE1_DOE_PASS`, `R26_SLICE2_DOE_PASS`,
+> `R26_SLICE3_DOE_PASS`); slice 4 (normative packages) landed in the
+> R25 civ engine. What remains design-only is the catalog itself.
+> Where a number is ASSUMED it is labelled
 > ASSUMED; where a mechanism is a design proposal with no published
 > settlement-model counterpart it is labelled NOVEL. Assertion tier
 > discipline is the portfolio's: a design is a proposal, not a result.
