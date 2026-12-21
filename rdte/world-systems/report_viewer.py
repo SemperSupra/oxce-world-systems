@@ -41,7 +41,7 @@ def discover_artifacts(ws_dir=WS_DIR):
             data = json.loads(path.read_text(encoding="utf-8"))
         except Exception:
             continue
-        if not isinstance(data, dict):
+        if not isinstance(data, dict) or not _has_results_structure(data):
             continue
         title = data.get("title") or (f"{wc.upper()} {stem.removeprefix('results-').replace('-', ' ').title()}" if stem != "results" else f"{wc.upper()} Results")
         found.append((key, title, path))
@@ -55,6 +55,10 @@ def _artifact_rows(d):
     if "verdict" in d and "scenario_id" in d:
         return [d]
     return []
+
+
+def _has_results_structure(d):
+    return bool(_artifact_rows(d)) or "cells" in d or "parity_executions" in d
 
 
 def load_artifacts(artifacts=None, ws_dir=WS_DIR):
