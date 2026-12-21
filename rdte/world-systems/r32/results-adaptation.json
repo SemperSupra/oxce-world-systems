@@ -1,0 +1,31 @@
+{
+  "digest": "dd8a0bf85345a84508b2bc6e779beac348aa7f75578fb4f247c7e61083d9760e",
+  "schema": "public.world-systems.r32.doe-adaptation.v1",
+  "studies": [
+    {
+      "event": "ADAPT",
+      "mult_after": 1.0,
+      "mult_before": 2.5,
+      "pass": true,
+      "study": "A1"
+    },
+    {
+      "blocked_before_discover": true,
+      "event": "PRODUCTION_ONLINE",
+      "pass": true,
+      "study": "A2"
+    },
+    {
+      "aut_event": "REFUSE",
+      "aut_mult": 0.0,
+      "fed_mult": 1.0,
+      "pass": true,
+      "study": "A3"
+    },
+    {
+      "compat_sha256_match": true,
+      "pass": true,
+      "study": "A4"
+    }
+  ]
+}
