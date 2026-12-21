@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Deterministic Cloudflare Pages / CAPE-compatible static Cabin builder.
 
-Builds a read-only static distribution (index.html, summary.json, and
-cabin-manifest.json with SHA-256 digests) from the committed R24/R26/R27
-DOE artifacts via report_viewer.py.
+Builds a read-only static distribution (index.html, summary.json, the
+Stellar Map Viewer under viewer/, and cabin-manifest.json with SHA-256
+digests) from the committed R24/R26/R27 DOE artifacts via report_viewer.py.
+The viewer files are packaged verbatim from the repo-root viewer/ tree;
+only the explorer page gains a cross-link block, injected here at build
+time so report_viewer.py output stays untouched.
 """
 import argparse
 import hashlib
@@ -14,14 +17,40 @@ from pathlib import Path
 
 CABIN_DIR = Path(__file__).resolve().parent
 WS_DIR = CABIN_DIR.parent
+REPO_ROOT = WS_DIR.parent.parent
+VIEWER_DIR = REPO_ROOT / "viewer"
 if str(WS_DIR) not in sys.path:
     sys.path.insert(0, str(WS_DIR))
 
 import report_viewer  # noqa: E402
 
+# Viewer runtime files packaged under viewer/ in the bundle, verbatim.
+VIEWER_FILES = ("index.html", "style.css", "app.js", "data/bundle.json")
+
+# Cross-link block injected into the generated explorer page (WP-13 / S-1):
+# the hosted pages must not be dead ends. Relative links stay correct at
+# the Pages root; outbound links are absolute.
+CABIN_NAV = (
+    '\n<nav class="cabin-nav" aria-label="Related pages">\n'
+    "  <p>More from this project: "
+    '<a href="./viewer/">Stellar Map Viewer</a> &middot; '
+    '<a href="https://github.com/SemperSupra/oxce-world-systems">oxce-world-systems repository</a> &middot; '
+    '<a href="https://sempersupra.github.io/oxce-mod-studio/">Signal Frontier preview</a> &middot; '
+    '<a href="./summary.json">summary.json</a> &middot; '
+    '<a href="./cabin-manifest.json">cabin-manifest.json</a></p>\n'
+    "</nav>\n"
+)
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def inject_nav(html_text: str) -> str:
+    """Insert the cross-link block just before </body> (or append)."""
+    if "</body>" in html_text:
+        return html_text.replace("</body>", CABIN_NAV + "</body>", 1)
+    return html_text + CABIN_NAV
 
 
 def build_cabin(out_dir: Path) -> dict:
@@ -29,16 +58,21 @@ def build_cabin(out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     loaded = report_viewer.load_artifacts()
     summary = report_viewer.build_summary(loaded)
-    html_text = report_viewer.render_html(loaded)
+    html_text = inject_nav(report_viewer.render_html(loaded))
     summary_text = json.dumps(summary, indent=2, sort_keys=True) + "\n"
 
     files = {
         "index.html": html_text.encode("utf-8"),
         "summary.json": summary_text.encode("utf-8"),
     }
+    for rel in VIEWER_FILES:
+        files[f"viewer/{rel}"] = (VIEWER_DIR / rel).read_bytes()
+
     manifest_files = {}
     for name, raw in sorted(files.items()):
-        (out_dir / name).write_bytes(raw)
+        dest = out_dir / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
         manifest_files[name] = {
             "bytes": len(raw),
             "sha256": sha256_bytes(raw),
@@ -46,7 +80,7 @@ def build_cabin(out_dir: Path) -> dict:
 
     manifest = {
         "schema": "public.world-systems.cabin-manifest.v1",
-        "audience_scope": "read-only DOE & history explorer (research/reviewer/preview)",
+        "audience_scope": "read-only DOE & history explorer + Stellar Map Viewer (research/reviewer/preview)",
         "artifacts": summary["artifacts"],
         "total_cells": summary["total_cells"],
         "total_parity_executions": summary["total_parity_executions"],
@@ -57,21 +91,53 @@ def build_cabin(out_dir: Path) -> dict:
     return manifest
 
 
+def verify_bundle(out_dir: Path, manifest: dict) -> None:
+    """Fail if any manifest file is missing from out_dir or digest-mismatched."""
+    for name, meta in manifest["files"].items():
+        target = out_dir / name
+        if not target.is_file():
+            raise AssertionError(f"Manifest file missing from bundle: {name}")
+        raw = target.read_bytes()
+        if len(raw) != meta["bytes"] or sha256_bytes(raw) != meta["sha256"]:
+            raise AssertionError(f"Bundle file does not match manifest digest: {name}")
+    if not (out_dir / "cabin-manifest.json").is_file():
+        raise AssertionError("Manifest file missing from bundle: cabin-manifest.json")
+
+
 def run_self_test() -> None:
-    """Verify deterministic byte-identical builds across two temporary dirs."""
+    """Verify deterministic byte-identical builds across two temporary dirs.
+
+    Also verifies every manifest entry (viewer files included) is present
+    with a matching digest, and that verify_bundle fails when a manifest
+    file is removed.
+    """
     with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
         m1 = build_cabin(Path(d1))
         m2 = build_cabin(Path(d2))
         if m1 != m2:
             raise AssertionError("Cabin manifest is not deterministic across clean builds")
-        for fname in ("index.html", "summary.json", "cabin-manifest.json"):
+        verify_bundle(Path(d1), m1)
+        verify_bundle(Path(d2), m2)
+        for fname in list(m1["files"]) + ["cabin-manifest.json"]:
             if (Path(d1) / fname).read_bytes() != (Path(d2) / fname).read_bytes():
                 raise AssertionError(f"Non-deterministic bytes for {fname}")
+        if 'href="./viewer/"' not in (Path(d1) / "index.html").read_text(encoding="utf-8"):
+            raise AssertionError("Explorer page is missing the cross-link block")
+        # Negative check: removing a manifest file must fail verification.
+        with tempfile.TemporaryDirectory() as d3:
+            build_cabin(Path(d3))
+            (Path(d3) / "viewer" / "app.js").unlink()
+            try:
+                verify_bundle(Path(d3), m1)
+            except AssertionError:
+                pass
+            else:
+                raise AssertionError("verify_bundle did not fail on a missing manifest file")
         idx = m1["files"]["index.html"]
         print(
             f"PASS: cabin build self-test ({m1['artifacts']} artifacts, "
-            f"{m1['total_cells']} cells, index.html={idx['bytes']}B, "
-            f"sha256={idx['sha256'][:12]}...)"
+            f"{m1['total_cells']} cells, {len(m1['files'])} files, "
+            f"index.html={idx['bytes']}B, sha256={idx['sha256'][:12]}...)"
         )
 
 

@@ -11,7 +11,7 @@ NASA Exoplanet Archive positions fetched live at experiment time.
 
 ## See it
 
-- **Stellar Map Viewer (`viewer/`):** [`viewer/`](viewer/) provides a read-only interactive playback of a precomputed expansion sweep (canvas star chart, scenario controls, playback scrubber, and chronological event feed).
+- **Stellar Map Viewer:** live at https://oxce-world-systems-cabin.pages.dev/viewer/ (source: [`viewer/`](viewer/)) — a read-only interactive playback of a precomputed expansion sweep (canvas star chart, scenario controls, playback scrubber, and chronological event feed).
 - **Live Cabin (DOE & History Explorer):** https://oxce-world-systems-cabin.pages.dev/ hosts the static read-only Cabin bundle built by `rdte/world-systems/cabin/build_cabin.py` (DOE summaries, cell tables, and SHA-256 manifest).
 
 ## Status
