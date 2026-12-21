@@ -1,0 +1,30 @@
+{
+  "adaptation_causes": ["genetic", "technological"],
+  "authority": "SemperSupra/oxce-mods-private issue #39",
+  "backward_compatibility": {
+    "acceptance": "With adaptation_mode omitted or off, all prior R23-R31 DOEs regenerate byte-for-byte.",
+    "default_mode": "off"
+  },
+  "discovery_domains": ["resource", "biology", "propulsion"],
+  "doe": {
+    "known_answer_studies": [
+      {"id": "A1", "study": "phenotype-environment-mismatch", "expected": "High-hazard site suffers elevated decline until ADAPT(genetic) raises fit."},
+      {"id": "A2", "study": "discovery-before-production-gate", "expected": "DISCOVER -> TECH_UNLOCK -> PRODUCTION_ONLINE strict ordering enforced."},
+      {"id": "A3", "study": "institutional-diffusion-throttle", "expected": "federated transmits TECH_SEND; autarky emits REFUSE(reason=export-control)."},
+      {"id": "A4", "study": "compat-adaptation-off", "expected": "adaptation_mode=off regenerates prior DOEs byte-for-byte."}
+    ],
+    "status": "specified, NOT run — design only",
+    "total_studies": 4
+  },
+  "events": ["ADAPT", "DISCOVER", "PRODUCTION_ONLINE"],
+  "grounding": [
+    {"anchor": "R26 GENE_CARRY/GENE_INTEGRATE + R24/R25 site hazard classes", "mechanism": "Phenotype-environment fitness & genetic/tech adaptation", "tier": "DERIVED"},
+    {"anchor": "Technology Readiness Level (TRL) / R&D-to-manufacturing lag models", "mechanism": "Staged Discovery -> Research -> Production pipeline", "tier": "PUBLISHED"},
+    {"anchor": "R27 economic_posture + R31 access_policy coupled to R26 TECH_SEND", "mechanism": "Institutional diffusion throttling", "tier": "DERIVED"},
+    {"anchor": "Falsifiable neutral-fixture acceptance suite (A1-A4)", "mechanism": "Coupled adaptation + pipeline + diffusion DOE", "tier": "NOVEL"}
+  ],
+  "pipeline_stages": ["DISCOVER", "TECH_UNLOCK", "PRODUCTION_ONLINE"],
+  "schema": "public.world-systems.r32.adaptation.v1",
+  "status": "DESIGN ONLY — not implemented. Phenotype/environment adaptation, discovery-to-production pipeline, and institutional diffusion.",
+  "title": "R32 — Phenotype/Environment Adaptation, Discovery-to-Production & Institutional Diffusion"
+}
