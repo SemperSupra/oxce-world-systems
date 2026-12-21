@@ -117,6 +117,20 @@ def build_suites():
                 "kind": "python",
             },
         ],
+        "r31": [
+            {
+                "name": "r31_validate_knowledge",
+                "cwd": WS_DIR / "r31",
+                "cmd": [py, "validate_knowledge.py"],
+                "kind": "python",
+            },
+            {
+                "name": "r31_test_knowledge",
+                "cwd": WS_DIR / "r31",
+                "cmd": [py, "-m", "unittest", "-v", "test_knowledge.py"],
+                "kind": "python",
+            },
+        ],
         "viewer": [
             {
                 "name": "report_viewer_self_test",

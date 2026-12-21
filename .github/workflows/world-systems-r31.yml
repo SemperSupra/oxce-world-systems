@@ -1,0 +1,30 @@
+name: World Systems R31 historical knowledge DOE
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r31/**'
+      - '.github/workflows/world-systems-r31.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: R31 validation, unit tests, and KH1-KH8 replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r31
+          python3 validate_knowledge.py
+          python3 -m unittest -v test_knowledge.py
+          python3 -m py_compile knowledge.py test_knowledge.py doe_knowledge.py validate_knowledge.py
+          python3 doe_knowledge.py --out "$RUNNER_TEMP/r31-knowledge.json"
+          python3 doe_knowledge.py --out "$RUNNER_TEMP/r31-knowledge-replay.json"
+          cmp "$RUNNER_TEMP/r31-knowledge.json" "$RUNNER_TEMP/r31-knowledge-replay.json"
+          cmp "$RUNNER_TEMP/r31-knowledge.json" results-knowledge.json
+          echo R31_DOE_AND_REPLAY_PASS

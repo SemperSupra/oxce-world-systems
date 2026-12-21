@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "case": "KH1",
+      "missed_obs": true,
+      "pass": true,
+      "witness_status": "direct-witness"
+    },
+    {
+      "case": "KH2",
+      "ledger_immutable": true,
+      "pass": true,
+      "statuses": [
+        "contested",
+        "contested"
+      ]
+    },
+    {
+      "case": "KH3",
+      "drifted": true,
+      "pass": true,
+      "receipt_time": 2415.0
+    },
+    {
+      "case": "KH4",
+      "lost_count": 0,
+      "pass": true,
+      "surviving_count": 1
+    },
+    {
+      "case": "KH5",
+      "copies_indep": 1,
+      "pass": true,
+      "two_indep": 2
+    },
+    {
+      "access_denied": true,
+      "case": "KH6",
+      "pass": true
+    },
+    {
+      "case": "KH7",
+      "old_status": "retracted",
+      "pass": true
+    },
+    {
+      "case": "KH8",
+      "causal_rejected": true,
+      "pass": true
+    }
+  ],
+  "digest": "57c2d0a38bf3be751a0089d427ade97ca9616a28edb86748fa7d6ed758469ba6",
+  "schema": "public.world-systems.r31.doe-knowledge.v1"
+}
