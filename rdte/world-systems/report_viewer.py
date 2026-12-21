@@ -23,7 +23,19 @@ ARTIFACTS = [
     ("r27-s3", "R27 Slice 3: Emergent Polities", WS_DIR / "r27" / "results-emergent.json"),
     ("r27-s4", "R27 Slice 4: Economic Postures", WS_DIR / "r27" / "results-economic.json"),
     ("r28", "R28 Regression & Recovery", WS_DIR / "r28" / "results-regression.json"),
+    ("r29-feasibility", "R29 Scenario Feasibility (K1-K4)", WS_DIR / "r29" / "results-feasibility.json"),
+    ("r29-rotations", "R29 Iterative Feasibility Rotations", WS_DIR / "r29" / "results-rotations.json"),
+    ("r30", "R30 Sol-Civ Composition & Handoff", WS_DIR / "r30" / "results-composition.json"),
+    ("r31", "R31 Historical Knowledge & Archives", WS_DIR / "r31" / "results-knowledge.json"),
+    ("r32", "R32 Adaptation, Pipeline & Diffusion", WS_DIR / "r32" / "results-adaptation.json"),
 ]
+
+
+def _artifact_rows(d):
+    for key in ("rows", "studies", "rotations", "cases"):
+        if key in d and isinstance(d[key], list):
+            return d[key]
+    return []
 
 
 def load_artifacts(artifacts=None):
@@ -49,7 +61,7 @@ def build_summary(loaded):
     total_parity = 0
     for entry in loaded:
         d = entry["data"]
-        cells = int(d.get("cells", len(d.get("rows", []))))
+        cells = int(d.get("cells", len(_artifact_rows(d))))
         parity = int(d.get("parity_executions", 0))
         total_cells += cells
         total_parity += parity
@@ -96,6 +108,10 @@ def _row_timeline_note(row):
         return f"rescues: {row['transmission_rescues']}, corrupt: {row.get('held_corrupt', 0)}"
     if "tech_lost" in row:
         return f"lost: {row['tech_lost']}, recoveries: {row.get('recoveries', 0)}, depth: {row.get('max_depth', 0)}"
+    if "verdict" in row:
+        return f"verdict: {row['verdict']}, diag: {row.get('diagnostic_class', row.get('reason') or '-')}"
+    if "pass" in row:
+        return f"pass: {row['pass']}"
     return "-"
 
 
@@ -114,7 +130,7 @@ def render_html(loaded):
         d = entry["data"]
         status = html.escape(str(d.get("status", "unknown")))
         schema = html.escape(str(d.get("schema", "unknown")))
-        cells = int(d.get("cells", len(d.get("rows", []))))
+        cells = int(d.get("cells", len(_artifact_rows(d))))
         parity = int(d.get("parity_executions", 0))
         not_run = d.get("not_run", [])
 
@@ -130,8 +146,8 @@ def render_html(loaded):
         )
 
         rows_html = []
-        for row in d.get("rows", []):
-            cell_id = html.escape(str(row.get("cell", "-")))
+        for row in _artifact_rows(d):
+            cell_id = html.escape(str(row.get("cell") or row.get("study") or row.get("case") or row.get("rotation") or "-"))
             ctx = html.escape(_row_context(row))
             settled = html.escape(str(row.get("settled", "-")))
             matured = html.escape(str(row.get("matured", "-")))
