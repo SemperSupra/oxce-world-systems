@@ -108,12 +108,24 @@ def build_suites():
                 "cmd": [py, "-m", "unittest", "-v", "test_feasibility.py"],
                 "kind": "python",
             },
+            {
+                "name": "r29_test_rotations",
+                "cwd": WS_DIR / "r29",
+                "cmd": [py, "-m", "unittest", "-v", "test_rotations.py"],
+                "kind": "python",
+            },
         ],
         "r30": [
             {
                 "name": "r30_validate_composition",
                 "cwd": WS_DIR / "r30",
                 "cmd": [py, "validate_composition.py"],
+                "kind": "python",
+            },
+            {
+                "name": "r30_test_composition",
+                "cwd": WS_DIR / "r30",
+                "cmd": [py, "-m", "unittest", "-v", "test_composition.py"],
                 "kind": "python",
             },
         ],
@@ -128,6 +140,20 @@ def build_suites():
                 "name": "r31_test_knowledge",
                 "cwd": WS_DIR / "r31",
                 "cmd": [py, "-m", "unittest", "-v", "test_knowledge.py"],
+                "kind": "python",
+            },
+        ],
+        "r32": [
+            {
+                "name": "r32_validate_adaptation",
+                "cwd": WS_DIR / "r32",
+                "cmd": [py, "validate_adaptation.py"],
+                "kind": "python",
+            },
+            {
+                "name": "r32_test_adaptation",
+                "cwd": WS_DIR / "r32",
+                "cmd": [py, "-m", "unittest", "-v", "test_adaptation.py"],
                 "kind": "python",
             },
         ],
