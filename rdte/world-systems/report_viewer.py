@@ -13,42 +13,61 @@ from pathlib import Path
 
 WS_DIR = Path(__file__).resolve().parent
 
-ARTIFACTS = [
-    ("r24", "R24 Sol Simulation", WS_DIR / "r24" / "results.json"),
-    ("r26-s1", "R26 Slice 1: Knowledge Carriers", WS_DIR / "r26" / "results-carriers.json"),
-    ("r26-s2", "R26 Slice 2: Genetic Packages", WS_DIR / "r26" / "results-genes.json"),
-    ("r26-s3", "R26 Slice 3: Machine Design Packages", WS_DIR / "r26" / "results-designs.json"),
-    ("r27-s1", "R27 Slice 1: Polities & R_pol", WS_DIR / "r27" / "results-polities.json"),
-    ("r27-s2", "R27 Slice 2: Overlapping Memberships", WS_DIR / "r27" / "results-memberships.json"),
-    ("r27-s3", "R27 Slice 3: Emergent Polities", WS_DIR / "r27" / "results-emergent.json"),
-    ("r27-s4", "R27 Slice 4: Economic Postures", WS_DIR / "r27" / "results-economic.json"),
-    ("r28", "R28 Regression & Recovery", WS_DIR / "r28" / "results-regression.json"),
-    ("r29-feasibility", "R29 Scenario Feasibility (K1-K4)", WS_DIR / "r29" / "results-feasibility.json"),
-    ("r29-rotations", "R29 Iterative Feasibility Rotations", WS_DIR / "r29" / "results-rotations.json"),
-    ("r30", "R30 Sol-Civ Composition & Handoff", WS_DIR / "r30" / "results-composition.json"),
-    ("r31", "R31 Historical Knowledge & Archives", WS_DIR / "r31" / "results-knowledge.json"),
-    ("r32", "R32 Adaptation, Pipeline & Diffusion", WS_DIR / "r32" / "results-adaptation.json"),
-]
+EXCLUDED = {
+    # Map relative paths under rdte/world-systems/ to a one-line exclusion reason.
+}
+
+
+def _census_sort_key(path, ws_dir):
+    rel = str(path.relative_to(ws_dir)).replace("\\", "/")
+    parts = rel.split("/")
+    wc = parts[0]
+    num = int(wc[1:]) if wc.startswith("r") and wc[1:].isdigit() else 9999
+    return (num, parts[-1])
+
+
+def discover_artifacts(ws_dir=WS_DIR):
+    """Census-scan workcell directories for all results*.json not in EXCLUDED."""
+    found = []
+    for path in sorted(ws_dir.rglob("results*.json"), key=lambda p: _census_sort_key(p, ws_dir)):
+        rel = str(path.relative_to(ws_dir)).replace("\\", "/")
+        if rel.startswith("cabin/dist/") or rel in EXCLUDED:
+            continue
+        parts = rel.split("/")
+        wc = parts[0]
+        stem = path.stem
+        key = wc if stem == "results" else f"{wc}-{stem.removeprefix('results-')}"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        title = data.get("title") or (f"{wc.upper()} {stem.removeprefix('results-').replace('-', ' ').title()}" if stem != "results" else f"{wc.upper()} Results")
+        found.append((key, title, path))
+    return found
 
 
 def _artifact_rows(d):
     for key in ("rows", "studies", "rotations", "cases"):
         if key in d and isinstance(d[key], list):
             return d[key]
+    if "verdict" in d and "scenario_id" in d:
+        return [d]
     return []
 
 
-def load_artifacts(artifacts=None):
+def load_artifacts(artifacts=None, ws_dir=WS_DIR):
     """Load existing committed result JSON files without mutating them."""
     loaded = []
-    for key, title, path in (artifacts or ARTIFACTS):
+    for key, title, path in (artifacts if artifacts is not None else discover_artifacts(ws_dir)):
         if not path.is_file():
             continue
         data = json.loads(path.read_text(encoding="utf-8"))
         loaded.append({
             "key": key,
             "title": title,
-            "relpath": str(path.relative_to(WS_DIR)).replace("\\", "/"),
+            "relpath": str(path.relative_to(ws_dir)).replace("\\", "/"),
             "data": data,
         })
     return loaded
@@ -268,11 +287,19 @@ def render_html(loaded):
 """
 
 
-def run_self_test():
-    """Verify deterministic artifact loading, JSON summary, and HTML rendering."""
-    loaded = load_artifacts()
-    if len(loaded) < 8:
-        raise AssertionError(f"Expected >=8 committed result artifacts, got {len(loaded)}")
+def run_self_test(ws_dir=WS_DIR):
+    """Verify census coverage, deterministic loading, JSON summary, and HTML rendering."""
+    loaded = load_artifacts(ws_dir=ws_dir)
+    loaded_rels = {entry["relpath"] for entry in loaded}
+    for path in sorted(ws_dir.rglob("results*.json")):
+        rel = str(path.relative_to(ws_dir)).replace("\\", "/")
+        if rel.startswith("cabin/dist/"):
+            continue
+        if rel not in loaded_rels and rel not in EXCLUDED:
+            raise AssertionError(f"Unregistered results file not in census or EXCLUDED: {rel}")
+
+    if len(loaded) < 18:
+        raise AssertionError(f"Expected >=18 committed result artifacts, got {len(loaded)}")
     summary = build_summary(loaded)
     if summary["total_cells"] <= 0 or summary["total_parity_executions"] <= 0:
         raise AssertionError(f"Unexpected empty summary: {summary}")
