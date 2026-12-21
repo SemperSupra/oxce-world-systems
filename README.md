@@ -7,6 +7,8 @@ Agents.jl, OpenSpiel, PettingZoo), logistics/readiness and state-sufficiency
 controls, and 3D stellar-routing / planetary-envelope experiments, some using
 NASA Exoplanet Archive positions fetched live at experiment time.
 
+![Screenshot: Stellar Map Viewer mid-playback at year 2425 showing branching expansion across 52 light-years, scenario knobs, and chronological event feed.](docs/images/stellar-map-viewer.png)
+
 ## See it
 
 - **Stellar Map Viewer (`viewer/`):** [`viewer/`](viewer/) provides a read-only interactive playback of a precomputed expansion sweep (canvas star chart, scenario controls, playback scrubber, and chronological event feed).
