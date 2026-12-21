@@ -1,0 +1,36 @@
+{
+  "digest": "06561dc18944c2c3fcd3488a6c6a3a2e1dfb60b4ff1d5d26efffe454b0dc21ce",
+  "rotations": [
+    {
+      "delta_applied": null,
+      "diagnostic_class": "binding-modeled-law",
+      "feasible_cells": [],
+      "gaps_count": 1,
+      "nearest_misses_count": 1,
+      "reason": null,
+      "reproducible": true,
+      "rotation": 1,
+      "spec_digest": "926e19793df55ac53fecf62f4a086db87995677826eb8a9f6706cd0da7a8134f",
+      "verdict": "INFEASIBLE-IN-SPACE"
+    },
+    {
+      "delta_applied": {
+        "from": "chem-ion",
+        "parameter": "propulsion_profile",
+        "to": "legacy-ftl"
+      },
+      "diagnostic_class": "binding-modeled-law",
+      "feasible_cells": [
+        "s1-000"
+      ],
+      "gaps_count": 0,
+      "nearest_misses_count": 0,
+      "reason": null,
+      "reproducible": true,
+      "rotation": 2,
+      "spec_digest": "da4aed74c2ac75d2df3d478e5c2c980d39b21a6ba45b2b5f4e0f92b5bcce7903",
+      "verdict": "FEASIBLE"
+    }
+  ],
+  "schema": "public.world-systems.r29.rotations.v1"
+}
