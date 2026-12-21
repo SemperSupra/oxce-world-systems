@@ -1,0 +1,40 @@
+{
+  "digest": "dc17dd6cf51e7f69343b915235e6efec1a31dce951366d252de869ad86629f58",
+  "schema": "public.world-systems.r30.doe-composition.v1",
+  "studies": [
+    {
+      "depend_lost_count": 7,
+      "europa_K": 0.0,
+      "pass": true,
+      "study": "C1",
+      "supplier_loss_expire_count": 7
+    },
+    {
+      "depend_lost_export_control": 7,
+      "pass": true,
+      "refuse_export_control": 7,
+      "study": "C2"
+    },
+    {
+      "colonies_exported": 10,
+      "conservation_totals": {
+        "polities": 1,
+        "population": 1009000.0,
+        "stocks": {
+          "industry": 100570.0,
+          "life-support": 100770.0,
+          "propellant": 100630.0
+        },
+        "tech_entries": 0
+      },
+      "handoff_digest": "30a6f7f73daebb85da5acd6cef98488e32aa8c653f01dd70cc6967b6914c6a15",
+      "pass": true,
+      "study": "C3"
+    },
+    {
+      "compat_sha256_match": true,
+      "pass": true,
+      "study": "C4"
+    }
+  ]
+}

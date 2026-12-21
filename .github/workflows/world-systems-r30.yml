@@ -1,0 +1,30 @@
+name: World Systems R30 Sol-Civ composition DOE
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r30/**'
+      - '.github/workflows/world-systems-r30.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: R30 validation, unit tests, and C1-C4 replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r30
+          python3 validate_composition.py
+          python3 -m unittest -v test_composition.py
+          python3 -m py_compile composition.py test_composition.py doe_composition.py validate_composition.py
+          python3 doe_composition.py --out "$RUNNER_TEMP/r30-composition.json"
+          python3 doe_composition.py --out "$RUNNER_TEMP/r30-composition-replay.json"
+          cmp "$RUNNER_TEMP/r30-composition.json" "$RUNNER_TEMP/r30-composition-replay.json"
+          cmp "$RUNNER_TEMP/r30-composition.json" results-composition.json
+          echo R30_DOE_AND_REPLAY_PASS
