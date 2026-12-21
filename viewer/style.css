@@ -32,7 +32,10 @@ fieldset { border: 1px solid var(--panel-edge); border-radius: 8px; margin: 0 0 
 legend { color: var(--muted); font-size: 13px; padding: 0 4px; }
 fieldset label { display: block; padding: 3px 2px; cursor: pointer; border-radius: 4px; }
 .cell-line { margin: 12px 0 4px; }
-.cell-line code { color: var(--gold); }
+.verify-details { margin-top: 8px; color: var(--muted); font-size: 13px; }
+.verify-details summary { cursor: pointer; color: var(--text); min-height: 44px; display: flex; align-items: center; }
+.cell-meta { margin: 4px 0; }
+.cell-meta code { color: var(--gold); }
 .verify { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
 canvas {
   display: block; width: 100%; height: auto; background: #03050a;
@@ -40,19 +43,20 @@ canvas {
   touch-action: none;
 }
 canvas:active { cursor: grabbing; }
+.map-scale { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
 .transport { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 12px; }
 .transport input[type="range"] { flex: 1 1 180px; }
 button, select, input[type="range"] { accent-color: var(--accent); }
 button {
   background: #14213c; color: var(--text); border: 1px solid var(--panel-edge);
-  border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer;
+  border-radius: 6px; padding: 6px 14px; min-height: 44px; font: inherit; cursor: pointer;
 }
 button:hover { background: #1b2c50; }
-select { background: #14213c; color: var(--text); border: 1px solid var(--panel-edge); border-radius: 6px; padding: 5px 8px; font: inherit; }
+select { background: #14213c; color: var(--text); border: 1px solid var(--panel-edge); border-radius: 6px; padding: 5px 8px; min-height: 44px; font: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
 .legend .sw { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
-.sw.unreached { border: 2px solid #5d6d8c; border-radius: 50%; }
+.sw.unreached { border: 2px solid #93a7cc; border-radius: 50%; }
 .sw.inflight { background: var(--accent); border-radius: 50%; }
 .sw.arrived { background: #4db8e8; border-radius: 50%; }
 .sw.matured { background: transparent; border: 2px solid var(--mature); transform: rotate(45deg); width: 9px; height: 9px; }
