@@ -2,7 +2,7 @@
  "schema": "public.world-systems.r26.carriers.v1",
  "title": "R26 two-carrier diffusion: carriers, spreadable classes, events, parameters",
  "authority": "SemperSupra/oxce-mods-private issue #39",
- "status": "DESIGN ONLY - no implementation exists; nothing in this catalog has been run",
+ "status": "DESIGN RECORD - this catalog is the design record for the two-carrier layer; implementations have landed (slice 1 carriers, slice 2 genes, slice 3 designs, with DOE results in results-carriers.json, results-genes.json, and results-designs.json in this directory, registered in the report explorer; slice 4 normative packages landed in the R25 civ engine)",
  "carriers": [
   {
    "id": "transmission",

@@ -30,6 +30,6 @@
   ],
   "layers": ["ground_truth", "OBSERVATION", "ASSERTION", "ARCHIVE"],
   "schema": "public.world-systems.r31.knowledge.v1",
-  "status": "DESIGN ONLY — not implemented. Generic historical knowledge and archive-vs-ledger layer.",
+  "status": "IMPLEMENTED — the layer has landed; qualification DOE results are committed in results-knowledge.json (8 cases, KH1-KH8) and registered in the report explorer. This file remains the design catalog for the layer.",
   "title": "R31 — Regionally Divergent Historical Knowledge & Archive-vs-Ledger Layer"
 }

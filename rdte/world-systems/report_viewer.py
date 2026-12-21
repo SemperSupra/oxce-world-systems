@@ -61,6 +61,51 @@ def _has_results_structure(d):
     return bool(_artifact_rows(d)) or "cells" in d or "parity_executions" in d
 
 
+def _row_id(row):
+    for field in ("study", "case", "cell"):
+        if row.get(field):
+            return str(row[field])
+    if row.get("rotation") is not None:
+        return f"rotation {row['rotation']}"
+    if row.get("scenario_id"):
+        return str(row["scenario_id"])
+    return "row"
+
+
+def _artifact_status(d):
+    """Status shown in summary.json, cards, and section badges (WP-12 / S-2).
+
+    A top-level ``status`` in the result file is used verbatim. Files that
+    carry none (R29 feasibility / dark-age / rotations, R31 knowledge) get a
+    status derived from the artifact's own rows instead of the bare string
+    ``"unknown"``: per-row verdicts are named with their row ids, so headline
+    verdicts (e.g. R29 study K4, INFEASIBLE-IN-SPACE) are visible from
+    summary.json alone; pass-flag rows collapse to an ALL_PASS/PARTIAL_PASS
+    count. This fallback is the single derivation route — generators do not
+    emit a separate status for these artifacts.
+    """
+    status = d.get("status")
+    if status:
+        return str(status)
+    if d.get("verdict"):
+        return str(d["verdict"])
+    rows = _artifact_rows(d)
+    verdict_rows = [r for r in rows if isinstance(r, dict) and r.get("verdict")]
+    if verdict_rows:
+        if len(verdict_rows) <= 12:
+            return "; ".join(f"{_row_id(r)}: {r['verdict']}" for r in verdict_rows)
+        counts = {}
+        for r in verdict_rows:
+            counts[str(r["verdict"])] = counts.get(str(r["verdict"]), 0) + 1
+        return "verdicts: " + ", ".join(f"{v} x{n}" for v, n in sorted(counts.items()))
+    pass_rows = [r for r in rows if isinstance(r, dict) and isinstance(r.get("pass"), bool)]
+    if pass_rows:
+        n_pass = sum(1 for r in pass_rows if r["pass"])
+        label = "ALL_PASS" if n_pass == len(pass_rows) else "PARTIAL_PASS"
+        return f"{label} ({n_pass}/{len(pass_rows)} rows pass)"
+    return "status not recorded in artifact"
+
+
 def load_artifacts(artifacts=None, ws_dir=WS_DIR):
     """Load existing committed result JSON files without mutating them."""
     loaded = []
@@ -94,7 +139,7 @@ def build_summary(loaded):
             "title": entry["title"],
             "relpath": entry["relpath"],
             "schema": d.get("schema", "unknown"),
-            "status": d.get("status", "unknown"),
+            "status": _artifact_status(d),
             "cells": cells,
             "parity_executions": parity,
             "gates": gates,
@@ -153,7 +198,9 @@ def _row_timeline_note(row):
     if "membership_events" in row and isinstance(row["membership_events"], list):
         return f"membership_events: {len(row['membership_events'])}"
     if "events" in row and isinstance(row["events"], dict):
-        return f"events: {len(row['events'])}"
+        # Count of distinct event-type keys; the human timeline carries the
+        # summed event total, so label this for what it counts (WP-12 / S-3).
+        return f"event types: {len(row['events'])}"
     if "firing_pair_relations" in row and isinstance(row["firing_pair_relations"], list):
         return f"firing_pairs: {len(row['firing_pair_relations'])}"
     if "unlock_causes" in row and isinstance(row["unlock_causes"], dict):
@@ -182,7 +229,7 @@ def render_html(loaded):
         key = html.escape(entry["key"])
         title = html.escape(entry["title"])
         d = entry["data"]
-        status = html.escape(str(d.get("status", "unknown")))
+        status = html.escape(_artifact_status(d))
         schema = html.escape(str(d.get("schema", "unknown")))
         cells = int(d.get("cells", len(_artifact_rows(d))))
         parity = int(d.get("parity_executions", 0))
@@ -212,15 +259,21 @@ def render_html(loaded):
             human_timeline = html.escape(_row_human_timeline(row))
             raw_json = html.escape(json.dumps(row, indent=2, sort_keys=True))
             search_blob = html.escape(f"{key} {cell_id} {ctx} {timeline} {human_timeline}".lower())
+            # Human timeline lives in the Events / History cell (WP-12 / S-3);
+            # the machine note rides under it only when it adds information
+            # the timeline does not already carry. Raw stays in Raw.
+            note_html = ""
+            if timeline != "-" and timeline != human_timeline and not human_timeline.endswith(timeline):
+                note_html = f'<div class="muted">{timeline}</div>'
             rows_html.append(
                 f'<tr data-search="{search_blob}">'
                 f"<td><code>{cell_id}</code></td>"
                 f"<td>{ctx}</td>"
                 f"<td>{settled}</td>"
                 f"<td>{matured}</td>"
-                f"<td>{timeline}</td>"
+                f'<td><div class="row-timeline">{human_timeline}</div>{note_html}</td>'
                 f"<td><code>{digest_short}</code></td>"
-                f'<td><div class="row-timeline">{human_timeline}</div><details><summary>Inspect</summary><p class="digest-full">Ledger SHA-256: <code>{digest_full}</code></p><pre>{raw_json}</pre></details></td>'
+                f'<td><details><summary>Inspect</summary><p class="digest-full">Ledger SHA-256: <code>{digest_full}</code></p><pre>{raw_json}</pre></details></td>'
                 f"</tr>"
             )
 
@@ -252,15 +305,15 @@ def render_html(loaded):
 <style>
   :root {{ color-scheme: light dark; --bg: #0f172a; --fg: #e2e8f0; --card: #1e293b; --border: #334155; --accent: #38bdf8; --muted: #94a3b8; }}
   :focus-visible {{ outline: 3px solid #38bdf8; outline-offset: 2px; }}
-  @media (prefers-color-scheme: light) {{ :root {{ --bg: #f8fafc; --fg: #0f172a; --card: #ffffff; --border: #cbd5e1; --accent: #0284c7; --muted: #475569; }} :focus-visible {{ outline-color: #0284c7; }} }}
+  @media (prefers-color-scheme: light) {{ :root {{ --bg: #f8fafc; --fg: #0f172a; --card: #ffffff; --border: #cbd5e1; --accent: #0369a1; --muted: #475569; }} :focus-visible {{ outline-color: #0369a1; }} }}
   body {{ font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 1.5rem; background: var(--bg); color: var(--fg); line-height: 1.5; }}
   main {{ max-width: 1200px; margin: 0 auto; }}
   h1, h2 {{ margin-top: 0; }}
   .muted {{ color: var(--muted); font-size: 0.92rem; }}
   .controls {{ display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1rem 0 1.5rem; }}
-  .filter-btn {{ padding: 0.4rem 0.8rem; border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 6px; cursor: pointer; }}
+  .filter-btn {{ min-height: 44px; padding: 0.4rem 0.8rem; border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 6px; cursor: pointer; }}
   .filter-btn.active {{ border-color: var(--accent); outline: 2px solid var(--accent); }}
-  #search {{ padding: 0.45rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); min-width: 240px; margin-left: auto; }}
+  #search {{ min-height: 44px; padding: 0.45rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); min-width: 240px; margin-left: auto; }}
   .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }}
   .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; }}
   .card-title {{ font-weight: 600; }}
@@ -276,7 +329,7 @@ def render_html(loaded):
   .row-timeline {{ font-size: 0.85rem; margin-bottom: 0.25rem; }}
   .digest-full {{ font-size: 0.78rem; color: var(--muted); word-break: break-all; margin: 0.35rem 0; }}
   .empty-state {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; }}
-  .clear-btn {{ padding: 0.4rem 0.8rem; border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 6px; cursor: pointer; }}
+  .clear-btn {{ min-height: 44px; padding: 0.4rem 0.8rem; border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 6px; cursor: pointer; }}
 </style>
 </head>
 <body>
@@ -369,6 +422,9 @@ def run_self_test(ws_dir=WS_DIR):
     summary = build_summary(loaded)
     if summary["total_cells"] <= 0 or summary["total_parity_executions"] <= 0:
         raise AssertionError(f"Unexpected empty summary: {summary}")
+    unknown_status = [item["key"] for item in summary["items"] if item["status"] == "unknown"]
+    if unknown_status:
+        raise AssertionError(f"Bare 'unknown' status in summary for: {unknown_status} (WP-12 / S-2 guard)")
     doc = render_html(loaded)
     if "<!DOCTYPE html>" not in doc or "OXCE World Systems" not in doc:
         raise AssertionError("Rendered HTML missing expected header")
