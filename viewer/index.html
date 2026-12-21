@@ -49,15 +49,19 @@
       <label><input type="radio" name="interval" value="10"> 10 years</label>
     </fieldset>
 
-    <p class="cell-line">Cell <code id="cell-id">—</code><br>
-    <span id="cell-summary">Loading data…</span></p>
-    <p class="verify" id="verify-line"></p>
+    <p class="cell-line"><span id="cell-summary">Loading data…</span></p>
+    <details class="verify-details">
+      <summary>Verification</summary>
+      <p class="cell-meta">Cell <code id="cell-id">—</code></p>
+      <p class="verify" id="verify-line"></p>
+    </details>
   </section>
 
   <section class="panel stage" aria-labelledby="map-h">
     <h2 id="map-h" class="visually-hidden">Star map</h2>
     <canvas id="map" width="760" height="560" tabindex="0"
-      aria-label="Star map. Drag to rotate the 3D view, or use the left and right arrow keys while this map is focused. Star states are also listed in text in the event feed."></canvas>
+      aria-label="Star map. Drag to rotate the 3D view, or use the left and right arrow keys to rotate the map, and the up and down arrow keys to tilt it while this map is focused. Star states are also listed in text in the event feed."></canvas>
+    <p class="map-scale">Map spans about 52 light-years across.</p>
 
     <div class="transport">
       <button id="play" type="button" aria-pressed="false">▶ Play</button>

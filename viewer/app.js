@@ -107,10 +107,10 @@ function draw() {
       ctx.fillStyle = "#4db8e8";
       ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.strokeStyle = "#5d6d8c"; ctx.lineWidth = 2;
+      ctx.strokeStyle = "#93a7cc"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.fillStyle = state === "unreached" ? "#93a4c4" : "#dfe8ff";
+    ctx.fillStyle = state === "unreached" ? "#93a7cc" : "#dfe8ff";
     ctx.fillText(s.id, x + 11, y);
   }
   updateFeedAndStatus();
@@ -151,7 +151,7 @@ function updateFeedAndStatus() {
     const founded = cell.colonies.filter((c) => c.id !== bundle.origin && c.arrived <= year).length;
     const mature = cell.colonies.filter((c) => c.id !== bundle.origin && c.mature <= year).length;
     $("#feed-summary").textContent =
-      `By year ${fmtYear(year)}: ${founded} of ${cell.settled} colonies founded, ${mature} mature.`;
+      `At year ${fmtYear(year)}: ${founded} of ${cell.settled} colonies founded, ${mature} mature.`;
   }
   const next = items.find((i) => i.y > year);
   const skey = cell.id + "|" + Math.round(year * 2) + "|" + (next ? next.y : "end");
@@ -227,7 +227,7 @@ function selectCell() {
   lastFeedKey = ""; lastStatusKey = "";
   $("#cell-id").textContent = cell.id;
   $("#cell-summary").textContent =
-    `${describeParams(cell.params)} — ${cell.settled} colonies founded, ${cell.matured} mature by ${END}.`;
+    `By ${END} (end state): ${cell.settled} colonies founded, ${cell.matured} mature — ${describeParams(cell.params)}.`;
   $("#verify-line").textContent =
     `Ledger SHA-256 ${cell.event_sha256.slice(0, 12)}… · verified ${cell.verified}.`;
   draw();
