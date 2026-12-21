@@ -148,15 +148,15 @@ function updateFeedAndStatus() {
       list.append(li);
     }
     list.scrollTop = list.scrollHeight;
-    const founded = cell.colonies.filter((c) => c.id !== bundle.origin && c.arrived <= year).length;
-    const mature = cell.colonies.filter((c) => c.id !== bundle.origin && c.mature <= year).length;
-    $("#feed-summary").textContent =
-      `At year ${fmtYear(year)}: ${founded} of ${cell.settled} colonies founded, ${mature} mature.`;
   }
   const next = items.find((i) => i.y > year);
   const skey = cell.id + "|" + Math.round(year * 2) + "|" + (next ? next.y : "end");
   if (skey !== lastStatusKey) {
     lastStatusKey = skey;
+    const founded = cell.colonies.filter((c) => c.id !== bundle.origin && c.arrived <= year).length;
+    const mature = cell.colonies.filter((c) => c.id !== bundle.origin && c.mature <= year).length;
+    $("#feed-summary").textContent =
+      `At year ${fmtYear(year)}: ${founded} of ${cell.settled} colonies founded, ${mature} mature.`;
     $("#status").textContent = next
       ? `Year ${fmtYear(year)}. Next event: ${fmtYear(next.y)} — ${next.text}`
       : `Year ${fmtYear(year)}. Scenario complete: ${cell.settled} colonies founded, ${cell.matured} mature by ${END}.`;
