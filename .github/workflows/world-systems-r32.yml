@@ -1,0 +1,30 @@
+name: World Systems R32 adaptation and diffusion DOE
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r32/**'
+      - '.github/workflows/world-systems-r32.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: R32 validation, unit tests, and A1-A4 replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r32
+          python3 validate_adaptation.py
+          python3 -m unittest -v test_adaptation.py
+          python3 -m py_compile adaptation.py test_adaptation.py doe_adaptation.py validate_adaptation.py
+          python3 doe_adaptation.py --out "$RUNNER_TEMP/r32-adaptation.json"
+          python3 doe_adaptation.py --out "$RUNNER_TEMP/r32-adaptation-replay.json"
+          cmp "$RUNNER_TEMP/r32-adaptation.json" "$RUNNER_TEMP/r32-adaptation-replay.json"
+          cmp "$RUNNER_TEMP/r32-adaptation.json" results-adaptation.json
+          echo R32_DOE_AND_REPLAY_PASS
