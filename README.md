@@ -7,6 +7,11 @@ Agents.jl, OpenSpiel, PettingZoo), logistics/readiness and state-sufficiency
 controls, and 3D stellar-routing / planetary-envelope experiments, some using
 NASA Exoplanet Archive positions fetched live at experiment time.
 
+## See it
+
+- **Stellar Map Viewer (`viewer/`):** [`viewer/`](viewer/) provides a read-only interactive playback of a precomputed expansion sweep (canvas star chart, scenario controls, playback scrubber, and chronological event feed).
+- **Live Cabin (DOE & History Explorer):** https://oxce-world-systems-cabin.pages.dev/ hosts the static read-only Cabin bundle built by `rdte/world-systems/cabin/build_cabin.py` (DOE summaries, cell tables, and SHA-256 manifest).
+
 ## Status
 
 - This repository (`SemperSupra/oxce-world-systems`) is the public home
@@ -27,10 +32,16 @@ cross-reference each other by relative path:
 - `rdte/world-systems/` — the initial synthetic abstraction / policy-mix
   controls (source PR #1; its R-number is UNKNOWN) plus one directory per
   numbered workcell: `rdte/world-systems/r<N>/` for R4–R22 (extracted) and
-  R23–R27 (post-extraction world-systems extensions: expansion, Sol
-  simulation, resource laws, two-carrier cultural/genetic/machine
-  transmission, and polities/memberships/emergent polities/economics).
+  R23–R32 (post-extraction world-systems extensions):
+  - `r23`–`r27`: expansion, Sol simulation, civilization/resource laws, two-carrier cultural/genetic/machine transmission, and polities/memberships/emergent polities/economics;
+  - `r28`: regression and recovery of capability under sustained isolation or supplier loss;
+  - `r29`: scenario feasibility workcell (inverse search, gap attribution, breakthrough loop, and iterative rotations);
+  - `r30`: Sol-Civ composition and versioned interstellar handoff;
+  - `r31`: regionally divergent historical knowledge and archive-vs-ledger layer;
+  - `r32`: phenotype/environment adaptation, discovery-to-production pipeline, and institutional diffusion.
   R2 and R3 are absent from this set; no claim is made about them.
+- `viewer/` — Stellar Map Viewer, a read-only static web UI for precomputed expansion sweeps.
+- `rdte/world-systems/cabin/` — Cloudflare Pages static Cabin builder (`build_cabin.py`) packaging `report_viewer.py` output and a SHA-256 manifest.
 - `.github/workflows/world-systems-*.yml` — one workflow per workcell plus
   `world-systems-hygiene.yml` (public metadata & source hygiene guard).
   Triggers are `pull_request` (and `workflow_dispatch` where present); no
@@ -58,8 +69,7 @@ required acknowledgment and citations are in `NOTICE`.
 
 ## Developer & Reviewer Quickstart
 
-This repository provides CLI/verification harnesses for researchers and
-reviewers only; there is no end-user GUI, web UI, or TUI.
+Most of this repository is command-line verification harnesses. It also contains one web UI: the Stellar Map Viewer in `viewer/`, a read-only playback of a precomputed expansion sweep. Run it locally with `python3 -m http.server` inside the `viewer/` directory, then open the printed address in a browser.
 
 From the repository root, run the unified check runner (or invoke individual suites):
 
@@ -97,8 +107,7 @@ python3 rdte/world-systems/cabin/build_cabin.py --out-dir rdte/world-systems/cab
 
 - PR #1's R-number: UNKNOWN. R2/R3: absent from the extracted set.
 - Native/human/assistive-technology acceptance of the workcells:
-  NOT_RUN (no interactive player UI or assistive-technology surface exists
-  in this research repository).
+  AT acceptance is NOT_RUN. The Stellar Map Viewer (`viewer/`) is an interactive surface with native controls, a text event feed equivalent to the map, and keyboard operation; it has not had a formal assistive-technology acceptance trial.
 - Extracted R4–R22 workflow runs in this repository after extraction:
-  NOT_RUN unless separately dispatched/qualified; post-extraction R23–R27
-  and hygiene workflows have been dispatched/verified on `main`.
+  NOT_RUN unless separately dispatched/qualified; post-extraction R23–R32
+  and hygiene workflows have been verified via pull requests and `main`.
