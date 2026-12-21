@@ -116,6 +116,37 @@ def _row_context(row):
     return "-"
 
 
+def _row_human_timeline(row):
+    """Build a concise one-line human timeline from existing row fields."""
+    years = []
+    for k in ("start_year", "first_launch_year", "first_daughter_launch_year", "first_expire_year", "end_year"):
+        v = row.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            years.append(int(round(v)))
+    span = ""
+    if years:
+        lo, hi = min(years), max(years)
+        if lo == hi and hi >= 2400:
+            span = f"2400–{hi}" if hi > 2400 else f"{hi}"
+        elif lo == hi:
+            span = f"{lo}"
+        else:
+            span = f"{lo}–{hi}"
+
+    ev = row.get("events")
+    if isinstance(ev, dict) and ev:
+        non_zero = [str(k) for k, v in ev.items() if v]
+        milestones = (non_zero or [str(k) for k in ev.keys()])[:3]
+        total = sum(v for v in ev.values() if isinstance(v, int)) if all(isinstance(v, int) for v in ev.values()) else len(ev)
+        parts = ([span] if span else []) + [f"milestones: {', '.join(milestones)}", f"{total} events"]
+        return " · ".join(parts)
+
+    note = _row_timeline_note(row)
+    if span and note != "-":
+        return f"{span} · {note}"
+    return note
+
+
 def _row_timeline_note(row):
     if "secessions" in row and isinstance(row["secessions"], list):
         return f"secessions: {len(row['secessions'])}"
@@ -144,7 +175,7 @@ def render_html(loaded):
     cards_html = []
     sections_html = []
     filter_buttons = [
-        '<button type="button" class="filter-btn active" data-filter="all">All (' + str(summary["artifacts"]) + ")</button>"
+        '<button type="button" class="filter-btn active" aria-pressed="true" data-filter="all">All (' + str(summary["artifacts"]) + ")</button>"
     ]
 
     for entry in loaded:
@@ -158,7 +189,7 @@ def render_html(loaded):
         not_run = d.get("not_run", [])
 
         filter_buttons.append(
-            f'<button type="button" class="filter-btn" data-filter="{key}">{key}</button>'
+            f'<button type="button" class="filter-btn" aria-pressed="false" data-filter="{key}">{key}</button>'
         )
         cards_html.append(
             f'<div class="card" data-key="{key}">'
@@ -178,8 +209,9 @@ def render_html(loaded):
             digest_short = html.escape(digest[:12] + "..." if len(digest) > 12 else digest)
             digest_full = html.escape(digest)
             timeline = html.escape(_row_timeline_note(row))
+            human_timeline = html.escape(_row_human_timeline(row))
             raw_json = html.escape(json.dumps(row, indent=2, sort_keys=True))
-            search_blob = html.escape(f"{key} {cell_id} {ctx} {timeline}".lower())
+            search_blob = html.escape(f"{key} {cell_id} {ctx} {timeline} {human_timeline}".lower())
             rows_html.append(
                 f'<tr data-search="{search_blob}">'
                 f"<td><code>{cell_id}</code></td>"
@@ -187,8 +219,8 @@ def render_html(loaded):
                 f"<td>{settled}</td>"
                 f"<td>{matured}</td>"
                 f"<td>{timeline}</td>"
-                f'<td><code title="{digest_full}">{digest_short}</code></td>'
-                f"<td><details><summary>Inspect</summary><pre>{raw_json}</pre></details></td>"
+                f"<td><code>{digest_short}</code></td>"
+                f'<td><div class="row-timeline">{human_timeline}</div><details><summary>Inspect</summary><p class="digest-full">Ledger SHA-256: <code>{digest_full}</code></p><pre>{raw_json}</pre></details></td>'
                 f"</tr>"
             )
 
@@ -219,7 +251,8 @@ def render_html(loaded):
 <title>OXCE World Systems — Read-Only DOE &amp; History Explorer</title>
 <style>
   :root {{ color-scheme: light dark; --bg: #0f172a; --fg: #e2e8f0; --card: #1e293b; --border: #334155; --accent: #38bdf8; --muted: #94a3b8; }}
-  @media (prefers-color-scheme: light) {{ :root {{ --bg: #f8fafc; --fg: #0f172a; --card: #ffffff; --border: #cbd5e1; --accent: #0284c7; --muted: #475569; }} }}
+  :focus-visible {{ outline: 3px solid #38bdf8; outline-offset: 2px; }}
+  @media (prefers-color-scheme: light) {{ :root {{ --bg: #f8fafc; --fg: #0f172a; --card: #ffffff; --border: #cbd5e1; --accent: #0284c7; --muted: #475569; }} :focus-visible {{ outline-color: #0284c7; }} }}
   body {{ font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 1.5rem; background: var(--bg); color: var(--fg); line-height: 1.5; }}
   main {{ max-width: 1200px; margin: 0 auto; }}
   h1, h2 {{ margin-top: 0; }}
@@ -239,6 +272,11 @@ def render_html(loaded):
   th, td {{ text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }}
   pre {{ max-width: 460px; max-height: 240px; overflow: auto; font-size: 0.78rem; background: rgba(127,127,127,0.1); padding: 0.5rem; border-radius: 4px; }}
   .hidden {{ display: none; }}
+  .visually-hidden {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }}
+  .row-timeline {{ font-size: 0.85rem; margin-bottom: 0.25rem; }}
+  .digest-full {{ font-size: 0.78rem; color: var(--muted); word-break: break-all; margin: 0.35rem 0; }}
+  .empty-state {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; }}
+  .clear-btn {{ padding: 0.4rem 0.8rem; border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 6px; cursor: pointer; }}
 </style>
 </head>
 <body>
@@ -247,43 +285,67 @@ def render_html(loaded):
   <p class="muted">Offline static view over committed DOE artifacts ({summary["artifacts"]} slices, {summary["total_cells"]} cells, {summary["total_parity_executions"]} parity executions). Research controls only; not a released game UI.</p>
   <div class="controls" role="region" aria-label="Filters">
     {''.join(filter_buttons)}
-    <label for="search" class="hidden">Search cells</label>
-    <input id="search" type="search" placeholder="Filter cells, polities, scenarios..." aria-label="Filter cells, polities, scenarios">
+    <label for="search" class="visually-hidden">Search cells</label>
+    <input id="search" type="search" placeholder="Filter cells, polities, scenarios...">
+  </div>
+  <p id="result-count" class="muted" aria-live="polite"></p>
+  <div id="empty-state" class="empty-state hidden">
+    <p>No cells match. Clear the search or choose a different filter.</p>
+    <button type="button" id="clear-search" class="clear-btn">Clear search</button>
   </div>
   <section class="cards" aria-label="Summary cards">{''.join(cards_html)}</section>
   {''.join(sections_html)}
 </main>
 <script>
 (function() {{
-  const buttons = document.querySelectorAll('.filter-btn');
+  const buttons = document.querySelectorAll('.controls .filter-btn');
   const sections = document.querySelectorAll('.artifact-section');
   const cards = document.querySelectorAll('.card');
   const search = document.getElementById('search');
+  const resultCount = document.getElementById('result-count');
+  const emptyState = document.getElementById('empty-state');
+  const clearBtn = document.getElementById('clear-search');
   let activeKey = 'all';
   function applyFilters() {{
     const q = search.value.trim().toLowerCase();
+    let matchedRows = 0;
     for (const el of sections) {{
       const matchKey = activeKey === 'all' || el.dataset.key === activeKey;
-      el.classList.toggle('hidden', !matchKey);
+      let sectionMatched = 0;
       if (matchKey) {{
         for (const row of el.querySelectorAll('tbody tr')) {{
-          row.classList.toggle('hidden', q !== '' && !row.dataset.search.includes(q));
+          const hit = q === '' || row.dataset.search.includes(q);
+          row.classList.toggle('hidden', !hit);
+          if (hit) {{ sectionMatched++; matchedRows++; }}
         }}
       }}
+      el.classList.toggle('hidden', !matchKey || (q !== '' && sectionMatched === 0));
     }}
     for (const c of cards) {{
       c.classList.toggle('hidden', activeKey !== 'all' && c.dataset.key !== activeKey);
     }}
+    resultCount.textContent = matchedRows + ' cells match';
+    emptyState.classList.toggle('hidden', matchedRows > 0);
   }}
   for (const btn of buttons) {{
     btn.addEventListener('click', function() {{
-      for (const b of buttons) b.classList.remove('active');
+      for (const b of buttons) {{
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      }}
       btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
       activeKey = btn.dataset.filter;
       applyFilters();
     }});
   }}
+  clearBtn.addEventListener('click', function() {{
+    search.value = '';
+    applyFilters();
+    search.focus();
+  }});
   search.addEventListener('input', applyFilters);
+  applyFilters();
 }})();
 </script>
 </body>
