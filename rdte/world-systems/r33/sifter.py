@@ -43,8 +43,16 @@ DEFAULT_PATTERNS = HERE / "patterns.json"
 # Normalization: one shared event shape for R18-style and typed ledgers.
 # --------------------------------------------------------------------------
 
+def event_time(ev):
+    """The one event-time rule for the whole sifter: an event's time is
+    its ``arrive`` when it carries one, else its ``at``, else its
+    ``depart``. This is the same rule the ledger sort uses, so pattern
+    comparisons and event ordering can never disagree."""
+    return ev.get("arrive", ev.get("at", ev.get("depart", 0)))
+
+
 def _event_sort_key(ev):
-    when = ev.get("arrive", ev.get("at", ev.get("depart", 0)))
+    when = event_time(ev)
     return (when, ev.get("type", ""), ev.get("from", ""), ev.get("to", ""),
             ev.get("colony", ""))
 
@@ -252,15 +260,22 @@ def match_last_ship_of_a_failed_line(cell, params):
     matches = []
     for cid in sorted(losses_by_from):
         last = losses_by_from[cid][-1]  # events are time-sorted
+        # Event-time rule: a SHIP_LOST is timed at its `arrive` -- the
+        # moment the loss is recorded (R23 emits both depart and arrive;
+        # the ledger itself is ordered by arrive). Both comparisons below
+        # use event_time() against that single boundary, so an event
+        # falling between the lost ship's depart and its arrive is NOT
+        # after the loss.
+        loss_time = event_time(last)
         # Unless-negation: the line emits no further SETTLE after the loss.
         if not unless_event(
                 cell,
-                lambda e, c=cid, d=last["depart"]:
+                lambda e, c=cid, t=loss_time:
                     e["type"] == "SETTLE" and e.get("from") == c
-                    and e.get("depart", 0) > d):
+                    and event_time(e) > t):
             continue
         later_expiry = [e["at"] for e in expires
-                        if e["colony"] == cid and e["at"] > last["depart"]]
+                        if e["colony"] == cid and event_time(e) > loss_time]
         matches.append({
             "colony": cid,
             "to": last["to"],

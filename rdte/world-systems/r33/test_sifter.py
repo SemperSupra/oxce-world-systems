@@ -174,6 +174,64 @@ class TestLastShipOfAFailedLine(unittest.TestCase):
         self.assertTrue(matches[0]["strong_form"])
         self.assertEqual(matches[0]["expire_at"], 2460)
 
+    # Boundary fixtures for the event-time rule: a SHIP_LOST is timed at
+    # its arrive (2435 below), never its depart (2430). Events falling
+    # between depart and arrive are NOT after the loss.
+
+    def test_boundary_expiry_between_depart_and_arrive_not_strong(self):
+        raw = self._typed([
+            {"type": "SETTLE", "from": "SOL", "to": "A", "depart": 2400,
+             "arrive": 2405, "mature": 2420},
+            {"type": "SHIP_LOST", "from": "A", "to": "X", "depart": 2430,
+             "arrive": 2435},
+            {"type": "EXPIRE", "colony": "A", "at": 2432},
+        ])
+        cell = s.normalize_ledger(raw, "ls-bnd-exp-in")
+        matches = s.match_last_ship_of_a_failed_line(cell, {})
+        self.assertEqual(len(matches), 1)
+        self.assertFalse(matches[0]["strong_form"])
+        self.assertIsNone(matches[0]["expire_at"])
+
+    def test_boundary_expiry_after_arrive_is_strong(self):
+        raw = self._typed([
+            {"type": "SETTLE", "from": "SOL", "to": "A", "depart": 2400,
+             "arrive": 2405, "mature": 2420},
+            {"type": "SHIP_LOST", "from": "A", "to": "X", "depart": 2430,
+             "arrive": 2435},
+            {"type": "EXPIRE", "colony": "A", "at": 2436},
+        ])
+        cell = s.normalize_ledger(raw, "ls-bnd-exp-after")
+        matches = s.match_last_ship_of_a_failed_line(cell, {})
+        self.assertEqual(len(matches), 1)
+        self.assertTrue(matches[0]["strong_form"])
+        self.assertEqual(matches[0]["expire_at"], 2436)
+
+    def test_boundary_settle_between_depart_and_arrive_still_matches(self):
+        raw = self._typed([
+            {"type": "SETTLE", "from": "SOL", "to": "A", "depart": 2400,
+             "arrive": 2405, "mature": 2420},
+            {"type": "SHIP_LOST", "from": "A", "to": "X", "depart": 2430,
+             "arrive": 2435},
+            {"type": "SETTLE", "from": "A", "to": "Y", "depart": 2431,
+             "arrive": 2433, "mature": 2450},
+        ])
+        cell = s.normalize_ledger(raw, "ls-bnd-set-in")
+        matches = s.match_last_ship_of_a_failed_line(cell, {})
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]["colony"], "A")
+
+    def test_boundary_settle_after_arrive_negates(self):
+        raw = self._typed([
+            {"type": "SETTLE", "from": "SOL", "to": "A", "depart": 2400,
+             "arrive": 2405, "mature": 2420},
+            {"type": "SHIP_LOST", "from": "A", "to": "X", "depart": 2430,
+             "arrive": 2435},
+            {"type": "SETTLE", "from": "A", "to": "Y", "depart": 2434,
+             "arrive": 2436, "mature": 2450},
+        ])
+        cell = s.normalize_ledger(raw, "ls-bnd-set-after")
+        self.assertEqual(s.match_last_ship_of_a_failed_line(cell, {}), [])
+
     def test_negative_line_settles_again_after_loss(self):
         raw = self._typed([
             {"type": "SETTLE", "from": "SOL", "to": "A", "depart": 2400,

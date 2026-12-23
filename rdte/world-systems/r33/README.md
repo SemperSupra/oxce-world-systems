@@ -92,7 +92,7 @@ five; four are expressible but deferred; two are documented GAPs.
 | 1 | daughter-surpasses-parent | implemented | SETTLE out-count of a colony exceeds its parent's |
 | 2 | phoenix | implemented | settled, EXPIRE, settled again (one match per re-settlement) |
 | 3 | outlived-its-origin | deferred | ancestor EXPIREs, descendant has no EXPIRE |
-| 4 | last-ship-of-a-failed-line | implemented | last SHIP_LOST after which the line settles no more (unless-negation); strong form if it later EXPIREs |
+| 4 | last-ship-of-a-failed-line | implemented | last SHIP_LOST after which the line settles no more (unless-negation); strong form if it later EXPIREs. A SHIP_LOST is timed at its `arrive` (the recorded loss); "later" for both the negation and the strong form is judged against that `arrive`, never its `depart` |
 | 5 | won-through-attrition | deferred | SETTLE to a destination preceded by SHIP_LOST to it |
 | 6 | the-long-sleep | deferred | maximal crew_time_years (or transit time) SETTLE |
 | 7 | matriarch | implemented | largest descendant set via parent chains |
