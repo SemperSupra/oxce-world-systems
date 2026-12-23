@@ -1,0 +1,888 @@
+{
+  "cells": [
+    {
+      "cell": "b0-r0-s1-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b0-r0-s1-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b0-r0-s1-m15-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b0-r0-s1-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b0-r0-s2-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b0-r0-s2-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b0-r0-s2-m15-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b0-r0-s2-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b0-r11-s1-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 3
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 3 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r11-s1-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 3
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 3 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r11-s1-m15-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 3
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 3 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r11-s1-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 3
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 3 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r11-s2-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 3
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 3 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r11-s2-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 3
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 3 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r11-s2-m15-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 3
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 3 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r11-s2-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 3
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 3 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r25-s1-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 5
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 5 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r25-s1-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r25-s1-m15-i10",
+      "earns_chronicle": true,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 5
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 5 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        },
+        {
+          "bindings": {
+            "arrived": 2460,
+            "colony": "E",
+            "end_year": 2470,
+            "mature": 2475
+          },
+          "importance": 0.166667,
+          "line": "E arrived in 2460 and would not mature until 2475, after this run's horizon (2470); it launched nothing.",
+          "name": "stillborn-frontier",
+          "pattern": 8,
+          "surprise_bits": 3.26303
+        }
+      ]
+    },
+    {
+      "cell": "b0-r25-s1-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r25-s2-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r25-s2-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b0-r25-s2-m15-i10",
+      "earns_chronicle": true,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        },
+        {
+          "bindings": {
+            "arrived": 2460.5,
+            "colony": "F",
+            "end_year": 2470,
+            "mature": 2475.5
+          },
+          "importance": 0.142857,
+          "line": "F arrived in 2460.5 and would not mature until 2475.5, after this run's horizon (2470); it launched nothing.",
+          "name": "stillborn-frontier",
+          "pattern": 8,
+          "surprise_bits": 3.26303
+        }
+      ]
+    },
+    {
+      "cell": "b0-r25-s2-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 1,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 1 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r0-s1-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b1-r0-s1-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b1-r0-s1-m15-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b1-r0-s1-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b1-r0-s2-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b1-r0-s2-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b1-r0-s2-m15-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b1-r0-s2-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": []
+    },
+    {
+      "cell": "b1-r11-s1-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r11-s1-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r11-s1-m15-i10",
+      "earns_chronicle": true,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        },
+        {
+          "bindings": {
+            "arrived": 2461,
+            "colony": "G",
+            "end_year": 2470,
+            "mature": 2476
+          },
+          "importance": 0.142857,
+          "line": "G arrived in 2461 and would not mature until 2476, after this run's horizon (2470); it launched nothing.",
+          "name": "stillborn-frontier",
+          "pattern": 8,
+          "surprise_bits": 3.26303
+        }
+      ]
+    },
+    {
+      "cell": "b1-r11-s1-m15-i5",
+      "earns_chronicle": true,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        },
+        {
+          "bindings": {
+            "arrived": 2461,
+            "colony": "G",
+            "end_year": 2470,
+            "mature": 2476
+          },
+          "importance": 0.142857,
+          "line": "G arrived in 2461 and would not mature until 2476, after this run's horizon (2470); it launched nothing.",
+          "name": "stillborn-frontier",
+          "pattern": 8,
+          "surprise_bits": 3.26303
+        }
+      ]
+    },
+    {
+      "cell": "b1-r11-s2-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r11-s2-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r11-s2-m15-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r11-s2-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 6
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 6 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r25-s1-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 7
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 7 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r25-s1-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 2,
+            "descendants": 7
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 7 colonies descend from it, 2 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r25-s1-m15-i10",
+      "earns_chronicle": true,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 2,
+            "descendants": 7
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 7 colonies descend from it, 2 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        },
+        {
+          "bindings": {
+            "arrived": 2456,
+            "colony": "G",
+            "end_year": 2470,
+            "mature": 2471
+          },
+          "importance": 0.125,
+          "line": "G arrived in 2456 and would not mature until 2471, after this run's horizon (2470); it launched nothing.",
+          "name": "stillborn-frontier",
+          "pattern": 8,
+          "surprise_bits": 3.26303
+        }
+      ]
+    },
+    {
+      "cell": "b1-r25-s1-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 2,
+            "descendants": 7
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 7 colonies descend from it, 2 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r25-s2-m0-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 7
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 7 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r25-s2-m0-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 3,
+            "descendants": 7
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 7 colonies descend from it, 3 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r25-s2-m15-i10",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 2,
+            "descendants": 7
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 7 colonies descend from it, 2 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    },
+    {
+      "cell": "b1-r25-s2-m15-i5",
+      "earns_chronicle": false,
+      "end_year": 2470,
+      "matches": [
+        {
+          "bindings": {
+            "colony": "SOL",
+            "depth": 2,
+            "descendants": 7
+          },
+          "importance": 1.0,
+          "line": "SOL is the matriarch of this cell: 7 colonies descend from it, 2 generations deep.",
+          "name": "matriarch",
+          "pattern": 7,
+          "surprise_bits": 0.584962
+        }
+      ]
+    }
+  ],
+  "corpus": {
+    "cells": 48,
+    "events": 174,
+    "sources": [
+      "viewer/data/bundle.json"
+    ]
+  },
+  "patterns": [
+    {
+      "base_rate": 0.0,
+      "cells_matched": 0,
+      "id": 1,
+      "matches": 0,
+      "name": "daughter-surpasses-parent",
+      "status": "implemented",
+      "surprise_bits": 0.0
+    },
+    {
+      "base_rate": 0.0,
+      "cells_matched": 0,
+      "id": 2,
+      "matches": 0,
+      "name": "phoenix",
+      "status": "implemented",
+      "surprise_bits": 0.0
+    },
+    {
+      "base_rate": null,
+      "cells_matched": 0,
+      "id": 3,
+      "matches": 0,
+      "name": "outlived-its-origin",
+      "status": "deferred",
+      "surprise_bits": null
+    },
+    {
+      "base_rate": 0.0,
+      "cells_matched": 0,
+      "id": 4,
+      "matches": 0,
+      "name": "last-ship-of-a-failed-line",
+      "status": "implemented",
+      "surprise_bits": 0.0
+    },
+    {
+      "base_rate": null,
+      "cells_matched": 0,
+      "id": 5,
+      "matches": 0,
+      "name": "won-through-attrition",
+      "status": "deferred",
+      "surprise_bits": null
+    },
+    {
+      "base_rate": null,
+      "cells_matched": 0,
+      "id": 6,
+      "matches": 0,
+      "name": "the-long-sleep",
+      "status": "deferred",
+      "surprise_bits": null
+    },
+    {
+      "base_rate": 0.666667,
+      "cells_matched": 32,
+      "id": 7,
+      "matches": 32,
+      "name": "matriarch",
+      "status": "implemented",
+      "surprise_bits": 0.584962
+    },
+    {
+      "base_rate": 0.104167,
+      "cells_matched": 5,
+      "id": 8,
+      "matches": 5,
+      "name": "stillborn-frontier",
+      "status": "implemented",
+      "surprise_bits": 3.26303
+    },
+    {
+      "base_rate": null,
+      "cells_matched": 0,
+      "id": 9,
+      "matches": 0,
+      "name": "panspermia-flip",
+      "status": "deferred",
+      "surprise_bits": null
+    },
+    {
+      "base_rate": null,
+      "cells_matched": 0,
+      "id": 10,
+      "matches": 0,
+      "name": "too-late-breakthrough",
+      "status": "gap",
+      "surprise_bits": null
+    },
+    {
+      "base_rate": null,
+      "cells_matched": 0,
+      "id": 11,
+      "matches": 0,
+      "name": "the-message-that-founded-a-colony",
+      "status": "gap",
+      "surprise_bits": null
+    }
+  ],
+  "schema": "public.world-systems.r33.chronicle.v1",
+  "scoring": {
+    "importance": "origin colony = 1.0; colony importance = (1 + descendants) / (1 + origin descendants); a match inherits the max importance of its bound colonies",
+    "ordering": "importance descending, ties by surprise descending, then pattern id, then bindings",
+    "page_surprise_threshold_bits": 1.0,
+    "surprise": "-log2(base rate of the pattern across corpus cells); 0 when the pattern fires in every cell"
+  }
+}
