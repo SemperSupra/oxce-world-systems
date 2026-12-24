@@ -67,7 +67,8 @@ python3 viewer/tools/generate_bundle.py \
   unreached, filled circle = founded, diamond = mature; SOL is a star
   glyph).
 - **Assistive technology:** every control is a native labeled form
-  control; the map is keyboard-rotatable (arrow keys when focused); the
+  control; the map has full PTZ controls (drag/wheel/pinch/buttons and,
+  when focused, arrow keys, WASD, +/-, 0); the
   event feed is a semantic list narrating launches, foundings, and
   maturations at the current year, with a polite live status line for
   the next event. The feed carries the full scenario without the map.

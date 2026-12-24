@@ -63,8 +63,9 @@
   <section class="panel stage" aria-labelledby="map-h">
     <h2 id="map-h" class="visually-hidden">Star map</h2>
     <canvas id="map" width="760" height="560" tabindex="0"
-      aria-label="Star map. Drag to rotate the 3D view, or use the left and right arrow keys to rotate the map, and the up and down arrow keys to tilt it while this map is focused. Star states are also listed in text in the event feed."></canvas>
+      aria-label="Star map. Drag to rotate the 3D view; scroll or pinch to zoom; right-drag, Control-drag or two-finger drag to pan. With the map focused: arrow keys rotate and tilt, W A S D pan, plus and minus zoom, 0 resets the view. Star states are also listed in text in the event feed."></canvas>
     <p class="map-scale">Map spans about 43 light-years across.</p>
+    <p class="map-hint">Drag to rotate · scroll or pinch to zoom · right-drag / Ctrl-drag / two-finger drag to pan · keys (map focused): arrows rotate, WASD pan, +/− zoom, 0 reset</p>
 
     <div class="transport">
       <button id="play" type="button" aria-pressed="false">▶ Play</button>
@@ -86,6 +87,8 @@
           <option value="xz">Flat X–Z</option>
         </select>
       </label>
+      <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
       <button id="reset-view" type="button">Reset view</button>
     </div>
 

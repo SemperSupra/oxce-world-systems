@@ -74,3 +74,6 @@ footer { color: var(--muted); font-size: 13px; padding-bottom: 24px; }
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
 }
+
+canvas { touch-action: none; }
+.map-hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }

@@ -79,3 +79,6 @@ footer { color: var(--muted); font-size: 13px; padding-bottom: 24px; }
 .systems ul { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 28px; }
 .systems li { padding: 3px 0; break-inside: avoid; color: var(--muted); font-size: 13.5px; }
 @media (max-width: 1000px) { .systems ul { columns: 1; } }
+
+canvas { touch-action: none; }
+.map-hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }

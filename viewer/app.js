@@ -9,6 +9,7 @@ let cell = null;
 let year = START;
 let playing = false;
 let yaw = -0.6, pitch = 0.45; // radians
+let zoom = 1, panX = 0, panY = 0; // PTZ view state: zoom factor, pan in px
 let lastFeedKey = "", lastStatusKey = "";
 
 const $ = (s) => document.querySelector(s);
@@ -44,7 +45,7 @@ function project(xyz) {
 function toScreen(xyz) {
   const [px, py, depth] = project(xyz);
   const scale = Math.min(canvas.width, canvas.height) / 2 / 40;
-  return [canvas.width / 2 + px * scale, canvas.height / 2 + py * scale, depth];
+  return [canvas.width / 2 + px * scale * zoom + panX, canvas.height / 2 + py * scale * zoom + panY, depth];
 }
 
 /* ---------- colony state ---------- */
@@ -196,30 +197,97 @@ $("#year").addEventListener("input", (e) => {
 });
 $("#rate").addEventListener("change", () => { if (playing) lastTs = null; });
 $("#projection").addEventListener("change", draw);
-$("#reset-view").addEventListener("click", () => { yaw = -0.6; pitch = 0.45; draw(); });
+$("#reset-view").addEventListener("click", resetView);
+$("#zoom-in").addEventListener("click", () => zoomCenter(1.3));
+$("#zoom-out").addEventListener("click", () => zoomCenter(1 / 1.3));
 
-/* ---------- rotation: pointer + keyboard ---------- */
-let dragging = null;
+/* ---------- PTZ: pan / tilt / zoom — mouse, touch, keyboard ---------- */
+const ZOOM_MIN = 0.35, ZOOM_MAX = 8;
+function clampView() {
+  zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
+  panX = Math.min(canvas.width, Math.max(-canvas.width, panX));
+  panY = Math.min(canvas.height, Math.max(-canvas.height, panY));
+}
+function zoomAt(cx, cy, factor) {
+  // keep the world point under (cx, cy) fixed on screen while zooming
+  const r = canvas.getBoundingClientRect();
+  const mx = (cx - r.left) * (canvas.width / r.width), my = (cy - r.top) * (canvas.height / r.height);
+  const before = zoom;
+  zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom * factor));
+  const k = zoom / before;
+  panX = mx - canvas.width / 2 - (mx - canvas.width / 2 - panX) * k;
+  panY = my - canvas.height / 2 - (my - canvas.height / 2 - panY) * k;
+  clampView();
+  draw();
+}
+function zoomCenter(factor) {
+  const r = canvas.getBoundingClientRect();
+  zoomAt(r.left + r.width / 2, r.top + r.height / 2, factor);
+}
+function resetView() { yaw = -0.6; pitch = 0.45; zoom = 1; panX = 0; panY = 0; draw(); }
+
+const pointers = new Map();
+let panGesture = false, pinchDist = 0, pinchMid = null, spaceHeld = false;
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("pointerdown", (e) => {
-  dragging = { x: e.clientX, y: e.clientY };
   canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  panGesture = e.button === 2 || e.ctrlKey || e.metaKey || e.altKey || spaceHeld;
+  if (pointers.size === 2) {
+    const [p, q] = [...pointers.values()];
+    pinchDist = Math.hypot(p.x - q.x, p.y - q.y);
+    pinchMid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+  }
 });
 canvas.addEventListener("pointermove", (e) => {
-  if (!dragging || $("#projection").value !== "3d") return;
-  yaw += (e.clientX - dragging.x) * 0.008;
-  pitch += (e.clientY - dragging.y) * 0.008;
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [p, q] = [...pointers.values()];
+    const d = Math.hypot(p.x - q.x, p.y - q.y);
+    const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    if (pinchDist > 0 && d > 0) zoomAt(mid.x, mid.y, d / pinchDist);
+    if (pinchMid) { panX += mid.x - pinchMid.x; panY += mid.y - pinchMid.y; clampView(); draw(); }
+    pinchDist = d; pinchMid = mid;
+    return;
+  }
+  if (panGesture || spaceHeld) { panX += dx; panY += dy; clampView(); draw(); return; }
+  if ($("#projection").value !== "3d") return;
+  yaw += dx * 0.008;
+  pitch += dy * 0.008;
   pitch = Math.max(-1.4, Math.min(1.4, pitch));
-  dragging = { x: e.clientX, y: e.clientY };
   draw();
 });
-canvas.addEventListener("pointerup", () => { dragging = null; });
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) { pinchDist = 0; pinchMid = null; }
+  if (pointers.size === 0) panGesture = false;
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
 canvas.addEventListener("keydown", (e) => {
-  const step = 0.12;
+  const step = 0.12, panStep = 28;
+  if (e.key === " ") { spaceHeld = true; e.preventDefault(); return; }
   if (e.key === "ArrowLeft") { yaw -= step; draw(); e.preventDefault(); }
-  if (e.key === "ArrowRight") { yaw += step; draw(); e.preventDefault(); }
-  if (e.key === "ArrowUp") { pitch -= step; draw(); e.preventDefault(); }
-  if (e.key === "ArrowDown") { pitch += step; draw(); e.preventDefault(); }
+  else if (e.key === "ArrowRight") { yaw += step; draw(); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { pitch -= step; draw(); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { pitch += step; draw(); e.preventDefault(); }
+  else if (e.key === "+" || e.key === "=") { zoomCenter(1.25); e.preventDefault(); }
+  else if (e.key === "-" || e.key === "_") { zoomCenter(1 / 1.25); e.preventDefault(); }
+  else if (e.key === "0") { resetView(); e.preventDefault(); }
+  else if (e.key === "w" || e.key === "W") { panY -= panStep; clampView(); draw(); e.preventDefault(); }
+  else if (e.key === "s" || e.key === "S") { panY += panStep; clampView(); draw(); e.preventDefault(); }
+  else if (e.key === "a" || e.key === "A") { panX -= panStep; clampView(); draw(); e.preventDefault(); }
+  else if (e.key === "d" || e.key === "D") { panX += panStep; clampView(); draw(); e.preventDefault(); }
 });
+canvas.addEventListener("keyup", (e) => { if (e.key === " ") spaceHeld = false; });
+
 
 /* ---------- knobs ---------- */
 function selectCell() {
