@@ -1,5 +1,8 @@
 # OXCE World Systems
 
+> **Provenance:** Original research software by the SemperSupra contributors — Apache-2.0. Standalone settlement-expansion simulations; not part of the OXCE engine and includes no upstream code.
+> Unofficial fan project — not affiliated with or endorsed by the OpenXcom or OXCE projects.
+
 Research workcells for synthetic world-model controls supporting the OXCE /
 Signal Frontier portfolio: abstraction and policy-mix controls, temporal and
 feedback controls, agent-based-model engine qualification (Mesa, NetLogo,
