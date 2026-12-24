@@ -1,0 +1,789 @@
+{
+ "excluded": [
+  {
+   "host": "Gl 725 B",
+   "reason": "archive sy_dist (6.84 pc) is inconsistent with its binary companion Gl 725 A (3.52 pc); the pair is ~11.5 ly away. Distance not trusted, host excluded rather than corrected."
+  }
+ ],
+ "max_leg_ly": 25,
+ "objects": [
+  {
+   "dec_deg": 0.0,
+   "distance_ly": 0.0,
+   "id": "SOL",
+   "name": "Sol (the Sun)",
+   "note": "Origin. The Solar System: 8 known planets.",
+   "planets": [],
+   "ra_deg": 0.0,
+   "spectral": "G2 V"
+  },
+  {
+   "dec_deg": -62.6761821,
+   "distance_ly": 4.2439,
+   "hostname": "Proxima Cen",
+   "id": "Proxima",
+   "name": "Proxima Centauri",
+   "planets": [
+    {
+     "name": "Proxima Cen b",
+     "year": 2016
+    },
+    {
+     "name": "Proxima Cen d",
+     "year": 2025
+    }
+   ],
+   "ra_deg": 217.3934657,
+   "spectral": "M5.5 V"
+  },
+  {
+   "dec_deg": 4.7379808,
+   "distance_ly": 5.9574,
+   "hostname": "Barnard's star",
+   "id": "Barnard",
+   "name": "Barnard's Star",
+   "planets": [
+    {
+     "name": "Barnard b",
+     "year": 2024
+    },
+    {
+     "name": "Barnard c",
+     "year": 2025
+    },
+    {
+     "name": "Barnard d",
+     "year": 2025
+    },
+    {
+     "name": "Barnard e",
+     "year": 2025
+    }
+   ],
+   "ra_deg": 269.4486144,
+   "spectral": "M3.5-4 V"
+  },
+  {
+   "dec_deg": -9.4581715,
+   "distance_ly": 10.4455,
+   "hostname": "eps Eri",
+   "id": "Epsilon Eri",
+   "name": "Epsilon Eridani",
+   "planets": [
+    {
+     "name": "eps Eri b",
+     "year": 2000
+    }
+   ],
+   "ra_deg": 53.2284306,
+   "spectral": "K2 V"
+  },
+  {
+   "dec_deg": -35.8473489,
+   "distance_ly": 10.7201,
+   "hostname": "GJ 887",
+   "id": "GJ 887",
+   "name": "GJ 887",
+   "planets": [
+    {
+     "name": "GJ 887 b",
+     "year": 2020
+    },
+    {
+     "name": "GJ 887 c",
+     "year": 2020
+    },
+    {
+     "name": "GJ 887 d",
+     "year": 2026
+    },
+    {
+     "name": "GJ 887 e",
+     "year": 2026
+    }
+   ],
+   "ra_deg": 346.5027573,
+   "spectral": "M1 V"
+  },
+  {
+   "dec_deg": 0.7992898,
+   "distance_ly": 11.0063,
+   "hostname": "Ross 128",
+   "id": "Ross 128",
+   "name": "Ross 128",
+   "planets": [
+    {
+     "name": "Ross 128 b",
+     "year": 2017
+    }
+   ],
+   "ra_deg": 176.9376036,
+   "spectral": "M4"
+  },
+  {
+   "dec_deg": 59.638109,
+   "distance_ly": 11.4853,
+   "hostname": "Gl 725 A",
+   "id": "Gl 725 A",
+   "name": "Gl 725 A",
+   "planets": [
+    {
+     "name": "Gl 725 A b",
+     "year": 2025
+    }
+   ],
+   "ra_deg": 280.6834312,
+   "spectral": "M3"
+  },
+  {
+   "dec_deg": 44.0247296,
+   "distance_ly": 11.6186,
+   "hostname": "GJ 15 A",
+   "id": "GJ 15 A",
+   "name": "GJ 15 A",
+   "planets": [
+    {
+     "name": "GJ 15 A b",
+     "year": 2014
+    },
+    {
+     "name": "GJ 15 A c",
+     "year": 2018
+    }
+   ],
+   "ra_deg": 4.6126677,
+   "spectral": "M1"
+  },
+  {
+   "dec_deg": -15.9337987,
+   "distance_ly": 11.7515,
+   "hostname": "tau Cet",
+   "id": "Tau Ceti",
+   "name": "Tau Ceti",
+   "planets": [
+    {
+     "name": "tau Cet f",
+     "year": 2017
+    },
+    {
+     "name": "tau Cet g",
+     "year": 2017
+    },
+    {
+     "name": "tau Cet h",
+     "year": 2017
+    }
+   ],
+   "ra_deg": 26.0093029,
+   "spectral": "G8.5V"
+  },
+  {
+   "dec_deg": -56.7969023,
+   "distance_ly": 11.8674,
+   "hostname": "eps Ind A",
+   "id": "Epsilon Ind",
+   "name": "Epsilon Indi A",
+   "planets": [
+    {
+     "name": "eps Ind A b",
+     "year": 2019
+    }
+   ],
+   "ra_deg": 330.8714021,
+   "spectral": "K5 V"
+  },
+  {
+   "dec_deg": -44.5143104,
+   "distance_ly": 11.979,
+   "hostname": "GJ 1061",
+   "id": "GJ 1061",
+   "name": "GJ 1061",
+   "planets": [
+    {
+     "name": "GJ 1061 b",
+     "year": 2020
+    },
+    {
+     "name": "GJ 1061 c",
+     "year": 2020
+    },
+    {
+     "name": "GJ 1061 d",
+     "year": 2020
+    }
+   ],
+   "ra_deg": 54.0032486,
+   "spectral": "M5.5 V"
+  },
+  {
+   "dec_deg": -16.9962434,
+   "distance_ly": 12.1071,
+   "hostname": "YZ Cet",
+   "id": "YZ Cet",
+   "name": "YZ Cet",
+   "planets": [
+    {
+     "name": "YZ Cet b",
+     "year": 2017
+    },
+    {
+     "name": "YZ Cet c",
+     "year": 2017
+    },
+    {
+     "name": "YZ Cet d",
+     "year": 2017
+    }
+   ],
+   "ra_deg": 18.1330792,
+   "spectral": "M4.5 V"
+  },
+  {
+   "dec_deg": 16.8649024,
+   "distance_ly": 12.4943,
+   "hostname": "Teegarden's Star",
+   "id": "Teegarden",
+   "name": "Teegarden's Star",
+   "planets": [
+    {
+     "name": "Teegarden's Star b",
+     "year": 2019
+    },
+    {
+     "name": "Teegarden's Star c",
+     "year": 2019
+    },
+    {
+     "name": "Teegarden's Star d",
+     "year": 2024
+    }
+   ],
+   "ra_deg": 43.2691449,
+   "spectral": "M7.0 V"
+  },
+  {
+   "dec_deg": -45.0430198,
+   "distance_ly": 12.8279,
+   "hostname": "Kapteyn",
+   "id": "Kapteyn",
+   "name": "Kapteyn's Star",
+   "planets": [
+    {
+     "name": "Kapteyn c",
+     "year": 2014
+    }
+   ],
+   "ra_deg": 77.9586613,
+   "spectral": "M2.0V"
+  },
+  {
+   "dec_deg": -12.6676866,
+   "distance_ly": 14.044,
+   "hostname": "Wolf 1061",
+   "id": "Wolf 1061",
+   "name": "Wolf 1061",
+   "planets": [
+    {
+     "name": "Wolf 1061 b",
+     "year": 2015
+    },
+    {
+     "name": "Wolf 1061 c",
+     "year": 2015
+    },
+    {
+     "name": "Wolf 1061 d",
+     "year": 2015
+    }
+   ],
+   "ra_deg": 247.5748276,
+   "spectral": "M3.5"
+  },
+  {
+   "dec_deg": 13.0443172,
+   "distance_ly": 14.5824,
+   "hostname": "GJ 9066",
+   "id": "GJ 9066",
+   "name": "GJ 9066",
+   "planets": [
+    {
+     "name": "GJ 9066 c",
+     "year": 2020
+    }
+   ],
+   "ra_deg": 30.0588307,
+   "spectral": "M5.0 V"
+  },
+  {
+   "dec_deg": -46.8989826,
+   "distance_ly": 14.8367,
+   "hostname": "GJ 674",
+   "id": "GJ 674",
+   "name": "GJ 674",
+   "planets": [
+    {
+     "name": "GJ 674 b",
+     "year": 2007
+    }
+   ],
+   "ra_deg": 262.1700476,
+   "spectral": "M2.5"
+  },
+  {
+   "dec_deg": 68.3336741,
+   "distance_ly": 14.8381,
+   "hostname": "GJ 687",
+   "id": "GJ 687",
+   "name": "GJ 687",
+   "planets": [
+    {
+     "name": "GJ 687 b",
+     "year": 2014
+    },
+    {
+     "name": "GJ 687 c",
+     "year": 2020
+    }
+   ],
+   "ra_deg": 264.1041731,
+   "spectral": "M3.0V"
+  },
+  {
+   "dec_deg": -14.2665958,
+   "distance_ly": 15.2483,
+   "hostname": "GJ 876",
+   "id": "GJ 876",
+   "name": "GJ 876",
+   "planets": [
+    {
+     "name": "GJ 876 b",
+     "year": 1998
+    },
+    {
+     "name": "GJ 876 c",
+     "year": 2000
+    },
+    {
+     "name": "GJ 876 d",
+     "year": 2005
+    },
+    {
+     "name": "GJ 876 e",
+     "year": 2010
+    }
+   ],
+   "ra_deg": 343.3239737,
+   "spectral": "M2.5V"
+  },
+  {
+   "dec_deg": -7.5462123,
+   "distance_ly": 15.8142,
+   "hostname": "GJ 1002",
+   "id": "GJ 1002",
+   "name": "GJ 1002",
+   "planets": [
+    {
+     "name": "GJ 1002 b",
+     "year": 2022
+    },
+    {
+     "name": "GJ 1002 c",
+     "year": 2022
+    }
+   ],
+   "ra_deg": 1.6764641,
+   "spectral": "M5.5 V"
+  },
+  {
+   "dec_deg": -49.0125169,
+   "distance_ly": 16.1915,
+   "hostname": "GJ 832",
+   "id": "GJ 832",
+   "name": "GJ 832",
+   "planets": [
+    {
+     "name": "GJ 832 b",
+     "year": 2008
+    }
+   ],
+   "ra_deg": 323.3912616,
+   "spectral": "M2/3 V"
+  },
+  {
+   "dec_deg": -44.3232519,
+   "distance_ly": 16.3297,
+   "hostname": "GJ 682",
+   "id": "GJ 682",
+   "name": "GJ 682",
+   "planets": [
+    {
+     "name": "GJ 682 b",
+     "year": 2014
+    },
+    {
+     "name": "GJ 682 c",
+     "year": 2014
+    }
+   ],
+   "ra_deg": 264.2610245,
+   "spectral": "M3.5 V"
+  },
+  {
+   "dec_deg": -6.9485133,
+   "distance_ly": 17.5304,
+   "hostname": "GJ 3323",
+   "id": "GJ 3323",
+   "name": "GJ 3323",
+   "planets": [
+    {
+     "name": "GJ 3323 b",
+     "year": 2017
+    },
+    {
+     "name": "GJ 3323 c",
+     "year": 2017
+    }
+   ],
+   "ra_deg": 75.4868824,
+   "spectral": "M4"
+  },
+  {
+   "dec_deg": 33.2664632,
+   "distance_ly": 18.2014,
+   "hostname": "GJ 251",
+   "id": "GJ 251",
+   "name": "GJ 251",
+   "planets": [
+    {
+     "name": "GJ 251 b",
+     "year": 2020
+    },
+    {
+     "name": "GJ 251 c",
+     "year": 2025
+    }
+   ],
+   "ra_deg": 103.7002499,
+   "spectral": "M3.0 V"
+  },
+  {
+   "dec_deg": 35.972317,
+   "distance_ly": 18.5119,
+   "hostname": "GJ 411",
+   "id": "Lalande",
+   "name": "Lalande 21185",
+   "planets": [
+    {
+     "name": "GJ 411 b",
+     "year": 2019
+    },
+    {
+     "name": "HD 95735 c",
+     "year": 2021
+    }
+   ],
+   "ra_deg": 165.834471,
+   "spectral": "M1.5 V"
+  },
+  {
+   "dec_deg": -21.8677233,
+   "distance_ly": 18.7743,
+   "hostname": "GJ 229",
+   "id": "GJ 229",
+   "name": "GJ 229",
+   "planets": [
+    {
+     "name": "GJ 229 b",
+     "year": 2014
+    },
+    {
+     "name": "GJ 229 A c",
+     "year": 2020
+    }
+   ],
+   "ra_deg": 92.6435993,
+   "spectral": "M1.5V"
+  },
+  {
+   "dec_deg": 5.1631615,
+   "distance_ly": 19.2777,
+   "hostname": "HD 180617",
+   "id": "HD 180617",
+   "name": "HD 180617",
+   "planets": [
+    {
+     "name": "HD 180617 b",
+     "year": 2018
+    }
+   ],
+   "ra_deg": 289.2277322,
+   "spectral": "M2.5 V"
+  },
+  {
+   "dec_deg": 5.225807,
+   "distance_ly": 19.3134,
+   "hostname": "GJ 273",
+   "id": "GJ 273",
+   "name": "GJ 273",
+   "planets": [
+    {
+     "name": "GJ 273 b",
+     "year": 2017
+    },
+    {
+     "name": "GJ 273 c",
+     "year": 2017
+    }
+   ],
+   "ra_deg": 111.852091,
+   "spectral": "M3.5"
+  },
+  {
+   "dec_deg": -43.0666533,
+   "distance_ly": 19.5784,
+   "hostname": "HD 20794",
+   "id": "HD 20794",
+   "name": "HD 20794",
+   "planets": [
+    {
+     "name": "HD 20794 b",
+     "year": 2011
+    },
+    {
+     "name": "HD 20794 d",
+     "year": 2011
+    },
+    {
+     "name": "HD 20794 e",
+     "year": 2017
+    },
+    {
+     "name": "HD 20794 f",
+     "year": 2025
+    }
+   ],
+   "ra_deg": 49.9997666,
+   "spectral": "G8"
+  },
+  {
+   "dec_deg": -12.5170062,
+   "distance_ly": 20.3666,
+   "hostname": "HN Lib",
+   "id": "HN Lib",
+   "name": "HN Lib",
+   "planets": [
+    {
+     "name": "HN Lib b",
+     "year": 2023
+    }
+   ],
+   "ra_deg": 218.5684823,
+   "spectral": "M4.0 V"
+  },
+  {
+   "dec_deg": 19.9370011,
+   "distance_ly": 20.4181,
+   "hostname": "GJ 896 A",
+   "id": "GJ 896 A",
+   "name": "GJ 896 A",
+   "planets": [
+    {
+     "name": "GJ 896 A b",
+     "year": 2022
+    }
+   ],
+   "ra_deg": 352.9700384,
+   "spectral": "M3.5 V"
+  },
+  {
+   "dec_deg": -7.7226935,
+   "distance_ly": 20.5416,
+   "hostname": "GJ 581",
+   "id": "GJ 581",
+   "name": "GJ 581",
+   "planets": [
+    {
+     "name": "GJ 581 b",
+     "year": 2005
+    },
+    {
+     "name": "GJ 581 c",
+     "year": 2007
+    },
+    {
+     "name": "GJ 581 e",
+     "year": 2009
+    }
+   ],
+   "ra_deg": 229.8564725,
+   "spectral": "M3.0 V"
+  },
+  {
+   "dec_deg": 52.6835211,
+   "distance_ly": 20.654,
+   "hostname": "GJ 338 B",
+   "id": "GJ 338 B",
+   "name": "GJ 338 B",
+   "planets": [
+    {
+     "name": "GJ 338 B b",
+     "year": 2020
+    }
+   ],
+   "ra_deg": 138.5916722,
+   "spectral": "M0 V"
+  },
+  {
+   "dec_deg": 54.3033625,
+   "distance_ly": 21.1104,
+   "hostname": "GJ 625",
+   "id": "GJ 625",
+   "name": "GJ 625",
+   "planets": [
+    {
+     "name": "GJ 625 b",
+     "year": 2017
+    }
+   ],
+   "ra_deg": 246.3557854,
+   "spectral": "M2"
+  },
+  {
+   "dec_deg": 57.1696255,
+   "distance_ly": 21.3021,
+   "hostname": "HD 219134",
+   "id": "HD 219134",
+   "name": "HD 219134",
+   "planets": [
+    {
+     "name": "HD 219134 b",
+     "year": 2015
+    },
+    {
+     "name": "HD 219134 c",
+     "year": 2015
+    },
+    {
+     "name": "HD 219134 d",
+     "year": 2015
+    },
+    {
+     "name": "HD 219134 f",
+     "year": 2015
+    },
+    {
+     "name": "HD 219134 g",
+     "year": 2015
+    },
+    {
+     "name": "HD 219134 h",
+     "year": 2015
+    }
+   ],
+   "ra_deg": 348.3372026,
+   "spectral": "K3 V"
+  },
+  {
+   "dec_deg": -16.5944956,
+   "distance_ly": 22.4046,
+   "hostname": "LTT 1445 A",
+   "id": "LTT 1445 A",
+   "name": "LTT 1445 A",
+   "planets": [
+    {
+     "name": "LTT 1445 A b",
+     "year": 2019
+    },
+    {
+     "name": "LTT 1445 A c",
+     "year": 2022
+    }
+   ],
+   "ra_deg": 45.4624781,
+   "spectral": "M3.0"
+  },
+  {
+   "dec_deg": 0.8378485,
+   "distance_ly": 22.9336,
+   "hostname": "GJ 393",
+   "id": "GJ 393",
+   "name": "GJ 393",
+   "planets": [
+    {
+     "name": "GJ 393 b",
+     "year": 2021
+    }
+   ],
+   "ra_deg": 157.2288672,
+   "spectral": "M2.0 V"
+  },
+  {
+   "dec_deg": -17.6104078,
+   "distance_ly": 23.5992,
+   "hostname": "GJ 4274",
+   "id": "GJ 4274",
+   "name": "GJ 4274",
+   "planets": [
+    {
+     "name": "GJ 4274 b",
+     "year": 2026
+    },
+    {
+     "name": "GJ 4274 c",
+     "year": 2026
+    }
+   ],
+   "ra_deg": 335.7805478,
+   "spectral": "M4.5 V"
+  },
+  {
+   "dec_deg": -34.9977651,
+   "distance_ly": 23.6266,
+   "hostname": "GJ 667 C",
+   "id": "GJ 667 C",
+   "name": "GJ 667 C",
+   "planets": [
+    {
+     "name": "GJ 667 C b",
+     "year": 2012
+    },
+    {
+     "name": "GJ 667 C c",
+     "year": 2013
+    },
+    {
+     "name": "GJ 667 C e",
+     "year": 2013
+    },
+    {
+     "name": "GJ 667 C f",
+     "year": 2013
+    },
+    {
+     "name": "GJ 667 C g",
+     "year": 2013
+    }
+   ],
+   "ra_deg": 259.7510609,
+   "spectral": "M1.5 V"
+  },
+  {
+   "dec_deg": 10.3725387,
+   "distance_ly": 24.8458,
+   "hostname": "GJ 514",
+   "id": "GJ 514",
+   "name": "GJ 514",
+   "planets": [
+    {
+     "name": "GJ 514 b",
+     "year": 2022
+    }
+   ],
+   "ra_deg": 202.5040424,
+   "spectral": "M0.5-1.0 V"
+  }
+ ],
+ "origin": "SOL",
+ "schema": "real.neighborhood.v1",
+ "source": "NASA Exoplanet Archive pscomppars snapshot 2026-12-24 (fixtures/exoplanet-archive-snapshot-20261224.csv); selection: confirmed-planet host systems with sy_dist <= 7.67 pc."
+}

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Independent 3D spherical-distance event scheduler. Public-original synthetic only."""
+"""Independent 3D spherical-distance event scheduler. Public-original; accepts the
+R16 synthetic fixture schema and the R34 real-neighborhood catalog schema."""
 import json,math,sys
 def compute(inp):
  geom=inp["geometry"];sites=geom["objects"];origin=geom["origin"]
  factor_keys=("max_leg_ly","speed_c","maturation_years","launch_interval_years","start_year","end_year")
  f={k:float(inp[k]) for k in factor_keys}
- if geom["schema"]!="synthetic.stellar-route.v1" or not 2<=len(sites)<=128 or not all(math.isfinite(x) for x in f.values()) or f["max_leg_ly"]<0 or f["speed_c"]<=0 or f["maturation_years"]<0 or f["launch_interval_years"]<=0 or f["end_year"]<f["start_year"]:
+ if geom["schema"] not in ("synthetic.stellar-route.v1","real.neighborhood.v1") or not 2<=len(sites)<=128 or not all(math.isfinite(x) for x in f.values()) or f["max_leg_ly"]<0 or f["speed_c"]<=0 or f["maturation_years"]<0 or f["launch_interval_years"]<=0 or f["end_year"]<f["start_year"]:
   raise ValueError("invalid scenario")
  byid={}
  for p in sites:

@@ -38,17 +38,25 @@ def main():
     p.add_argument("--fixture", required=True, help="path to the R16 geometry.json fixture")
     p.add_argument("--out", required=True, help="output bundle path")
     p.add_argument("--engine-commit", default="unknown", help="git commit the engine was built from")
+    p.add_argument("--fixture-label", default="R18 (rdte/world-systems/r18) with the R16 fictional 3D coordinate fixture",
+                   help="source.workcell text for the bundle")
+    p.add_argument("--fixture-caveat", default="Coordinates are an original fictional fixture (SOL + sites A-G), "
+                   "not real stars and not the NASA Exoplanet Archive catalog.",
+                   help="source.fixture_caveat text for the bundle")
     a = p.parse_args()
 
     sys.path.insert(0, str(Path(a.r18).resolve()))
     from oracle import compute  # R18's independent Python oracle
 
     geom = json.loads(Path(a.fixture).read_text())
-    stars = [
-        {"id": s["id"], "ra_deg": s["ra_deg"], "dec_deg": s["dec_deg"],
-         "distance_ly": s["distance_ly"], "xyz": xyz(s)}
-        for s in geom["objects"]
-    ]
+    stars = []
+    for s in geom["objects"]:
+        star = {"id": s["id"], "ra_deg": s["ra_deg"], "dec_deg": s["dec_deg"],
+                "distance_ly": s["distance_ly"], "xyz": xyz(s)}
+        for key in ("name", "hostname", "spectral", "planets", "note"):
+            if key in s:
+                star[key] = s[key]
+        stars.append(star)
 
     cells = []
     with tempfile.TemporaryDirectory() as temp:
@@ -93,16 +101,15 @@ def main():
     bundle = {
         "schema": "public.world-systems.stellar-viewer-bundle.v1",
         "source": {
-            "workcell": "R18 (rdte/world-systems/r18) with the R16 fictional 3D coordinate fixture",
-            "fixture_caveat": "Coordinates are an original fictional fixture (SOL + sites A-G), "
-                              "not real stars and not the NASA Exoplanet Archive catalog.",
+            "workcell": a.fixture_label,
+            "fixture_caveat": a.fixture_caveat,
             "engine_commit": a.engine_commit,
             "generator": "viewer/tools/generate_bundle.py",
             "commands": [
                 "go build -o expansion ./cmd/expansion  # in rdte/world-systems/r18",
                 "python3 doe.py --go expansion --fixture ../r16/fixtures/geometry.json --out doe-receipt.json  # R18's own DOE: PASS, 48 cells",
                 "python3 viewer/tools/generate_bundle.py --go expansion --r18 rdte/world-systems/r18 "
-                "--fixture rdte/world-systems/r16/fixtures/geometry.json --out viewer/data/bundle.json",
+                f"--fixture {a.fixture} --out {a.out}",
             ],
             "verification": "Every cell's Go ledger compared exactly to R18's independent Python "
                             "oracle (oracle.compute) during generation; mismatch aborts. "

@@ -1,4 +1,6 @@
-// Public-original R18 event-based colonization experiment; fictional sites only.
+// Public-original R18 event-based colonization experiment. Fixtures: the R16 fictional
+// geometry (synthetic.stellar-route.v1) or the R34 real-neighborhood catalog geometry
+// (real.neighborhood.v1); the simulation semantics are identical for both.
 package main
 import("encoding/json";"fmt";"math";"os";"sort")
 type Site struct{ID string `json:"id"`; RA float64 `json:"ra_deg"`;Dec float64 `json:"dec_deg"`;Distance float64 `json:"distance_ly"`}
@@ -13,7 +15,7 @@ func xyz(s Site)[3]float64{ra:=s.RA*math.Pi/180;dec:=s.Dec*math.Pi/180;return [3
 func dist(a,b Site)float64{v,w:=xyz(a),xyz(b);return math.Sqrt((v[0]-w[0])*(v[0]-w[0])+(v[1]-w[1])*(v[1]-w[1])+(v[2]-w[2])*(v[2]-w[2]))}
 func simulate(in Input)(Result,error){
  out:=Result{Schema:"public.world-systems.expansion.r18.v1",Branching:in.Branching,Colonies:[]Colony{},Events:[]Event{}}
- if in.Geometry.Schema!="synthetic.stellar-route.v1"||len(in.Geometry.Objects)<2||len(in.Geometry.Objects)>128 ||
+ if (in.Geometry.Schema!="synthetic.stellar-route.v1"&&in.Geometry.Schema!="real.neighborhood.v1")||len(in.Geometry.Objects)<2||len(in.Geometry.Objects)>128 ||
  !valid(in.MaxLeg)||in.MaxLeg<0||in.MaxLeg>1e6||!valid(in.Speed)||in.Speed<=0||in.Speed>1e6||
  !valid(in.Lag)||in.Lag<0||!valid(in.Interval)||in.Interval<=0||!valid(in.Start)||!valid(in.End)||in.End<in.Start{return out,fmt.Errorf("invalid model factors")}
  sites:=map[string]Site{}

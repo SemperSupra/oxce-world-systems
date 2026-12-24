@@ -78,7 +78,9 @@ python3 viewer/tools/generate_bundle.py \
 ## NOT_RUN / not in this slice
 
 - R19–R22 NASA-catalog sweeps (they depend on live TAP fetches) — not
-  included; the viewer shows only the R18 fictional fixture.
+  included; this viewer shows only the R18 fictional fixture. The
+  sibling `viewer-neighborhood/` page runs the same engine and viewer
+  code over the R34 real-catalog fixture (see `rdte/world-systems/r34`).
 - Live knob-turning (rerunning the engine in the browser, e.g. a Go →
   WASM port) — not included; cells are precomputed.
 - Human and assistive-technology acceptance testing — NOT_RUN.
