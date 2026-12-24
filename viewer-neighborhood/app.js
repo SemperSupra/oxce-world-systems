@@ -272,9 +272,19 @@ canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
   zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015));
 }, { passive: false });
-canvas.addEventListener("keydown", (e) => {
+/* Keyboard PTZ is document-level so it also works right after clicking a
+   transport button (focus sits on the button, not the canvas). Form
+   controls keep their native keys: the year slider, the radio knobs and
+   the selects are never hijacked, and Space still activates a focused
+   button — Space-pan applies only when the canvas itself is the target. */
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
   const step = 0.12, panStep = 28;
-  if (e.key === " ") { spaceHeld = true; e.preventDefault(); return; }
+  if (e.key === " ") {
+    if (t === canvas) { spaceHeld = true; e.preventDefault(); }
+    return;
+  }
   if (e.key === "ArrowLeft") { yaw -= step; draw(); e.preventDefault(); }
   else if (e.key === "ArrowRight") { yaw += step; draw(); e.preventDefault(); }
   else if (e.key === "ArrowUp") { pitch -= step; draw(); e.preventDefault(); }
@@ -287,7 +297,7 @@ canvas.addEventListener("keydown", (e) => {
   else if (e.key === "a" || e.key === "A") { panX -= panStep; clampView(); draw(); e.preventDefault(); }
   else if (e.key === "d" || e.key === "D") { panX += panStep; clampView(); draw(); e.preventDefault(); }
 });
-canvas.addEventListener("keyup", (e) => { if (e.key === " ") spaceHeld = false; });
+document.addEventListener("keyup", (e) => { if (e.key === " ") spaceHeld = false; });
 
 
 /* ---------- knobs ---------- */
