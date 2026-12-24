@@ -14,7 +14,7 @@ let lastFeedKey = "", lastStatusKey = "";
 const $ = (s) => document.querySelector(s);
 const canvas = $("#map"), ctx = canvas.getContext("2d");
 
-function fmtYear(y) { return Number.isInteger(y) ? String(y) : y.toFixed(1); }
+function fmtYear(y) { return y.toFixed(1); }
 
 function cellIdFromKnobs() {
   const v = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
