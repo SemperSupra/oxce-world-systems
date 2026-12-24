@@ -9,16 +9,42 @@
 <body>
 <header>
   <h1>Stellar Map Viewer — The Real Neighborhood</h1>
-  <p class="sub">World Systems expansion scenarios played over the <strong>real</strong>
-  nearby stars: all 39 confirmed exoplanet host systems within 25 light-years of Sol —
-  Proxima Centauri, Barnard's Star, Tau Ceti, Epsilon Eridani and their neighbours —
-  from the NASA Exoplanet Archive (snapshot 24 Dec 2026). The star data is real; the
-  expansion is a hypothetical simulation. Every view is one exact precomputed scenario
-  cell; nothing is interpolated.</p>
+  <p class="sub">World Systems expansion scenarios over the <strong>real</strong> stars within 25 light-years — real data, hypothetical expansion.</p>
 </header>
 
+<div class="layout-bar">
+  <div class="layout-toggles" role="group" aria-label="Show or hide panels">
+    <button id="toggle-knobs" type="button" aria-pressed="true" aria-controls="panel-knobs">Scenario</button>
+    <button id="toggle-feed" type="button" aria-pressed="true" aria-controls="panel-feed">Events</button>
+    <button id="toggle-systems" type="button" aria-pressed="true" aria-controls="panel-systems">Systems</button>
+  </div>
+  <button id="about-btn" type="button" aria-expanded="false" aria-controls="about-pop">About</button>
+  <div id="about-pop" class="about-pop" role="dialog" aria-label="About this viewer" hidden>
+    <button id="about-close" type="button" class="about-close" aria-label="Close About">×</button>
+    <p>World Systems expansion scenarios played over the <strong>real</strong>
+    nearby stars: all 39 confirmed exoplanet host systems within 25 light-years of Sol —
+    Proxima Centauri, Barnard's Star, Tau Ceti, Epsilon Eridani and their neighbours —
+    from the NASA Exoplanet Archive (snapshot 24 Dec 2026). The star data is real; the
+    expansion is a hypothetical simulation. Every view is one exact precomputed scenario
+    cell; nothing is interpolated.</p>
+    <p>Data: star positions, distances and planet lists from the NASA Exoplanet Archive
+    composite catalog (pscomppars), snapshot 2026-12-24 — see <code>rdte/world-systems/r34</code>
+    in the repository for the snapshot, the selection rule and one documented exclusion
+    (Gl 725 B). Scenario ledgers: R18 Go expansion engine run across all 48 factorial cells;
+    every cell verified exactly against R18's independent Python oracle at generation time.
+    The expansion is hypothetical — no mission leaves Sol in 2400.</p>
+    <p>Reading the map: gold ✦ is the origin; hollow rings are unreached systems;
+    blue discs are founded colonies; green diamonds are mature colonies that can launch
+    their own ships (in Branching). Ships in flight are the bright dots on dashed routes.
+    Camera: drag rotates, scroll or pinch zooms, right-drag pans; keyboard arrows, WASD,
+    +/− and 0 work anywhere except on a form control. Side panels collapse with the
+    Scenario / Events buttons above and resize by dragging their inner edges.</p>
+  </div>
+</div>
+
+
 <main>
-  <section class="panel knobs" aria-labelledby="knobs-h">
+  <section class="panel knobs" id="panel-knobs" aria-labelledby="knobs-h">
     <h2 id="knobs-h">Scenario knobs</h2>
 
     <fieldset>
@@ -58,6 +84,7 @@
       <p class="cell-meta">Cell <code id="cell-id">—</code></p>
       <p class="verify" id="verify-line"></p>
     </details>
+    <div class="resize-handle resize-knobs" id="resize-knobs" role="separator" aria-orientation="vertical" aria-label="Resize scenario panel (arrow keys or drag)" tabindex="0"></div>
   </section>
 
   <section class="panel stage" aria-labelledby="map-h">
@@ -102,24 +129,19 @@
     <p class="status" id="status" role="status" aria-live="polite"></p>
   </section>
 
-  <section class="panel feed" aria-labelledby="feed-h">
+  <section class="panel feed" id="panel-feed" aria-labelledby="feed-h">
     <h2 id="feed-h">Events</h2>
     <p id="feed-summary">—</p>
     <ul id="feed-list"></ul>
+    <div class="resize-handle resize-feed" id="resize-feed" role="separator" aria-orientation="vertical" aria-label="Resize events panel (arrow keys or drag)" tabindex="0"></div>
   </section>
-  <section class="panel systems" aria-labelledby="systems-h">
+  <section class="panel systems" id="panel-systems" aria-labelledby="systems-h">
     <h2 id="systems-h">The systems — real catalog data</h2>
     <ul id="systems-list"></ul>
   </section>
 </main>
 
 <footer>
-  <p>Data: star positions, distances and planet lists from the NASA Exoplanet Archive
-  composite catalog (pscomppars), snapshot 2026-12-24 — see <code>rdte/world-systems/r34</code>
-  in the repository for the snapshot, the selection rule and one documented exclusion
-  (Gl 725 B). Scenario ledgers: R18 Go expansion engine run across all 48 factorial cells;
-  every cell verified exactly against R18's independent Python oracle at generation time.
-  The expansion is hypothetical — no mission leaves Sol in 2400.</p>
   <nav aria-label="Related pages">
     <p>More from this project: <a href="../">Cabin — DOE &amp; History Explorer</a> ·
     <a href="../viewer/">Fictional-fixture viewer (R18)</a> ·

@@ -68,7 +68,9 @@ python3 viewer/tools/generate_bundle.py \
   glyph).
 - **Assistive technology:** every control is a native labeled form
   control; the map has full PTZ controls (drag/wheel/pinch/buttons and,
-  when focused, arrow keys, WASD, +/-, 0); the
+  when focused, arrow keys, WASD, +/-, 0); the side panels collapse
+  from the layout bar and resize by their inner edges, and the long
+  prose lives behind the About button; the
   event feed is a semantic list narrating launches, foundings, and
   maturations at the current year, with a polite live status line for
   the next event. The feed carries the full scenario without the map.

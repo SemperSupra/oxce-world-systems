@@ -82,3 +82,33 @@ footer { color: var(--muted); font-size: 13px; padding-bottom: 24px; }
 
 canvas { touch-action: none; }
 .map-hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+
+/* ---------- map-first layout: collapsible / resizable panels, About ---------- */
+header, footer { max-width: 1440px; }
+main { max-width: 1440px; grid-template-columns: var(--kw, 280px) 1fr var(--fw, 300px); }
+.layout-bar {
+  max-width: 1440px; margin: 0 auto; padding: 8px 20px 0;
+  display: flex; justify-content: space-between; align-items: center; position: relative;
+}
+.layout-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+.layout-toggles button[aria-pressed="false"] { opacity: .5; }
+.about-pop {
+  position: absolute; right: 20px; top: calc(100% + 6px); z-index: 30;
+  width: min(620px, calc(100vw - 40px)); max-height: 70vh; overflow: auto;
+  background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 10px;
+  padding: 16px 20px; box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+}
+.about-pop p { color: var(--muted); }
+.about-pop .about-close { float: right; min-height: 32px; padding: 2px 10px; }
+main.no-knobs { --kw: 0px; }
+main.no-feed { --fw: 0px; }
+main.no-knobs #panel-knobs, main.no-feed #panel-feed, main.no-systems #panel-systems { display: none; }
+.panel { position: relative; }
+.resize-handle { position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; touch-action: none; z-index: 5; }
+.resize-knobs { right: -12px; }
+.resize-feed { left: -12px; }
+.resize-handle:hover, .resize-handle:focus-visible { background: rgba(127, 212, 255, .25); outline: none; }
+@media (max-width: 1000px) {
+  main { grid-template-columns: 1fr; }
+  .resize-handle { display: none; }
+}

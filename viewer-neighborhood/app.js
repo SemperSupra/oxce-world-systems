@@ -199,6 +199,55 @@ $("#year").addEventListener("input", (e) => {
 $("#rate").addEventListener("change", () => { if (playing) lastTs = null; });
 $("#projection").addEventListener("change", draw);
 $("#reset-view").addEventListener("click", resetView);
+/* ---------- layout: collapsible + resizable panels, About ---------- */
+const mainEl = document.querySelector("main");
+function wireToggle(btnId, cls) {
+  const btn = $(btnId);
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const off = mainEl.classList.toggle(cls);
+    btn.setAttribute("aria-pressed", String(!off));
+  });
+}
+wireToggle("#toggle-knobs", "no-knobs");
+wireToggle("#toggle-feed", "no-feed");
+wireToggle("#toggle-systems", "no-systems");
+const aboutPop = $("#about-pop"), aboutBtn = $("#about-btn");
+function setAbout(open) {
+  aboutPop.hidden = !open;
+  aboutBtn.setAttribute("aria-expanded", String(open));
+}
+aboutBtn.addEventListener("click", () => setAbout(aboutPop.hidden));
+$("#about-close").addEventListener("click", () => setAbout(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !aboutPop.hidden) setAbout(false);
+});
+function wireResize(handleId, varName, sign, fallback) {
+  const h = $(handleId);
+  if (!h) return;
+  const current = () => parseFloat(getComputedStyle(mainEl).getPropertyValue(varName)) || fallback;
+  let startX = 0, startW = 0;
+  h.addEventListener("pointerdown", (e) => {
+    startX = e.clientX; startW = current();
+    h.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      const w = Math.min(460, Math.max(200, startW + sign * (ev.clientX - startX)));
+      mainEl.style.setProperty(varName, w + "px");
+    };
+    const up = () => { h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); };
+    h.addEventListener("pointermove", move);
+    h.addEventListener("pointerup", up);
+  });
+  h.addEventListener("dblclick", () => mainEl.style.removeProperty(varName));
+  h.addEventListener("keydown", (e) => {
+    const cur = current();
+    if (e.key === "ArrowRight") { mainEl.style.setProperty(varName, Math.min(460, Math.max(200, cur + sign * 16)) + "px"); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { mainEl.style.setProperty(varName, Math.min(460, Math.max(200, cur - sign * 16)) + "px"); e.preventDefault(); }
+  });
+}
+wireResize("#resize-knobs", "--kw", 1, 280);
+wireResize("#resize-feed", "--fw", -1, 300);
+
 $("#zoom-in").addEventListener("click", () => zoomCenter(1.3));
 $("#zoom-out").addEventListener("click", () => zoomCenter(1 / 1.3));
 
@@ -279,7 +328,7 @@ canvas.addEventListener("wheel", (e) => {
    button — Space-pan applies only when the canvas itself is the target. */
 document.addEventListener("keydown", (e) => {
   const t = e.target;
-  if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+  if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || (t.classList && t.classList.contains("resize-handle")))) return;
   const step = 0.12, panStep = 28;
   if (e.key === " ") {
     if (t === canvas) { spaceHeld = true; e.preventDefault(); }
