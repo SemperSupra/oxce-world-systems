@@ -107,3 +107,12 @@ main.no-knobs #panel-knobs, main.no-feed #panel-feed, main.no-systems #panel-sys
   main { grid-template-columns: 1fr; }
   .resize-handle { display: none; }
 }
+
+/* Explicit grid placement: with a side panel display:none, auto-placement
+   would otherwise flow the stage into the collapsed 0px column. */
+.knobs { grid-column: 1; }
+.stage { grid-column: 2; }
+.feed { grid-column: 3; }
+@media (max-width: 1000px) {
+  .knobs, .stage, .feed { grid-column: 1; }
+}
