@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real Neighborhood — Stellar Map Viewer (R34)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Stellar Map Viewer — The Real Neighborhood</h1>
+  <p class="sub">World Systems expansion scenarios played over the <strong>real</strong>
+  nearby stars: all 39 confirmed exoplanet host systems within 25 light-years of Sol —
+  Proxima Centauri, Barnard's Star, Tau Ceti, Epsilon Eridani and their neighbours —
+  from the NASA Exoplanet Archive (snapshot 24 Dec 2026). The star data is real; the
+  expansion is a hypothetical simulation. Every view is one exact precomputed scenario
+  cell; nothing is interpolated.</p>
+</header>
+
+<main>
+  <section class="panel knobs" aria-labelledby="knobs-h">
+    <h2 id="knobs-h">Scenario knobs</h2>
+
+    <fieldset>
+      <legend>Topology</legend>
+      <label><input type="radio" name="branching" value="0" checked> Central (SOL only launches)</label>
+      <label><input type="radio" name="branching" value="1"> Branching (colonies launch)</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Maximum leg range</legend>
+      <label><input type="radio" name="range" value="0"> 0 ly (control)</label>
+      <label><input type="radio" name="range" value="11" checked> 11 ly</label>
+      <label><input type="radio" name="range" value="25"> 25 ly</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Drive speed</legend>
+      <label><input type="radio" name="speed" value="1" checked> 1c</label>
+      <label><input type="radio" name="speed" value="2"> 2c</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Colony maturation</legend>
+      <label><input type="radio" name="maturation" value="0" checked> 0 years</label>
+      <label><input type="radio" name="maturation" value="15"> 15 years</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Launch interval</legend>
+      <label><input type="radio" name="interval" value="5" checked> 5 years</label>
+      <label><input type="radio" name="interval" value="10"> 10 years</label>
+    </fieldset>
+
+    <p class="cell-line"><span id="cell-summary">Loading data…</span></p>
+    <details class="verify-details">
+      <summary>Verification</summary>
+      <p class="cell-meta">Cell <code id="cell-id">—</code></p>
+      <p class="verify" id="verify-line"></p>
+    </details>
+  </section>
+
+  <section class="panel stage" aria-labelledby="map-h">
+    <h2 id="map-h" class="visually-hidden">Star map</h2>
+    <canvas id="map" width="760" height="560" tabindex="0"
+      aria-label="Star map. Drag to rotate the 3D view, or use the left and right arrow keys to rotate the map, and the up and down arrow keys to tilt it while this map is focused. Star states are also listed in text in the event feed."></canvas>
+    <p class="map-scale">Map spans about 43 light-years across.</p>
+
+    <div class="transport">
+      <button id="play" type="button" aria-pressed="false">▶ Play</button>
+      <label class="year-label" for="year">Year <output id="year-out" for="year">2400</output></label>
+      <input id="year" type="range" min="2400" max="2470" step="0.5" value="2400"
+        aria-describedby="year-out">
+      <label>Playback speed
+        <select id="rate">
+          <option value="1">1 year / sec</option>
+          <option value="2.5" selected>2.5 years / sec</option>
+          <option value="5">5 years / sec</option>
+          <option value="10">10 years / sec</option>
+        </select>
+      </label>
+      <label>Projection
+        <select id="projection">
+          <option value="3d" selected>3D (drag to rotate)</option>
+          <option value="xy">Flat X–Y</option>
+          <option value="xz">Flat X–Z</option>
+        </select>
+      </label>
+      <button id="reset-view" type="button">Reset view</button>
+    </div>
+
+    <ul class="legend" aria-label="Legend">
+      <li><span class="sw sol" aria-hidden="true">✦</span> SOL (origin)</li>
+      <li><span class="sw unreached" aria-hidden="true"></span> Unreached</li>
+      <li><span class="sw inflight" aria-hidden="true"></span> Ship in flight</li>
+      <li><span class="sw arrived" aria-hidden="true"></span> Colony founded</li>
+      <li><span class="sw matured" aria-hidden="true"></span> Colony mature (can launch)</li>
+    </ul>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel feed" aria-labelledby="feed-h">
+    <h2 id="feed-h">Events</h2>
+    <p id="feed-summary">—</p>
+    <ul id="feed-list"></ul>
+  </section>
+  <section class="panel systems" aria-labelledby="systems-h">
+    <h2 id="systems-h">The systems — real catalog data</h2>
+    <ul id="systems-list"></ul>
+  </section>
+</main>
+
+<footer>
+  <p>Data: star positions, distances and planet lists from the NASA Exoplanet Archive
+  composite catalog (pscomppars), snapshot 2026-12-24 — see <code>rdte/world-systems/r34</code>
+  in the repository for the snapshot, the selection rule and one documented exclusion
+  (Gl 725 B). Scenario ledgers: R18 Go expansion engine run across all 48 factorial cells;
+  every cell verified exactly against R18's independent Python oracle at generation time.
+  The expansion is hypothetical — no mission leaves Sol in 2400.</p>
+  <nav aria-label="Related pages">
+    <p>More from this project: <a href="../">Cabin — DOE &amp; History Explorer</a> ·
+    <a href="../viewer/">Fictional-fixture viewer (R18)</a> ·
+    <a href="https://github.com/SemperSupra/oxce-world-systems">oxce-world-systems repository</a> ·
+    <a href="https://sempersupra.github.io/oxce-mod-studio/">Signal Frontier preview</a></p>
+  </nav>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

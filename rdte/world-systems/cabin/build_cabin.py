@@ -19,6 +19,7 @@ CABIN_DIR = Path(__file__).resolve().parent
 WS_DIR = CABIN_DIR.parent
 REPO_ROOT = WS_DIR.parent.parent
 VIEWER_DIR = REPO_ROOT / "viewer"
+NEIGHBORHOOD_DIR = REPO_ROOT / "viewer-neighborhood"
 if str(WS_DIR) not in sys.path:
     sys.path.insert(0, str(WS_DIR))
 
@@ -27,6 +28,9 @@ import report_viewer  # noqa: E402
 # Viewer runtime files packaged under viewer/ in the bundle, verbatim.
 VIEWER_FILES = ("index.html", "style.css", "app.js", "data/bundle.json")
 
+# Real-neighborhood viewer runtime files (R34), packaged the same way.
+NEIGHBORHOOD_FILES = ("index.html", "style.css", "app.js", "data/bundle.json")
+
 # Cross-link block injected into the generated explorer page (WP-13 / S-1):
 # the hosted pages must not be dead ends. Relative links stay correct at
 # the Pages root; outbound links are absolute.
@@ -34,6 +38,7 @@ CABIN_NAV = (
     '\n<nav class="cabin-nav" aria-label="Related pages">\n'
     "  <p>More from this project: "
     '<a href="./viewer/">Stellar Map Viewer</a> &middot; '
+    '<a href="./viewer-neighborhood/">Real Neighborhood Viewer</a> &middot; '
     '<a href="https://github.com/SemperSupra/oxce-world-systems">oxce-world-systems repository</a> &middot; '
     '<a href="https://sempersupra.github.io/oxce-mod-studio/">Signal Frontier preview</a> &middot; '
     '<a href="./summary.json">summary.json</a> &middot; '
@@ -67,6 +72,8 @@ def build_cabin(out_dir: Path) -> dict:
     }
     for rel in VIEWER_FILES:
         files[f"viewer/{rel}"] = (VIEWER_DIR / rel).read_bytes()
+    for rel in NEIGHBORHOOD_FILES:
+        files[f"viewer-neighborhood/{rel}"] = (NEIGHBORHOOD_DIR / rel).read_bytes()
 
     manifest_files = {}
     for name, raw in sorted(files.items()):
