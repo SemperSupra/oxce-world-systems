@@ -46,6 +46,7 @@ canvas:active { cursor: grabbing; }
 .map-scale { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
 .transport { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 12px; }
 .transport input[type="range"] { flex: 1 1 180px; }
+#year-out { display: inline-block; min-width: 6ch; font-variant-numeric: tabular-nums; }
 button, select, input[type="range"] { accent-color: var(--accent); }
 button {
   background: #14213c; color: var(--text); border: 1px solid var(--panel-edge);
