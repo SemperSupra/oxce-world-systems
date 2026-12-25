@@ -303,8 +303,8 @@ def render_html(loaded):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OXCE World Systems — Read-Only DOE &amp; History Explorer</title>
 <style>
-  :root {{ color-scheme: light dark; --bg: #0f172a; --fg: #e2e8f0; --card: #1e293b; --border: #334155; --accent: #38bdf8; --muted: #94a3b8; }}
-  :focus-visible {{ outline: 3px solid #38bdf8; outline-offset: 2px; }}
+  :root {{ color-scheme: light dark; --bg: #0f172a; --fg: #e2e8f0; --card: #1e293b; --border: #334155; --accent: #7fd4ff; --muted: #9db4cc; }}
+  :focus-visible {{ outline: 3px solid #7fd4ff; outline-offset: 2px; }}
   @media (prefers-color-scheme: light) {{ :root {{ --bg: #f8fafc; --fg: #0f172a; --card: #ffffff; --border: #cbd5e1; --accent: #0369a1; --muted: #475569; }} :focus-visible {{ outline-color: #0369a1; }} }}
   body {{ font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 1.5rem; background: var(--bg); color: var(--fg); line-height: 1.5; }}
   main {{ max-width: 1200px; margin: 0 auto; }}
