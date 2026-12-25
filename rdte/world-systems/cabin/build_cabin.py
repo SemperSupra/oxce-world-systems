@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Deterministic Cloudflare Pages / CAPE-compatible static Cabin builder.
 
-Builds a read-only static distribution (index.html, summary.json, the
-Stellar Map Viewer under viewer/, and cabin-manifest.json with SHA-256
-digests) from the committed R24/R26/R27 DOE artifacts via report_viewer.py.
-The viewer files are packaged verbatim from the repo-root viewer/ tree;
-only the explorer page gains a cross-link block, injected here at build
-time so report_viewer.py output stays untouched.
+Builds a read-only static distribution from the committed R24/R26/R27 DOE
+artifacts via report_viewer.py: a compact front door at index.html (the
+static front-door.html in this directory), the DOE explorer under
+explorer/, summary.json, the Stellar Map Viewer under viewer/, the Real
+Neighborhood viewer under viewer-neighborhood/, and cabin-manifest.json
+with SHA-256 digests. The viewer files are packaged verbatim from the
+repo-root viewer trees; only the explorer page gains a cross-link block,
+injected here at build time so report_viewer.py output stays untouched.
 """
 import argparse
 import hashlib
@@ -31,18 +33,25 @@ VIEWER_FILES = ("index.html", "style.css", "app.js", "data/bundle.json")
 # Real-neighborhood viewer runtime files (R34), packaged the same way.
 NEIGHBORHOOD_FILES = ("index.html", "style.css", "app.js", "data/bundle.json")
 
+# Front-door page emitted as the bundle root index.html. The explorer
+# moved under explorer/, so the root is a compact set of destination
+# cards instead of the data-dense explorer itself.
+FRONT_DOOR = CABIN_DIR / "front-door.html"
+
 # Cross-link block injected into the generated explorer page (WP-13 / S-1):
-# the hosted pages must not be dead ends. Relative links stay correct at
-# the Pages root; outbound links are absolute.
+# the hosted pages must not be dead ends. The explorer now lives one level
+# down (explorer/), so its relative links carry the ../ prefix; outbound
+# links are absolute.
 CABIN_NAV = (
     '\n<nav class="cabin-nav" aria-label="Related pages">\n'
     "  <p>More from this project: "
-    '<a href="./viewer/">Stellar Map Viewer</a> &middot; '
-    '<a href="./viewer-neighborhood/">Real Neighborhood Viewer</a> &middot; '
+    '<a href="../">Cabin home</a> &middot; '
+    '<a href="../viewer/">Stellar Map Viewer</a> &middot; '
+    '<a href="../viewer-neighborhood/">Real Neighborhood Viewer</a> &middot; '
     '<a href="https://github.com/SemperSupra/oxce-world-systems">oxce-world-systems repository</a> &middot; '
     '<a href="https://sempersupra.github.io/oxce-mod-studio/">Signal Frontier preview</a> &middot; '
-    '<a href="./summary.json">summary.json</a> &middot; '
-    '<a href="./cabin-manifest.json">cabin-manifest.json</a></p>\n'
+    '<a href="../summary.json">summary.json</a> &middot; '
+    '<a href="../cabin-manifest.json">cabin-manifest.json</a></p>\n'
     "</nav>\n"
 )
 
@@ -67,7 +76,8 @@ def build_cabin(out_dir: Path) -> dict:
     summary_text = json.dumps(summary, indent=2, sort_keys=True) + "\n"
 
     files = {
-        "index.html": html_text.encode("utf-8"),
+        "index.html": FRONT_DOOR.read_bytes(),
+        "explorer/index.html": html_text.encode("utf-8"),
         "summary.json": summary_text.encode("utf-8"),
     }
     for rel in VIEWER_FILES:
@@ -128,7 +138,12 @@ def run_self_test() -> None:
         for fname in list(m1["files"]) + ["cabin-manifest.json"]:
             if (Path(d1) / fname).read_bytes() != (Path(d2) / fname).read_bytes():
                 raise AssertionError(f"Non-deterministic bytes for {fname}")
-        if 'href="./viewer/"' not in (Path(d1) / "index.html").read_text(encoding="utf-8"):
+        front_door = (Path(d1) / "index.html").read_text(encoding="utf-8")
+        for target in ('href="./viewer/"', 'href="./viewer-neighborhood/"', 'href="./explorer/"'):
+            if target not in front_door:
+                raise AssertionError(f"Front door is missing the {target} destination card")
+        explorer = (Path(d1) / "explorer" / "index.html").read_text(encoding="utf-8")
+        if 'href="../viewer/"' not in explorer:
             raise AssertionError("Explorer page is missing the cross-link block")
         # Negative check: removing a manifest file must fail verification.
         with tempfile.TemporaryDirectory() as d3:
