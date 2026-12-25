@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The OXCE World Systems cabin: stellar map viewers, the Signal Frontier workshop, and the read-only research archive behind the world-systems studies.">
+<title>OXCE World Systems — Cabin</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --accent: #7fd4ff;
+    --panel: #16213b;
+    --panel-border: #2b3d5f;
+    --text: #e6eefc;
+    --muted: #9db2d5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .stars {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  main, footer { position: relative; z-index: 1; }
+  main {
+    width: min(68rem, 100% - 2rem);
+    margin: 0 auto;
+    padding: 3rem 0 2rem;
+    flex: 1;
+  }
+  .eyebrow {
+    color: var(--accent);
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0 0 0.5rem;
+  }
+  h1 { font-size: 2rem; margin: 0 0 0.75rem; }
+  .lede { color: var(--muted); max-width: 44rem; margin: 0 0 2rem; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .card {
+    display: block;
+    height: 100%;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+  }
+  .card h2 { font-size: 1.15rem; margin: 0 0 0.5rem; color: var(--accent); }
+  .card p { margin: 0; color: var(--muted); }
+  .card .go { display: inline-block; margin-top: 0.75rem; color: var(--text); font-weight: 600; }
+  footer {
+    width: min(68rem, 100% - 2rem);
+    margin: 0 auto;
+    padding: 1rem 0 2rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  footer a { color: var(--accent); }
+  footer a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<svg class="stars" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1440 900">
+  <g fill="#e6eefc">
+    <circle cx="90" cy="70" r="1.6"/><circle cx="240" cy="180" r="1.1"/><circle cx="410" cy="60" r="1.3"/>
+    <circle cx="560" cy="150" r="1.0"/><circle cx="730" cy="50" r="1.7"/><circle cx="880" cy="190" r="1.1"/>
+    <circle cx="1030" cy="80" r="1.4"/><circle cx="1190" cy="160" r="1.0"/><circle cx="1340" cy="60" r="1.6"/>
+    <circle cx="150" cy="330" r="1.0"/><circle cx="330" cy="300" r="1.5"/><circle cx="640" cy="330" r="1.1"/>
+    <circle cx="990" cy="310" r="1.5"/><circle cx="1280" cy="330" r="1.1"/><circle cx="60" cy="560" r="1.3"/>
+    <circle cx="470" cy="540" r="1.0"/><circle cx="820" cy="560" r="1.4"/><circle cx="1150" cy="540" r="1.0"/>
+    <circle cx="1390" cy="580" r="1.4"/><circle cx="210" cy="760" r="1.2"/><circle cx="700" cy="780" r="1.2"/>
+    <circle cx="1080" cy="760" r="1.3"/><circle cx="1330" cy="800" r="1.0"/>
+  </g>
+  <g fill="#7fd4ff">
+    <circle cx="520" cy="90" r="1.8"/><circle cx="1240" cy="240" r="1.8"/><circle cx="180" cy="450" r="1.8"/>
+    <circle cx="900" cy="430" r="1.8"/><circle cx="420" cy="680" r="1.8"/><circle cx="1250" cy="660" r="1.8"/>
+  </g>
+</svg>
+<main>
+  <p class="eyebrow">OXCE World Systems</p>
+  <h1>The Cabin</h1>
+  <p class="lede">One small site for the world-systems side of the Signal Frontier project:
+    two star maps to explore, the game workshop, and the research record behind the studies.
+    This is research material from a project in development — not a released game.</p>
+  <ul class="cards">
+    <li>
+      <a class="card" href="./viewer/">
+        <h2>Stellar Map Viewer</h2>
+        <p>The fictional star map from the world-systems studies. Pan and zoom the mapped
+          systems and inspect what the simulations settled, where, and when.</p>
+        <span class="go">Open the map &rarr;</span>
+      </a>
+    </li>
+    <li>
+      <a class="card" href="./viewer-neighborhood/">
+        <h2>Real Neighborhood Viewer</h2>
+        <p>The same map treatment for the real stellar neighborhood — nearby star systems
+          and their known planets, from a snapshot of the NASA Exoplanet Archive.</p>
+        <span class="go">Open the map &rarr;</span>
+      </a>
+    </li>
+    <li>
+      <a class="card" href="https://sempersupra.github.io/oxce-mod-studio/">
+        <h2>Signal Frontier Workshop</h2>
+        <p>Play the Signal Frontier development preview in your browser, and look under
+          the hood at the project the studies describe.</p>
+        <span class="go">Open the workshop &rarr;</span>
+      </a>
+    </li>
+    <li>
+      <a class="card" href="./explorer/">
+        <h2>Research Archive</h2>
+        <p>The read-only design-of-experiments record behind the studies: every committed
+          study slice, its result cells, and the parity checks that keep the two
+          implementations honest. Data-dense by design.</p>
+        <span class="go">Open the archive &rarr;</span>
+      </a>
+    </li>
+  </ul>
+</main>
+<footer>
+  <p>Source: <a href="https://github.com/SemperSupra/oxce-world-systems">oxce-world-systems repository</a>
+    &middot; Data files: <a href="./summary.json">summary.json</a>
+    &middot; <a href="./cabin-manifest.json">cabin-manifest.json</a></p>
+</footer>
+</body>
+</html>
