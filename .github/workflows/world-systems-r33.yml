@@ -1,0 +1,32 @@
+name: World Systems R33 chronicle/sifter
+on:
+  pull_request:
+    paths:
+      - 'rdte/world-systems/r33/**'
+      - '.github/workflows/world-systems-r33.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: R33 validation, unit tests, and chronicle replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rdte/world-systems/r33
+          python3 validate_sifter.py
+          python3 -m unittest -v test_sifter.py
+          python3 -m py_compile sifter.py test_sifter.py doe_sifter.py validate_sifter.py
+          python3 doe_sifter.py --out "$RUNNER_TEMP/r33-chronicle.json" --page-out "$RUNNER_TEMP/r33-chronicle-page.html"
+          python3 doe_sifter.py --out "$RUNNER_TEMP/r33-chronicle-replay.json" --page-out "$RUNNER_TEMP/r33-chronicle-page-replay.html"
+          cmp "$RUNNER_TEMP/r33-chronicle.json" "$RUNNER_TEMP/r33-chronicle-replay.json"
+          cmp "$RUNNER_TEMP/r33-chronicle-page.html" "$RUNNER_TEMP/r33-chronicle-page-replay.html"
+          cmp "$RUNNER_TEMP/r33-chronicle.json" chronicle.json
+          cmp "$RUNNER_TEMP/r33-chronicle-page.html" chronicle-page.html
+          echo R33_SIFT_AND_REPLAY_PASS
